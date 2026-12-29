@@ -26,4 +26,12 @@ jobs:
       - uses: docker/setup-buildx-action@v3
       - run: gcloud auth configure-docker ${{ env.REGION }}-docker.pkg.dev --quiet
       - run: docker buildx build --platform linux/amd64 --provenance=false -f Dockerfile.cloudrun -t "$IMAGE" --push .
+      - name: Apply database migrations before serving
+        run: |
+          gcloud run jobs deploy "${SERVICE}-migrate" --image "$IMAGE" --region "$REGION" --quiet \
+            --command python --args manage.py,migrate,--noinput \
+            --set-env-vars APP_ENV=production,ALLOWED_HOSTS=localhost,S3_BUCKET=ta-baogiang,S3_ENDPOINT=https://a986e32fc0c77cb690b749a13050aafc.r2.cloudflarestorage.com \
+            --set-secrets SECRET_KEY=ta-django-key:latest,POSTGRES_PASSWORD=ta-db-password:latest,AWS_ACCESS_KEY_ID=ta-r2-id:latest,AWS_SECRET_ACCESS_KEY=ta-r2-secret:latest \
+            --set-env-vars POSTGRES_HOST=ep-red-snow-bsvfpx0i.c-7.ap-southeast-1.aws.neon.tech,POSTGRES_PORT=5432,POSTGRES_DB=baogiang,POSTGRES_USER=ta_runtime
+          gcloud run jobs execute "${SERVICE}-migrate" --region "$REGION" --wait
       - run: gcloud run deploy "$SERVICE" --image "$IMAGE" --region "$REGION" --platform managed --quiet
