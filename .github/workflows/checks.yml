@@ -1,0 +1,58 @@
+name: Checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  cloud-run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./deploy/check-cloud-run
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: teaching_assistant_dev
+          POSTGRES_PASSWORD: test-only
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: test-only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: |
+          pip install -r backend/requirements.txt
+          python backend/manage.py makemigrations --check --dry-run
+          python backend/manage.py test plans
+          python backend/manage.py migrate
+      - working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+          npm run build-storybook
+      - run: |
+          python backend/manage.py runserver 127.0.0.1:8000 --noreload &
+          cd frontend
+          npm run dev -- --host 127.0.0.1 --port 5188 --strictPort &
+          curl --retry 15 --retry-delay 1 --retry-all-errors -fsS http://127.0.0.1:5188/api/session/
+          npm run check
+          node check-auth.mjs
+          node check-schedule.mjs
+          node check-lesson-types.mjs
+          node check-preview.mjs
+          node check-partial.mjs
+          node check-holidays.mjs
