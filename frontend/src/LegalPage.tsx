@@ -1,7 +1,7 @@
 import { LEGAL_VERSION } from "./legalVersion";
 
 const source =
-  "https://github.com/lcnhut070200/teaching-assistant-source/tree/v1.0.0";
+  "https://github.com/lcnhut070200/teaching-assistant/tree/v1.0.0";
 const pages = {
   terms: {
     title: "Điều khoản sử dụng",
