@@ -165,6 +165,7 @@ try {
     await audit();
     await button("Thiết lập năm học").last().click();
   }
+  await page.locator("#firstMonday").fill("2026-09-07");
   await page.locator("#teacher").fill("Giáo viên thử nghiệm");
   await page.locator("#school").fill("Trường thử nghiệm");
   await audit();

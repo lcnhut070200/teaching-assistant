@@ -17,15 +17,28 @@ try {
     await page.goto(root);
     await page.getByText("Lớp học · 0", { exact: true }).waitFor();
     await page.getByText("Lịch dạy · 0 tiết", { exact: true }).waitFor();
-    assert.equal(await week.locator("[data-slot=select-value]").textContent(), "Tuần 1");
-    assert(await page.getByRole("button", { name: "Thêm tiết", exact: true }).isDisabled());
+    assert.equal(
+      await week.locator("[data-slot=select-value]").textContent(),
+      "Tuần 1",
+    );
+    assert(
+      await page
+        .getByRole("button", { name: "Thêm tiết", exact: true })
+        .isDisabled(),
+    );
     await page.getByRole("button", { name: "Thêm lớp", exact: true }).click();
     for (const id of ["class-name", "class-quota"])
       assert.equal(await page.locator("#" + id).inputValue(), "");
-    for (const [year, expected] of [[2025, 1], [2027, 1]]) {
+    for (const [year, expected] of [
+      [2025, 1],
+      [2027, 1],
+    ]) {
       await page.goto(root + "?year=" + year);
       await week.waitFor();
-      assert.equal(await week.locator("[data-slot=select-value]").textContent(), "Tuần " + expected);
+      assert.equal(
+        await week.locator("[data-slot=select-value]").textContent(),
+        "Tuần " + expected,
+      );
     }
     await page.unroute("**/api/years/**");
     const targets = { "2A": 2, "4A": 4, "5A": 4 };
@@ -83,6 +96,7 @@ try {
       return route.fulfill({
         json: {
           year: 2026,
+          firstMonday: "2026-09-07",
           targets,
           schedule: Object.values(plans).flatMap((p) => p.schedule),
           files: libraryReady ? { template: "example.docx" } : {},

@@ -1,6 +1,6 @@
 import { Toaster } from "./components/ui/toast";
 import type { Flush } from "./useWeekSave";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
   QueryClient,
   QueryClientProvider,
@@ -52,7 +52,8 @@ function schoolCalendar() {
     month: "2-digit",
     day: "2-digit",
   }).formatToParts(new Date());
-  const part = (type: string) => Number(date.find((v) => v.type === type)?.value);
+  const part = (type: string) =>
+    Number(date.find((v) => v.type === type)?.value);
   const year = part("year");
   const month = part("month");
   const today = Date.UTC(year, month - 1, part("day"));
@@ -60,15 +61,15 @@ function schoolCalendar() {
   return {
     years: Array.from({ length: 7 }, (_, i) => current + i - 4),
     current,
-    weekFor(start: number) {
-      const sept7 = new Date(Date.UTC(start, 8, 7));
-      const monday = Date.UTC(start, 8, 7 - ((sept7.getUTCDay() + 6) % 7));
-      const week = Math.floor((today - monday) / (7 * 86400000)) + 1;
-      return Math.max(1, Math.min(weeks.length, week));
-    },
     weekFromMonday(monday: string) {
       const start = Date.parse(monday + "T00:00:00Z");
-      return Math.max(1, Math.min(weeks.length, Math.floor((today - start) / (7 * 86400000)) + 1));
+      return Math.max(
+        1,
+        Math.min(
+          weeks.length,
+          Math.floor((today - start) / (7 * 86400000)) + 1,
+        ),
+      );
     },
   };
 }
@@ -135,23 +136,26 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
   const [year, setYear] = useState(
     years.includes(selected) ? selected : current,
   );
-  const [week, setWeek] = useState(() =>
-    Number.isInteger(selectedWeek) && selectedWeek >= 1 && selectedWeek <= 35
+  const [chosenWeek, setWeek] = useState(() =>
+    Number.isInteger(selectedWeek) &&
+    selectedWeek >= 1 &&
+    selectedWeek <= weeks.length
       ? selectedWeek
-      : 1,
+      : undefined,
   );
   const [selectedGrade, setSelectedGrade] = useState(
     Number(params.get("grade")),
   );
   function remember(
     year: number,
-    week: number,
+    week: number | undefined,
     step?: string,
     selection = grade,
   ) {
     const url = new URL(location.href);
     url.searchParams.set("year", String(year));
-    url.searchParams.set("week", String(week));
+    if (week) url.searchParams.set("week", String(week));
+    else url.searchParams.delete("week");
     if ((step ?? active) === "files")
       url.searchParams.set("grade", String(selection));
     else url.searchParams.delete("grade");
@@ -162,16 +166,14 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
     () => steps.find(({ page }) => page === params.get("step"))?.page,
   );
   function setPage(id: string, selection = grade) {
-    remember(year, week, id, selection);
+    remember(year, chosenWeek, id, selection);
     setCurrentPage(id);
   }
   const base = "years/" + year + "/";
   const config = useQuery({ queryKey: [base], queryFn: () => api<Year>(base) });
-  useEffect(() => {
-    if (!selectedWeek && config.data?.firstMonday) {
-      setWeek(weekFromMonday(config.data.firstMonday));
-    }
-  }, [config.data?.firstMonday]);
+  const week =
+    chosenWeek ??
+    (config.data?.firstMonday ? weekFromMonday(config.data.firstMonday) : 1);
   const grades = gradeOptions(config.data, week);
   const grade = resolveGrade(grades, selectedGrade);
   const filesByGrade = config.data?.filesByGrade ?? {};
@@ -226,10 +228,13 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
   const saveYear = useMutation({
     mutationFn: (body: FormData) => api<Year>(base, body),
     onSuccess: async (data) => {
-      const nextGrades = gradeOptions(data, week);
+      const nextWeek =
+        chosenWeek ?? (data.firstMonday ? weekFromMonday(data.firstMonday) : 1);
+      const nextGrades = gradeOptions(data, nextWeek);
       const nextGrade = resolveGrade(nextGrades, grade);
       setCategory(undefined);
-      const hasMaterials = nextGrades.every((g) => complete.includes(g));
+      const hasMaterials =
+        nextWeek === week && nextGrades.every((g) => complete.includes(g));
       setSelectedGrade(nextGrade);
       setPage(hasMaterials ? "week" : "files", nextGrade);
       client.setQueryData([base], data);
@@ -283,7 +288,7 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
   }
   function chooseGrade(next: number) {
     setSelectedGrade(next);
-    remember(year, week, "files", next);
+    remember(year, chosenWeek, "files", next);
   }
   const issue = error || config.error?.message || draft.error?.message;
   return (
@@ -317,9 +322,8 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
               if (!(await canLeave())) return;
               setCategory(undefined);
               setYear(years[i]);
-              const nextWeek = 1;
-              setWeek(nextWeek);
-              remember(years[i], nextWeek);
+              setWeek(undefined);
+              remember(years[i], undefined);
               saveYear.reset();
               save.reset();
             }}
@@ -368,6 +372,14 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
             />
           )}
         </div>
+        {saved && !config.data?.firstMonday && active !== "settings" && (
+          <Notice tone="warning" title="Chưa xác định ngày bắt đầu tuần 1">
+            Chọn thứ Hai của tuần 1 để tính tuần học theo lịch của trường.
+            <Button variant="link" onClick={() => navigate("settings")}>
+              Cập nhật ngày bắt đầu
+            </Button>
+          </Notice>
+        )}
         {issue && (
           <Notice tone="error" title="Không thể tải dữ liệu">
             {issue}

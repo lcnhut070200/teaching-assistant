@@ -139,25 +139,15 @@ export function PlanForm({
       name: draft
         ? z.string()
         : z.string().trim().min(1, "Nhập tên giáo viên.").max(150),
-      monday: draft
-        ? z.iso
-            .date("Chọn ngày đầu tuần.")
-            .refine(
-              (s) =>
-                new Date(s).getUTCDay() === 1 &&
-                s >= year + "-08-01" &&
-                s < year + 1 + "-08-01",
-              "Chọn thứ hai trong năm học.",
-            )
-        : z.iso
-            .date("Chọn ngày thứ hai đầu tiên của năm học.")
-            .refine(
-              (s) =>
-                new Date(s).getUTCDay() === 1 &&
-                s >= year + "-08-01" &&
-                s < year + 1 + "-08-01",
-              "Chọn thứ hai trong năm học.",
-            ),
+      monday: z.iso
+        .date(draft ? "Chọn ngày đầu tuần." : "Chọn thứ Hai của tuần 1.")
+        .refine(
+          (s) =>
+            new Date(s).getUTCDay() === 1 &&
+            s >= year + "-08-01" &&
+            s < year + 1 + "-08-01",
+          "Chọn thứ Hai trong năm học.",
+        ),
       notes: z.string().max(5000, "Ghi chú tối đa 5000 ký tự."),
       notesByGrade: z.record(
         z.string(),
@@ -186,7 +176,6 @@ export function PlanForm({
     onSubmit: async ({ value }) => {
       const data = new FormData();
       data.set("schedule", JSON.stringify(value.schedule));
-      data.set("monday", value.monday);
       if (draft) return;
       data.set("firstMonday", value.monday);
       for (const key of ["school", "name"] as const) data.set(key, value[key]);
@@ -395,11 +384,11 @@ export function PlanForm({
                     field.state.meta.errors[0]?.message;
                   return (
                     <Field data-invalid={!!problem}>
-                      <FieldLabel htmlFor="monday">
-                        Thứ hai đầu tiên của năm học
+                      <FieldLabel htmlFor="firstMonday">
+                        Thứ Hai của tuần 1
                       </FieldLabel>
                       <DatePicker
-                        id="monday"
+                        id="firstMonday"
                         required
                         value={field.state.value}
                         onDateChange={field.handleChange}
@@ -408,9 +397,11 @@ export function PlanForm({
                           void field.validate("change");
                         }}
                         aria-invalid={!!problem}
-                        aria-describedby={problem ? "monday-error" : undefined}
+                        aria-describedby={
+                          problem ? "firstMonday-error" : undefined
+                        }
                       />
-                      <FieldError id="monday-error">
+                      <FieldError id="firstMonday-error">
                         {problem || undefined}
                       </FieldError>
                     </Field>
@@ -421,7 +412,7 @@ export function PlanForm({
             <p className="text-muted-foreground">
               {config.year
                 ? "Tuần chưa lưu dùng lịch mới. Nếu đổi lớp hoặc số tiết, bạn có thể cập nhật từng khối trong lịch tuần đã lưu ở bước 3."
-                : "Chọn ngày thứ hai đầu tiên của năm học, rồi chỉnh lớp và số tiết theo lịch của trường trước khi lưu."}
+                : "Tuần học được tính từ ngày này. Thêm lớp và xếp lịch dạy theo thời khóa biểu của trường."}
             </p>
           </>
         ) : (
@@ -580,11 +571,12 @@ export function PlanForm({
                         thêm tiết.
                       </Notice>
                     )}
-                    {problem && (attempted || Object.keys(targets).length > 0) && (
-                      <FieldError tabIndex={-1} aria-invalid={true}>
-                        {problem}
-                      </FieldError>
-                    )}
+                    {problem &&
+                      (attempted || Object.keys(targets).length > 0) && (
+                        <FieldError tabIndex={-1} aria-invalid={true}>
+                          {problem}
+                        </FieldError>
+                      )}
                     {draft && (
                       <HolidayPanel
                         monday={monday}
