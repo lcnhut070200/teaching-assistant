@@ -1,5 +1,5 @@
 from django.urls import path
-from plans import views
+from plans import views, classroom
 from plans.accounts import session
 
 urlpatterns = [
@@ -7,6 +7,9 @@ urlpatterns = [
     path("api/years/<int:start>/", views.settings),
     path("api/years/<int:start>/weeks/<int:week>/", views.weekly),
     path("api/years/<int:start>/materials/", views.materials),
+    path("api/years/<int:start>/students/", classroom.students),
+    path("api/years/<int:start>/assignments/", classroom.assignments),
+    path("api/work/", classroom.work),
     path("api/years/<int:start>/weeks/<int:week>/overview/", views.overview),
     path("api/years/<int:start>/weeks/<int:week>/archive/", views.archive),
     path("api/years/<int:start>/weeks/<int:week>/exports/", views.exports),

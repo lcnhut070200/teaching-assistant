@@ -1,12 +1,12 @@
 # Terms of Use
 
-*Effective date: 29 December 2026*
+*Effective date: 30 December 2026*
 
 Teaching Assistant is community software released under the GNU Affero General Public License v3 or any later version. By using the service, you agree to these terms and the [Privacy Policy](PRIVACY.md).
 
 ## Acceptable use
 
-You are responsible for your account, invitation code, uploaded files, and report content. Upload only material you are permitted to use. Do not upload malware, unnecessary student data, third-party credentials, or unlawful content.
+You are responsible for your account, invitation code, uploaded files, report content, student roster, assignment links and submissions. Upload only material you are permitted to use. Use the minimum student information needed for class work. Do not upload malware, addresses, dates of birth, government identifiers, health data, third-party credentials, or unlawful content.
 
 ## Service limits
 

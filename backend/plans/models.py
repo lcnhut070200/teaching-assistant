@@ -9,8 +9,11 @@ class Invitation(models.Model):
     terms_version = models.CharField(max_length=32, null=True, blank=True)
     terms_accepted_at = models.DateTimeField(null=True, blank=True)
     accepted_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL, null=True, blank=True,
-        on_delete=models.SET_NULL, related_name="accepted_invitations",
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="accepted_invitations",
     )
 
 
@@ -101,4 +104,71 @@ class Submission(models.Model):
                 condition=models.Q(ended_at__isnull=True),
                 name="one_current_submission_per_draft",
             ),
+        ]
+
+
+class StudentRoster(models.Model):
+    year = models.ForeignKey(AcademicYear, on_delete=models.CASCADE)
+    class_code = models.CharField(max_length=32)
+    updated = models.DateTimeField(auto_now=True)
+    join_code = models.CharField(max_length=64, unique=True, null=True)
+    version = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["year", "class_code"], name="unique_student_roster"
+            )
+        ]
+
+
+class Student(models.Model):
+    roster = models.ForeignKey(
+        StudentRoster, on_delete=models.CASCADE, related_name="students"
+    )
+    student_code = models.CharField(max_length=64)
+    display_name = models.CharField(max_length=150)
+    group = models.CharField(max_length=64, blank=True)
+    active = models.BooleanField(default=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["roster", "student_code"], name="unique_roster_student_code"
+            )
+        ]
+        ordering = ["student_code", "display_name"]
+
+
+class StudentImport(models.Model):
+    roster = models.ForeignKey(StudentRoster, on_delete=models.CASCADE)
+    token = models.CharField(max_length=64, unique=True)
+    before_rows = models.JSONField(default=list)
+    counts = models.JSONField(default=dict)
+    mode = models.CharField(max_length=16, default="merge")
+    filename = models.CharField(max_length=255, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+
+
+class StudentAssignment(models.Model):
+    roster = models.ForeignKey(StudentRoster, on_delete=models.CASCADE)
+    title = models.CharField(max_length=200)
+    prompt = models.TextField(max_length=10000)
+    created = models.DateTimeField(auto_now_add=True)
+    published = models.BooleanField(default=True)
+
+
+class StudentAnswer(models.Model):
+    assignment = models.ForeignKey(
+        StudentAssignment, on_delete=models.CASCADE, related_name="answers"
+    )
+    student = models.ForeignKey(Student, on_delete=models.CASCADE)
+    answer = models.TextField(max_length=10000, blank=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["assignment", "student"], name="unique_student_answer"
+            )
         ]

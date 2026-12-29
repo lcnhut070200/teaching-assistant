@@ -9,7 +9,7 @@ import {
   useQueryClient,
   useMutation,
 } from "@tanstack/react-query";
-import { CalendarDays, BookOpen, Files, Settings } from "lucide-react";
+import { CalendarDays, BookOpen, Files, Settings, Users } from "lucide-react";
 import { AppLayout } from "./components/layout/AppLayout";
 import { ThemePicker } from "./components/shared/ThemePicker";
 import { PlanForm, type Draft, type Year } from "./PlanForm";
@@ -31,6 +31,7 @@ import { api } from "./lib/api";
 import { Choice } from "./Schedule";
 import { Library } from "./Library";
 import { SubmissionOverview } from "./SubmissionOverview";
+import { StudentRosterManager } from "./StudentRosterManager";
 
 type Job = {
   ready: boolean;
@@ -41,6 +42,7 @@ const items = [
   { id: "week", label: "Báo giảng", icon: BookOpen },
   { id: "files", label: "Tài liệu", icon: Files },
   { id: "settings", label: "Thiết lập", icon: Settings },
+  { id: "students", label: "Học sinh", icon: Users },
 ];
 const weeks = Array.from({ length: 35 }, (_, i) => "Tuần " + (i + 1));
 
@@ -162,8 +164,10 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
     if (step) url.searchParams.set("step", step);
     history.replaceState(history.state, "", url);
   }
-  const [page, setCurrentPage] = useState(
-    () => steps.find(({ page }) => page === params.get("step"))?.page,
+  const [page, setCurrentPage] = useState(() =>
+    params.get("step") === "students"
+      ? "students"
+      : steps.find(({ page }) => page === params.get("step"))?.page,
   );
   function setPage(id: string, selection = grade) {
     remember(year, chosenWeek, id, selection);
@@ -182,12 +186,13 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
   const path = weekly + "overview/";
   const active = page ?? (config.data?.year ? "week" : "settings");
   const saved = !!config.data?.year;
+  const studentPage = active === "students";
   const loadWeek = async (body?: FormData) =>
     combine(await api<Overview>(path, body));
   const draft = useQuery({
     queryKey: [path],
     queryFn: () => loadWeek(),
-    enabled: saved,
+    enabled: saved && !studentPage,
   });
   const plan = saved ? draft.data : undefined;
   const plans = plan?.plans ?? {};
@@ -290,7 +295,8 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
     setSelectedGrade(next);
     remember(year, chosenWeek, "files", next);
   }
-  const issue = error || config.error?.message || draft.error?.message;
+  const issue =
+    error || config.error?.message || (!studentPage && draft.error?.message);
   return (
     <AppLayout
       navigation={{ items, active, onSelect: navigate }}
@@ -328,24 +334,26 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
               save.reset();
             }}
           />
-          <Choice
-            label="Tuần học"
-            disabled={busy || uploading}
-            options={weeks}
-            value={week - 1}
-            change={async (i) => {
-              if (!(await canLeave())) return;
-              const nextGrade = resolveGrade(
-                gradeOptions(config.data, i + 1),
-                grade,
-              );
-              setWeek(i + 1);
-              setSelectedGrade(nextGrade);
-              remember(year, i + 1, undefined, nextGrade);
-              save.reset();
-            }}
-          />
-          {saved && (
+          {!studentPage && (
+            <Choice
+              label="Tuần học"
+              disabled={busy || uploading}
+              options={weeks}
+              value={week - 1}
+              change={async (i) => {
+                if (!(await canLeave())) return;
+                const nextGrade = resolveGrade(
+                  gradeOptions(config.data, i + 1),
+                  grade,
+                );
+                setWeek(i + 1);
+                setSelectedGrade(nextGrade);
+                remember(year, i + 1, undefined, nextGrade);
+                save.reset();
+              }}
+            />
+          )}
+          {saved && !studentPage && (
             <SubmissionOverview
               base={base}
               year={year}
@@ -372,20 +380,23 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
             />
           )}
         </div>
-        {saved && !config.data?.firstMonday && active !== "settings" && (
-          <Notice tone="warning" title="Chưa xác định ngày bắt đầu tuần 1">
-            Chọn thứ Hai của tuần 1 để tính tuần học theo lịch của trường.
-            <Button variant="link" onClick={() => navigate("settings")}>
-              Cập nhật ngày bắt đầu
-            </Button>
-          </Notice>
-        )}
+        {!studentPage &&
+          saved &&
+          !config.data?.firstMonday &&
+          active !== "settings" && (
+            <Notice tone="warning" title="Chưa xác định ngày bắt đầu tuần 1">
+              Chọn thứ Hai của tuần 1 để tính tuần học theo lịch của trường.
+              <Button variant="link" onClick={() => navigate("settings")}>
+                Cập nhật ngày bắt đầu
+              </Button>
+            </Notice>
+          )}
         {issue && (
           <Notice tone="error" title="Không thể tải dữ liệu">
             {issue}
           </Notice>
         )}
-        {config.data && (
+        {!studentPage && config.data && (
           <Journey
             active={active}
             navigate={navigate}
@@ -440,6 +451,16 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
                   error={saveYear.error?.message}
                 />
               </div>
+            )}
+            {active === "students" && (
+              <StudentRosterManager
+                key={base}
+                base={base}
+                classes={Object.keys(config.data.targets ?? {}).sort((a, b) =>
+                  a.localeCompare(b, "vi", { numeric: true }),
+                )}
+                onSetup={() => navigate("settings")}
+              />
             )}
             {active === "files" && (
               <Library
@@ -501,7 +522,7 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
                 </EmptyContent>
               </Empty>
             )}
-            {saved && !plan && (
+            {!studentPage && saved && !plan && (
               <p role="status">
                 {draft.error ? (
                   <Button onClick={() => draft.refetch()}>Thử lại</Button>

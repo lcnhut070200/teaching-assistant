@@ -18,7 +18,7 @@ class AccountsTest(TestCase):
             username="teacher",
             code=output.getvalue().strip(),
             password="Test-only-183592!",
-            consent="2026-12-29",
+            consent="2026-12-30",
         )
         self.assertEqual(client.post(path, data).status_code, 403)
 
@@ -32,12 +32,12 @@ class AccountsTest(TestCase):
         self.assertEqual(post(password="123").json()["field"], "password")
         self.assertEqual(post().json()["user"], "teacher")
         invitation = Invitation.objects.get()
-        self.assertEqual(invitation.terms_version, "2026-12-29")
+        self.assertEqual(invitation.terms_version, "2026-12-30")
         self.assertIsNotNone(invitation.terms_accepted_at)
         self.assertEqual(invitation.accepted_by.username, "teacher")
         del data["consent"]
         self.assertIsNone(post(action="logout").json()["user"])
-        self.assertEqual(post(username="another", consent="2026-12-29").json()["field"], "code")
+        self.assertEqual(post(username="another", consent="2026-12-30").json()["field"], "code")
         self.assertEqual(post(action="login").json()["user"], "teacher")
 
     def test_registration_requires_consent(self):

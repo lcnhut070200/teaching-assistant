@@ -1,6 +1,6 @@
 # Privacy Policy
 
-*Effective date: 29 December 2026*
+*Effective date: 30 December 2026*
 
 Teaching Assistant is a community project that helps teachers prepare weekly teaching reports. This policy describes how the MVP handles data and is not legal advice.
 
@@ -14,10 +14,14 @@ We use this data to authenticate teachers, document registration, and prepare an
 
 ## Storage and security
 
-Files are stored in private object storage. Connections use HTTPS and application requests check account ownership. No system is completely secure. Do not upload sensitive student information to this MVP.
+Files are stored in private object storage. Connections use HTTPS and application requests check account ownership. The student workspace stores only teacher-provided display names, optional class codes and groups, assignments and submissions. Do not upload addresses, dates of birth, government identifiers, health data or other sensitive information.
 
 ## Deletion and support
 
 Contact the project administrator through the private channel you used to receive your invitation to request correction or deletion of an account, school year, or file. The service has no automatic expiration for uploads or reports. Replacing a file may leave older copies in storage. If backups exist, they may retain copies until they expire. Do not post personal data in public issues.
 
 This policy may change. A new version will include an updated effective date.
+
+## Classroom records
+
+Obtain school authorization and required consents before uploading. Use aliases where possible. Preview processes the spreadsheet without retaining the workbook. Confirmation saves roster entries, import metadata including the filename and one previous roster for undo. A private link grants access to one pupil's answers until revoked. Clearing the class roster deletes assignments, submissions and roster records from the live database. Retained backups may contain earlier copies.

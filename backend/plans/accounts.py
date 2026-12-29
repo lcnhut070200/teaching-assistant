@@ -13,7 +13,7 @@ from django.views.decorators.http import require_http_methods
 from .models import Invitation
 
 User = get_user_model()
-TERMS_VERSION = "2026-12-29"
+TERMS_VERSION = "2026-12-30"
 
 
 def error(message, status=400, *, field=None):

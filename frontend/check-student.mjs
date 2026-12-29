@@ -1,0 +1,80 @@
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+
+const browser = await chromium.launch({ channel: "chrome" });
+try {
+  const root = process.env.BASE_URL ?? "http://127.0.0.1:5188/";
+  for (const width of [375, 1280]) {
+    const page = await browser.newPage({ viewport: { width, height: 820 } });
+    page.setDefaultTimeout(6000);
+    let answer = "My old answer";
+    const requests = [];
+    page.on("request", (request) => requests.push(request.url()));
+    await page.route("**/api/session/", (route) =>
+      route.fulfill({
+        json: { user: null },
+        headers: { "Set-Cookie": "csrftoken=test; Path=/" },
+      }),
+    );
+    await page.route("**/api/work/", async (route) => {
+      const request = route.request();
+      const form = await new Response(request.postDataBuffer(), {
+        headers: { "Content-Type": request.headers()["content-type"] },
+      }).formData();
+      const invalid =
+        form.get("join") !== "fake-class" ||
+        request.headers()["x-csrftoken"] !== "test";
+      if (invalid || form.get("token") === "revoked")
+        return route.fulfill({
+          status: 403,
+          json: { error: "Liên kết hết hạn" },
+        });
+      const personal = form.get("token") === "fake-student";
+      if (personal && form.get("action") === "submit")
+        answer = form.get("answer");
+      return route.fulfill({
+        json: {
+          assignments: [
+            {
+              id: 1,
+              title: "Lesson 1",
+              prompt: "Say hello",
+              ...(personal ? { answer } : {}),
+            },
+            { id: 2, title: "Lesson 2", prompt: "Say goodbye" },
+          ],
+        },
+      });
+    });
+    await page.goto(root + "#join=fake-class");
+    await page.getByText("Say hello").waitFor();
+    assert.equal(await page.getByRole("textbox").count(), 0);
+    await page.goto(root + "#join=fake-class&token=fake-student");
+    const box = page.locator("#answer-1");
+    await box.waitFor();
+    assert.equal(await box.inputValue(), answer);
+    await page.locator("#answer-2").fill("draft");
+    await box.fill("hello");
+    await page.getByRole("button", { name: "Cập nhật bài nộp" }).click();
+    await page.getByText("Đã nộp bài", { exact: true }).waitFor();
+    assert.equal(answer, "hello");
+    assert.equal(await page.locator("#answer-2").inputValue(), "draft");
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+    await page.goto(root + "#join=fake-class&token=revoked");
+    await page.getByText("Liên kết hết hạn").waitFor();
+    assert.equal(await page.getByRole("textbox").count(), 0);
+    assert(
+      !requests.some(
+        (url) => url.includes("fake-class") || url.includes("fake-student"),
+      ),
+    );
+    await page.close();
+  }
+  console.log("Student links and answer editing passed");
+} finally {
+  await browser.close();
+}

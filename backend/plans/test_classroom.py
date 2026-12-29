@@ -1,0 +1,99 @@
+from io import BytesIO
+
+from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import Client, TestCase
+from openpyxl import Workbook
+
+from .models import AcademicYear, StudentRoster, StudentAnswer
+
+
+class ClassroomTest(TestCase):
+    path = "/api/years/2026/students/?class=4A"
+    tasks = "/api/years/2026/assignments/?class=4A"
+
+    def setUp(self):
+        for name in ["other", "teacher"]:
+            user = get_user_model().objects.create_user(name)
+            AcademicYear.objects.create(
+                teacher=user, start=2026, targets={"4A": 1, "4B": 1}, schedule=[]
+            )
+        self.client.force_login(user)
+
+    def preview(self, *rows, mode="merge"):
+        book = Workbook()
+        book.active.append(["Mã HS", "Họ tên"])
+        for row in rows:
+            book.active.append(row)
+        stream = BytesIO()
+        book.save(stream)
+        return self.client.post(
+            self.path,
+            dict(
+                action="preview",
+                mode=mode,
+                file=SimpleUploadedFile("class.xlsx", stream.getvalue()),
+            ),
+        ).json()
+
+    def confirm(self, data):
+        return self.client.post(
+            self.path, dict(action="confirm", approved="yes", token=data["token"])
+        )
+
+    def test_import(self):
+        for rows in [(["a", "An"], ["A", "Nam"]), (["001", "An"], ["002", "=1+1"])]:
+            self.assertFalse(self.preview(*rows)["token"])
+        data = self.preview(["001", "Thảo"], ["", "Minh"])
+        self.assertFalse(StudentRoster.objects.exists())
+        self.assertTrue(data["token"])
+        stale = self.preview(["001", "Other"])
+        self.assertEqual(
+            self.client.post(
+                self.path, dict(action="confirm", token=data["token"])
+            ).status_code,
+            400,
+        )
+        saved = self.confirm(data).json()
+        self.assertEqual(len(saved["students"]), 2)
+        self.assertEqual(self.confirm(data).json(), saved)
+        self.assertEqual(self.confirm(stale).status_code, 400)
+        single = self.confirm(self.preview(["001", "Thảo"], mode="replace")).json()
+        self.assertEqual(len(single["students"]), 1)
+        restored = self.client.post(
+            self.path, dict(action="undo", version=single["version"])
+        ).json()
+        self.assertEqual(restored["students"], saved["students"])
+        self.assertFalse(restored["canUndo"])
+
+    def test_individual_links(self):
+        for name in ["An", "Nam"]:
+            self.confirm(
+                self.client.post(self.path, dict(action="preview", name=name)).json()
+            )
+        data = self.client.post(
+            self.tasks, dict(action="create", title="English", prompt="Read")
+        ).json()
+        self.assertEqual(len(data["credentials"]), 2)
+        guest = Client()
+
+        def call(**kwargs):
+            return guest.post(
+                "/api/work/", dict(join=data["join"], action="read") | kwargs
+            )
+
+        self.assertNotIn("answer", call().json()["assignments"][0])
+        answer = dict(action="submit", id=data["assignments"][0]["id"], answer="Hello")
+        self.assertEqual(call(**answer).status_code, 403)
+        first, second = [s["token"] for s in data["credentials"]]
+        self.assertEqual(call(token=first, **answer).status_code, 200)
+        self.assertEqual(call(token=second).json()["assignments"][0]["answer"], "")
+        self.assertEqual(call(token=first).json()["assignments"][0]["answer"], "Hello")
+        self.assertEqual(guest.get(self.tasks).status_code, 401)
+        guest.force_login(get_user_model().objects.get(username="other"))
+        self.assertFalse(guest.get(self.path).json()["students"])
+        self.assertEqual(guest.get(self.tasks).status_code, 400)
+        self.client.post(self.tasks, dict(action="rotate"))
+        self.assertEqual(call(token=first).status_code, 404)
+        self.client.post(self.path, dict(action="clear", version=2))
+        self.assertFalse(StudentAnswer.objects.exists())

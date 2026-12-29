@@ -56,3 +56,4 @@ jobs:
           node check-preview.mjs
           node check-partial.mjs
           node check-holidays.mjs
+          node check-student.mjs
