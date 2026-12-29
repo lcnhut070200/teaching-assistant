@@ -1,0 +1,19 @@
+FROM node:24-alpine AS frontend
+WORKDIR /src
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend/ ./
+RUN npm run build
+
+FROM python:3.12-slim
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 APP_ENV=production EXPORT_INLINE=1 CLOUD_RUN_APP=1
+WORKDIR /app
+RUN addgroup --system --gid 10001 app && adduser --system --uid 10001 --ingroup app app
+COPY backend/requirements.txt /tmp/requirements.txt
+RUN pip install --no-cache-dir -r /tmp/requirements.txt
+RUN pip install --no-cache-dir whitenoise==6.12.0
+COPY backend/ ./
+COPY --from=frontend /src/dist/ /app/dist/
+USER app
+EXPOSE 8080
+CMD ["sh", "-c", "exec gunicorn config.wsgi:application --bind 0.0.0.0:${PORT:-8080} --workers 1 --worker-class sync --timeout 110 --no-control-socket"]

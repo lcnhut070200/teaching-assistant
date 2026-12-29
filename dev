@@ -1,0 +1,141 @@
+#!/usr/bin/env python3
+"""Run the local teaching assistant services together on macOS or Linux."""
+
+import argparse
+import os
+from pathlib import Path
+import shutil
+import signal
+import socket
+import subprocess
+import sys
+import time
+
+ROOT = Path(__file__).resolve().parent
+WEB = ROOT / "frontend"
+BIN = WEB / "node_modules/.bin"
+MANAGE = [str(ROOT / ".venv/bin/python"), "backend/manage.py"]
+HOST = "127.0.0.1"
+
+
+def database():
+    # Only start an existing Homebrew cluster for the default local connection.
+    if sys.platform == "darwin" and not any(
+        os.getenv(k) for k in ("POSTGRES_HOST", "POSTGRES_PORT", "PGHOST", "PGPORT")
+    ):
+        for prefix in (Path("/opt/homebrew"), Path("/usr/local")):
+            data = prefix / "var/postgresql@16"
+            tools = prefix / "opt/postgresql@16/bin"
+            if not (data / "PG_VERSION").exists() or not tools.is_dir():
+                continue
+            if subprocess.call([tools / "pg_isready", "-q"]) == 2:
+                log = prefix / "var/log/postgresql@16.log"
+                subprocess.run(
+                    [tools / "pg_ctl", "-D", data, "-l", log, "start"], check=True
+                )
+            break
+    if subprocess.call(MANAGE + ["migrate", "--check"]):
+        sys.exit("Check PostgreSQL and pending migrations. See backend/README.md.")
+
+
+def stop(children):
+    # Django's reloader and Node tools spawn descendants. Each service owns a group.
+    for sig in (signal.SIGTERM, signal.SIGKILL):
+        for child in children:
+            try:
+                os.killpg(child.pid, sig)
+            except ProcessLookupError:
+                pass
+        deadline = time.monotonic() + 5
+        for child in children:
+            try:
+                child.wait(timeout=max(0, deadline - time.monotonic()))
+            except subprocess.TimeoutExpired:
+                continue
+        if all(child.poll() is not None for child in children):
+            break
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--storybook",
+        action="store_true",
+        help="Also run Storybook on port 6006",
+    )
+    args = parser.parse_args()
+    os.chdir(ROOT)
+    if os.getenv("APP_ENV", "development") != "development":
+        sys.exit("Use APP_ENV=development for local development.")
+    if not Path(MANAGE[0]).exists() or not shutil.which("node"):
+        sys.exit("Set up .venv and Node.js 24 first. See README.md.")
+    services = [
+        ("Django", ROOT, 8000, MANAGE + ["runserver", HOST + ":8000"]),
+        ("Word worker", ROOT, None, MANAGE + ["process_exports"]),
+        (
+            "Vite",
+            WEB,
+            5188,
+            [BIN / "vite", "--host", HOST, "--port", "5188", "--strictPort"],
+        ),
+    ]
+    if args.storybook:
+        services.append(
+            (
+                "Storybook",
+                WEB,
+                6006,
+                [
+                    BIN / "storybook",
+                    "dev",
+                    "-p",
+                    "6006",
+                    "--host",
+                    HOST,
+                    "--ci",
+                ],
+            )
+        )
+    for name, _, port, cmd in services:
+        if not Path(cmd[0]).exists():
+            sys.exit("Missing " + name + ". Run npm ci --prefix frontend.")
+        if port:
+            with socket.socket() as probe:
+                probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                try:
+                    probe.bind((HOST, port))
+                except OSError as error:
+                    sys.exit(
+                        f"{name} cannot use port {port} ({error}). Check for another running instance."
+                    )
+    database()
+    children = []
+    try:
+        for name, cwd, port, cmd in services:
+            children.append(subprocess.Popen(cmd, cwd=cwd, start_new_session=True))
+            print(
+                f"Starting {name}" + (f" at http://{HOST}:{port}" if port else ""),
+                flush=True,
+            )
+        print(
+            "Press Ctrl+C to stop the app services. PostgreSQL stays running.",
+            flush=True,
+        )
+        while True:
+            for (name, *_), child in zip(services, children):
+                if child.poll() is not None:
+                    sys.exit(
+                        f"{name} exited with status {child.returncode}. Stopping the other services."
+                    )
+            time.sleep(0.5)
+    finally:
+        stop(children)
+
+
+if __name__ == "__main__":
+    for sig in (signal.SIGTERM, signal.SIGHUP):
+        signal.signal(sig, signal.default_int_handler)
+    try:
+        main()
+    except KeyboardInterrupt:
+        pass

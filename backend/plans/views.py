@@ -1,0 +1,764 @@
+from datetime import date, timedelta
+from functools import wraps
+from json import dumps, loads
+from shutil import copyfileobj
+from tempfile import SpooledTemporaryFile
+from uuid import uuid4
+from zipfile import ZipFile
+
+from django.conf import settings as django_settings
+from django.db import transaction
+from django.db.models import Max, Q
+from django.http import FileResponse, JsonResponse
+from django.utils import timezone
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_http_methods
+
+from .accounts import error
+from .calendar_rules import (
+    END_OF_YEAR,
+    required_units,
+    validate_holidays,
+    validate_reserves,
+    week_lessons,
+)
+from .models import AcademicYear, Export, Material, Submission, WeeklyDraft
+from .report import identify
+from .timetable import timetable
+
+
+def private(view):
+    @never_cache
+    @require_http_methods(["GET", "POST"])
+    @wraps(view)
+    def wrapped(request, start, **kwargs):
+        if not request.user.is_authenticated:
+            return error("Vui lòng đăng nhập lại.", 401)
+        if not 2000 <= start <= 2100 or not 1 <= kwargs.get("week", 1) <= 52:
+            return error("Kiểm tra năm học và tuần.")
+        year = AcademicYear.objects.filter(teacher=request.user, start=start).first()
+        if "week" in kwargs and (not year or not year.schedule):
+            return error("Hãy thiết lập năm học trước.", 404)
+        try:
+            return view(request, year, start=start, **kwargs)
+        except ValueError as exc:
+            return error(str(exc))
+
+    return wrapped
+
+
+@private
+def settings(request, year, start):
+    if request.method == "POST":
+        fields = {k: request.POST.get(k, "").strip() for k in ("school", "name")}
+        if not all(0 < len(s) <= 150 and s.isprintable() for s in fields.values()):
+            return error("Nhập tên trường và giáo viên, tối đa 150 ký tự.")
+        if "reserves" in request.POST:
+            fields["reserves"] = validate_reserves(
+                read_json(request.POST["reserves"], "Kiểm tra tiết dự phòng.")
+            )
+        rows, targets = timetable(request.POST)
+        year, _ = AcademicYear.objects.update_or_create(
+            teacher=request.user,
+            start=start,
+            defaults=dict(**fields, schedule=rows, targets=targets),
+        )
+    result = {"year": None, "files": {}, "filesByGrade": {}, "draftGrades": {}}
+    if year:
+        for grade, key, name in year.material_set.values_list(
+            "grade", "key", "original"
+        ):
+            if grade is not None:
+                result["filesByGrade"].setdefault(str(grade), {})[key] = name
+            if grade in (4, None):
+                result["files"][key] = name  # Older clients read Grade 4 here.
+        if year.reserves:
+            result["reserves"] = year.reserves
+        if year.schedule:
+            result.update(
+                year=start,
+                school=year.school,
+                name=year.name,
+                schedule=year.schedule,
+                targets=year.targets,
+            )
+            for week, grade in year.weeklydraft_set.order_by("grade").values_list(
+                "week", "grade"
+            ):
+                result["draftGrades"].setdefault(str(week), []).append(grade)
+    return JsonResponse(result)
+
+
+def parse_grade(value):
+    if value not in ("1", "2", "3", "4", "5"):
+        raise ValueError("Chọn khối từ 1 đến 5.")
+    return int(value)
+
+
+def grade_slots(slots, grade):
+    return [row for row in slots if row[3].startswith(str(grade))]
+
+
+def week_drafts(year, week):
+    return {d.grade: d for d in year.weeklydraft_set.filter(week=week)}
+
+
+def grade_targets(source, grade):
+    return {cls: n for cls, n in source.targets.items() if cls.startswith(str(grade))}
+
+
+def annual_monday(start, week):
+    first = date(start, 9, 7)
+    return first + timedelta(days=(week - 1) * 7 - first.weekday())
+
+
+def week_schedule(year, grade, drafts):
+    draft = drafts.get(grade)
+    source = draft or year
+    targets = grade_targets(source, grade)
+    blocked = [
+        row
+        for g in range(1, 6)
+        if g != grade
+        for row in grade_slots(drafts.get(g, year).schedule, g)
+    ]
+    return draft, targets, grade_slots(source.schedule, grade), blocked
+
+
+def week_materials(year):
+    library = {}
+    for grade, key, curriculum in year.material_set.exclude(grade=None).values_list(
+        "grade", "key", "curriculum"
+    ):
+        library.setdefault(grade, {})[key] = curriculum
+    return library
+
+
+def state(year, week, grade=4, legacy=False, *, drafts=None, materials_by_grade=None):
+    if drafts is None:
+        drafts = week_drafts(year, week)
+    if materials_by_grade is None:
+        materials_by_grade = week_materials(year)
+    draft, targets, rows, blocked = week_schedule(year, grade, drafts)
+    library = materials_by_grade.get(grade, {})
+    reserves = (
+        (draft.reserves or END_OF_YEAR)
+        if draft
+        else year.reserves.get(str(grade), END_OF_YEAR)
+    )
+    holidays = draft.holidays if draft else []
+    lessons = week_lessons(library.get("ppct", {}), week, grade, reserves)
+    if not targets or any(n != len(lessons) for n in targets.values()):
+        lessons = []
+    if legacy:
+        # Clients without a grade selector edit the original whole-week form.
+        source = draft or year
+        targets, rows, blocked = source.targets, source.schedule, []
+    units = sorted(required_units(grade_slots(rows, grade), lessons, holidays))
+    base_date = annual_monday(year.start, week)
+    # Months with a school break may use a different Monday. Follow the same
+    # first saved grade as the preview for newly added grades on legacy weeks.
+    monday = drafts[min(drafts)].monday if drafts else base_date
+    customized = bool(
+        draft
+        and (
+            draft.monday != base_date
+            or holidays
+            or grade_targets(year, grade) != targets
+            or sorted(grade_slots(year.schedule, grade))
+            != sorted(grade_slots(rows, grade))
+            or reserves != year.reserves.get(str(grade), END_OF_YEAR)
+        )
+    )
+    return dict(
+        week=week,
+        saved=bool(draft),
+        customized=customized,
+        **({"holidays": holidays} if holidays else {}),
+        **({"reserves": reserves} if grade <= 2 else {}),
+        targets=targets,
+        monday=draft.monday if draft else monday,
+        schedule=rows,
+        blocked=blocked,
+        notes=draft.notes if draft else "",
+        lessons=lessons,
+        missing=[u for u in units if f"unit-{u}" not in library],
+    )
+
+
+def check_conflicts(rows, blocked):
+    occupied = {tuple(row[:3]): row[3] for row in blocked}
+    for day, session, period, cls in rows:
+        other = occupied.get((day, session, period))
+        if other:
+            label = "chiều" if session else "sáng"
+            raise ValueError(
+                f"Trùng lịch với {other} vào thứ {day + 2}, {label} tiết {period}."
+            )
+
+
+def parse_monday(value, start):
+    try:
+        monday = date.fromisoformat(value)
+    except ValueError:
+        raise ValueError("Chọn ngày đầu tuần.") from None
+    if monday.weekday() or not date(start, 8, 1) <= monday < date(start + 1, 8, 1):
+        raise ValueError("Ngày đầu tuần phải là thứ hai trong năm học.")
+    return monday
+
+
+def validate_notes(value):
+    if not isinstance(value, str) or len(value) > 5000 or "\x00" in value:
+        raise ValueError("Ghi chú tối đa 5000 ký tự.")
+    return value
+
+
+def read_json(value, message):
+    try:
+        return loads(value)
+    except (ValueError, RecursionError):
+        raise ValueError(message) from None
+
+
+def reset_changes(plan, annual):
+    """Explain the same changes as reset=true, excluding notes and untouched slots."""
+    changes = []
+    if plan["monday"] != annual["monday"]:
+        changes.append(
+            f"Ngày đầu tuần từ {plan['monday']:%d/%m/%Y} về {annual['monday']:%d/%m/%Y}."
+        )
+    if plan.get("holidays"):
+        changes.append(f"Bỏ đánh dấu nghỉ cho {len(plan['holidays'])} tiết.")
+    # A removed grade keeps its old schedule and reserve positions.
+    if not annual["targets"]:
+        return changes
+
+    def times(source, cls):
+        return {tuple(row[:3]) for row in source["schedule"] if row[3] == cls}
+
+    for cls in sorted(plan["targets"].keys() | annual["targets"].keys()):
+        old, new = times(plan, cls), times(annual, cls)
+        moved = min(len(old - new), len(new - old))
+        if moved:
+            changes.append(f"Lớp {cls} đổi lại khung giờ của {moved} tiết.")
+        if len(new) > len(old):
+            changes.append(f"Lớp {cls} thêm lại {len(new) - len(old)} tiết.")
+        elif len(new) < len(old):
+            changes.append(f"Lớp {cls} bỏ {len(old) - len(new)} tiết ngoài lịch năm.")
+    if plan.get("reserves") != annual.get("reserves"):
+        positions = ", ".join(
+            f"tuần {(n + 1) // 2} tiết {n % 2 or 2}" for n in annual["reserves"]
+        )
+        changes.append(f"Đặt lại tiết dự phòng vào {positions}.")
+    return changes
+
+
+@private
+@transaction.atomic
+def overview(request, year, start, week):
+    if request.method == "POST":
+        year = AcademicYear.objects.select_for_update().get(pk=year.pk)
+    drafts = week_drafts(year, week)
+    active = {int(cls[0]) for cls in year.targets}
+    grades = sorted(active | drafts.keys())
+    if request.method == "POST":
+        data = request.POST
+        if data.get("reset", "false") not in ("true", "false"):
+            raise ValueError("Kiểm tra yêu cầu khôi phục lịch.")
+        if data.get("reset") == "true":
+            # Restore on the server even if the client holds incomplete edits.
+            # Keep grades removed from the annual roster and their report history.
+            rows = list(year.schedule)
+            for grade in drafts.keys() - active:
+                rows.extend(grade_slots(drafts[grade].schedule, grade))
+            data = {
+                "monday": annual_monday(start, week).isoformat(),
+                "annualGrades": dumps(sorted(active & drafts.keys())),
+                "schedule": dumps(rows),
+                "holidays": "[]",
+                "notesByGrade": data.get("notesByGrade", "{}"),
+            }
+        monday = parse_monday(data.get("monday", ""), start)
+        notes = read_json(data.get("notesByGrade", "{}"), "Kiểm tra ghi chú từng khối.")
+        if not isinstance(notes, dict) or not notes.keys() <= {str(g) for g in grades}:
+            raise ValueError("Kiểm tra ghi chú từng khối.")
+        # Validate the whole schedule once. This allows two grades to exchange
+        # times while still detecting collisions and respecting saved quotas.
+        quotas = {grade: week_schedule(year, grade, drafts)[1] for grade in grades}
+        refresh = read_json(
+            data.get("annualGrades", "[]"), "Kiểm tra khối cần cập nhật."
+        )
+        if not isinstance(refresh, list) or any(
+            type(g) is not int or g not in drafts for g in refresh
+        ):
+            raise ValueError("Kiểm tra khối cần cập nhật.")
+        for grade in refresh:
+            quotas[grade] = grade_targets(year, grade)
+            if not quotas[grade]:
+                raise ValueError("Khối này không còn trong lịch năm học.")
+        expected = {cls: n for group in quotas.values() for cls, n in group.items()}
+        rows, _ = timetable(data, expected)
+        holidays = (
+            validate_holidays(read_json(data["holidays"], "Kiểm tra tiết nghỉ."), rows)
+            if "holidays" in data
+            else [
+                slot
+                for d in drafts.values()
+                if d.monday == monday
+                for slot in d.holidays
+                if slot in rows
+            ]
+        )
+        for grade in grades:
+            original = drafts[grade].notes if grade in drafts else ""
+            text = validate_notes(notes.get(str(grade), original))
+            drafts[grade], _ = WeeklyDraft.objects.update_or_create(
+                year=year,
+                week=week,
+                grade=grade,
+                defaults=dict(
+                    schedule=grade_slots(rows, grade),
+                    holidays=grade_slots(holidays, grade),
+                    reserves=(
+                        year.reserves.get(str(grade), [])
+                        if grade in refresh or grade not in drafts
+                        else drafts[grade].reserves
+                    ),
+                    targets=quotas[grade],
+                    notes=text,
+                    monday=monday,
+                ),
+            )
+    library = week_materials(year)
+    plans = {
+        grade: state(year, week, grade, drafts=drafts, materials_by_grade=library)
+        for grade in grades
+    }
+    # Show materials for the new roster before the teacher revises a saved week.
+    for grade in drafts:
+        annual = state(year, week, grade, drafts={}, materials_by_grade=library)
+        plan = plans[grade]
+        plan["resetChanges"] = reset_changes(plan, annual)
+        if annual["targets"] == plan["targets"] and annual.get("reserves") != plan.get(
+            "reserves"
+        ):
+            # Changing only the PPCT mapping must preserve this week's edited timetable.
+            annual["schedule"] = plan["schedule"]
+            units = required_units(
+                annual["schedule"], annual["lessons"], plan.get("holidays", [])
+            )
+            annual["missing"] = sorted(
+                u for u in units if f"unit-{u}" not in library.get(grade, {})
+            )
+        if annual["targets"] and (
+            annual["targets"] != plan["targets"]
+            or (
+                annual.get("reserves") != plan.get("reserves")
+                and annual["lessons"] != plan["lessons"]
+            )
+        ):
+            plans[grade]["annual"] = {
+                key: annual[key]
+                for key in ("targets", "schedule", "lessons", "missing", "reserves")
+                if key in annual
+            }
+    return JsonResponse({"plans": plans})
+
+
+@private
+@transaction.atomic
+def weekly(request, year, start, week):
+    grade = parse_grade(request.GET.get("grade", "4"))
+    legacy = "grade" not in request.GET
+    if request.method == "POST":
+        monday = parse_monday(request.POST.get("monday", ""), start)
+        notes = validate_notes(request.POST.get("notes", ""))
+        # Serialize edits across grades so concurrent requests cannot reserve the same hour.
+        year = AcademicYear.objects.select_for_update().get(pk=year.pk)
+        previous, expected, _, blocked = week_schedule(
+            year, grade, week_drafts(year, week)
+        )
+        if legacy:
+            expected = (previous or year).targets
+        rows, targets = timetable(request.POST, expected)
+        check_conflicts(grade_slots(rows, grade), blocked)
+        WeeklyDraft.objects.update_or_create(
+            year=year,
+            week=week,
+            grade=grade,
+            defaults=dict(
+                schedule=rows,
+                targets=targets,
+                notes=notes,
+                monday=monday,
+                reserves=previous.reserves
+                if previous
+                else year.reserves.get(str(grade), []),
+                holidays=[r for r in previous.holidays if r in rows]
+                if previous and previous.monday == monday
+                else [],
+            ),
+        )
+    plan = state(year, week, grade, legacy)
+    if plan["saved"] and not legacy:
+        plan["resetChanges"] = reset_changes(plan, state(year, week, grade, drafts={}))
+    return JsonResponse(plan)
+
+
+@private
+def materials(request, year, start):
+    grade = parse_grade(request.POST.get("grade", "4"))
+    kind = request.POST.get("kind")
+    upload = request.FILES.get("file")
+    ext = ".docx" if kind == "template" else ".pdf"
+    if (
+        kind not in ("template", "ppct", "unit")
+        or not upload
+        or not upload.name.lower().endswith(ext)
+        or not 0 < upload.size <= 25 * 1024 * 1024
+    ):
+        return error("Kiểm tra loại tệp và dung lượng tối đa 25 MB.")
+    try:
+        key, curriculum = identify(kind, upload.read(), grade)
+    except Exception:
+        return error(
+            "Không đọc được mẫu Word. Kiểm tra bảng lịch và vùng giáo án."
+            if kind == "template"
+            else f"Không đọc được tài liệu. Kiểm tra tệp Global Success khối {grade}."
+        )
+    # A validated upload may start the library before the timetable exists.
+    if not year:
+        year, _ = AcademicYear.objects.get_or_create(
+            teacher=request.user,
+            start=start,
+            defaults={"school": "", "name": "", "schedule": []},
+        )
+    upload.seek(0)
+    original = upload.name
+    upload.name = uuid4().hex + ext
+    Material.objects.update_or_create(
+        year=year,
+        grade=None if kind == "template" else grade,
+        key=key,
+        defaults=dict(original=original, source=upload, curriculum=curriculum),
+    )
+    return JsonResponse({"key": key, "original": original})
+
+
+def snapshot(year, data, mode, grade=4, *, paths=None):
+    if paths is None:
+        sources = year.material_set.filter(Q(grade=grade) | Q(grade__isnull=True))
+        paths = dict(sources.values_list("key", "source"))
+    units = required_units(data["schedule"], data["lessons"], data.get("holidays", []))
+    keys = {"ppct", *(f"unit-{unit}" for unit in units)}
+    if mode == "template":
+        keys.add("template")
+    selected = dict(
+        data,
+        # Lesson numbering and the report end date follow calendar order.
+        schedule=sorted(grade_slots(data["schedule"], grade)),
+        targets={c: n for c, n in data["targets"].items() if c.startswith(str(grade))},
+        monday=data["monday"].isoformat(),
+    )
+    selected.pop("blocked", None)
+    selected.pop(
+        "customized", None
+    )  # Relative to the current roster, not Word content.
+    selected.pop("notes", None)  # Personal make-up reminders are never printed.
+    selected.pop("reserves", None)  # The resolved lessons determine the report.
+    return dict(
+        grade=grade,
+        data=selected,
+        mode=mode,
+        paths={k: paths[k] for k in keys if k in paths},
+        start=year.start,
+        school=year.school,
+        name=year.name,
+    )
+
+
+def is_current(saved, current):
+    if "grade" not in saved:
+        # Legacy snapshots captured all grade quotas alongside only Grade 4 slots.
+        data = saved["data"]
+        targets = {c: n for c, n in data["targets"].items() if c.startswith("4")}
+        saved = dict(saved, grade=4, data=dict(data, targets=targets))
+    if "notes" in saved["data"]:
+        data = dict(saved["data"])
+        data.pop("notes")
+        saved = dict(saved, data=data)
+    return saved == current
+
+
+def export_history(year, week, grade, data):
+    current = {m: snapshot(year, data, m, grade) for m in ("default", "template")}
+    jobs = Export.objects.annotate(marked_at=Max("submission__marked_at")).filter(
+        draft__year=year, draft__week=week, draft__grade=grade
+    ).order_by("-pk")[:20]
+    for job in jobs:
+        yield job, is_current(job.snapshot, current[job.snapshot["mode"]])
+
+
+def submission_payload(submission, current=False):
+    if not submission:
+        return None
+    job = submission.export
+    return {
+        "id": job.pk,
+        "url": f"/api/exports/{job.pk}/",
+        "markedAt": submission.marked_at.isoformat(),
+        "current": current,
+        "mode": job.snapshot.get("mode", "default"),
+    }
+
+
+@private
+@require_http_methods(["POST"])
+@transaction.atomic
+def submission(request, year, start, week):
+    grade = parse_grade(request.GET.get("grade", "4"))
+    year = AcademicYear.objects.select_for_update().get(pk=year.pk)
+    drafts = week_drafts(year, week)
+    draft = drafts.get(grade)
+    if not draft:
+        return error("Chưa có lịch tuần để đánh dấu.", 404)
+    export_id = request.POST.get("exportId", "")
+    try:
+        export_id = int(export_id)
+    except ValueError:
+        return error("Chọn bản Word hợp lệ.")
+    if not 0 <= export_id < 2**63:
+        return error("Chọn bản Word hợp lệ.")
+    previous_raw = request.POST.get("previous", "")
+    try:
+        previous = int(previous_raw)
+    except ValueError:
+        return error("Thiếu phiên bản hiện tại.", 409)
+    active = Submission.objects.filter(draft=draft, ended_at=None)
+    active_id = active.values_list("export_id", flat=True).first() or 0
+    if previous != active_id:
+        return error("Trạng thái đã thay đổi. Hãy tải lại trước khi tiếp tục.", 409)
+    if export_id == 0:
+        active.update(ended_at=timezone.now())
+        return JsonResponse({"submission": None})
+    job = Export.objects.filter(pk=export_id, draft=draft, result__gt="", error="").first()
+    if not job:
+        return error("Chỉ có thể đánh dấu tệp Word đã hoàn tất.")
+    data = state(year, week, grade, drafts=drafts)
+    if not is_current(job.snapshot, snapshot(year, data, job.snapshot["mode"], grade)):
+        return error("Bản xuất đã cũ. Hãy xuất lại trước khi đánh dấu.", 409)
+    active.exclude(export=job).update(ended_at=timezone.now())
+    marked, _ = active.get_or_create(draft=draft, export=job, ended_at=None)
+    return JsonResponse({"submission": submission_payload(marked, True)})
+
+
+@private
+@require_http_methods(["GET"])
+def submissions(request, year, start):
+    if not year:
+        return JsonResponse({"weeks": {}})
+    result = {}
+    drafts = {}
+    for draft in year.weeklydraft_set.all():
+        drafts.setdefault(draft.week, {})[draft.grade] = draft
+    library = week_materials(year)
+    paths = {}
+    for grade, key, source in year.material_set.values_list("grade", "key", "source"):
+        paths.setdefault(grade, {})[key] = source
+    active = dict(Submission.objects.filter(
+        draft__year=year, ended_at=None
+    ).values_list("draft_id", "export_id"))
+    current = {}
+    jobs = Export.objects.filter(draft__year=year, result__gt="", error="").values_list(
+        "draft__week", "draft__grade", "draft_id", "pk", "snapshot"
+    )
+    for week, grade, draft_id, job_id, saved in jobs.iterator():
+        if draft_id in active and job_id != active[draft_id]:
+            continue
+        grades = result.setdefault(str(week), {})
+        if grades.get(str(grade)) == "exported":
+            continue
+        mode = saved["mode"]
+        key = (draft_id, mode)
+        if key not in current:
+            data = state(year, week, grade, drafts=drafts[week], materials_by_grade=library)
+            current[key] = snapshot(year, data, mode, grade,
+                                    paths=paths.get(None, {}) | paths.get(grade, {}))
+        matches = is_current(saved, current[key])
+        if draft_id in active:
+            grades[str(grade)] = "submitted" if matches else "changed"
+        else:
+            grades[str(grade)] = "exported" if matches else "outdated"
+    return JsonResponse({"weeks": result})
+
+
+@private
+@transaction.atomic
+def exports(request, year, start, week):
+    grade = parse_grade(request.GET.get("grade", "4"))
+    if request.method == "POST":
+        # Serialize the first simultaneous exports with autosave and year edits.
+        year = AcademicYear.objects.select_for_update().get(pk=year.pk)
+    drafts = week_drafts(year, week)
+    if request.method == "GET" and grade not in drafts:
+        return JsonResponse({"items": []})
+    data = state(year, week, grade, drafts=drafts)
+    if request.method == "GET":
+        sub_info = None
+        draft = drafts.get(grade)
+        if draft:
+            active = (
+                Submission.objects.filter(draft=draft, ended_at=None)
+                .select_related("export")
+                .first()
+            )
+            if active:
+                active_current = bool(
+                    active.export.result
+                    and is_current(
+                        active.export.snapshot,
+                        snapshot(
+                            year,
+                            data,
+                            active.export.snapshot.get("mode", "default"),
+                            grade,
+                        ),
+                    )
+                )
+                sub_info = submission_payload(active, active_current)
+        items = []
+        for item, current in export_history(year, week, grade, data):
+            entry = {
+                "id": item.pk,
+                "url": f"/api/exports/{item.pk}/",
+                "created": item.created,
+                "mode": item.snapshot["mode"],
+                "error": item.error,
+                "ready": bool(item.result),
+                "current": current,
+            }
+            if item.marked_at:
+                entry["markedAt"] = item.marked_at.isoformat()
+            items.append(entry)
+        return JsonResponse(
+            {
+                "submission": sub_info,
+                "items": items,
+            }
+        )
+    mode = request.POST.get("mode")
+    if mode not in ("default", "template"):
+        return error("Kiểm tra loại mẫu Word.")
+    if not data["lessons"] or data["missing"]:
+        return error("Kiểm tra lịch và bổ sung đủ tài liệu trước khi xuất.")
+    check_conflicts(data["schedule"], data["blocked"])
+    frozen = snapshot(year, dict(data, saved=True), mode, grade)
+    if mode == "template" and "template" not in frozen["paths"]:
+        return error("Chưa có mẫu Word.")
+    if grade not in drafts:
+        # A new week freezes one coherent timetable, even if some grades have
+        # no PDFs yet. A legacy partial week only needs the requested grade.
+        grades = {grade} if drafts else {int(cls[0]) for cls in year.targets}
+        for g in sorted(grades):
+            drafts[g] = WeeklyDraft.objects.create(
+                year=year,
+                week=week,
+                grade=g,
+                schedule=grade_slots(year.schedule, g),
+                targets=grade_targets(year, g),
+                monday=data["monday"],
+                reserves=year.reserves.get(str(g), []),
+            )
+    job = Export.objects.create(draft=drafts[grade], snapshot=frozen)
+    if django_settings.EXPORT_INLINE:
+        from .management.commands.process_exports import process_one
+
+        # Keep the new job and its outcome atomic if the request is interrupted.
+        if not process_one(job.pk):
+            raise RuntimeError("Unable to claim the new export")
+    return JsonResponse({"id": job.pk, "url": f"/api/exports/{job.pk}/"}, status=202)
+
+
+@private
+@require_http_methods(["POST"])
+def archive(request, year, start, week):
+    ids = read_json(request.POST.get("ids", ""), "Chọn các bản xuất cần tải.")
+    if (
+        not isinstance(ids, list)
+        or not 2 <= len(ids) <= 5
+        or any(type(i) is not int or not 1 <= i < 2**63 for i in ids)
+        or len(set(ids)) != len(ids)
+    ):
+        return error("Chọn từ 2 đến 5 khối, mỗi khối một bản xuất.")
+    jobs = (
+        Export.objects.filter(draft__year=year, draft__week=week)
+        .select_related("draft")
+        .in_bulk(ids)
+    )
+    if len(jobs) != len(ids):
+        return error("Không tìm thấy bản xuất.", 404)
+    if len({job.draft.grade for job in jobs.values()}) != len(ids):
+        return error("Chỉ chọn một bản xuất cho mỗi khối.")
+    if any(job.error or not job.result for job in jobs.values()):
+        return error("Chỉ tải được các bản xuất đã hoàn tất.")
+    drafts = week_drafts(year, week)
+    library = week_materials(year)
+    for job in jobs.values():
+        grade = job.draft.grade
+        data = state(year, week, grade, drafts=drafts, materials_by_grade=library)
+        check_conflicts(data["schedule"], data["blocked"])
+        # Match the first current job shown in the panel, even if it failed
+        # or is still pending. Older successes stay available individually.
+        history = export_history(year, week, grade, data)
+        latest = next((item.pk for item, current in history if current), None)
+        if latest != job.pk:
+            return error(
+                f"Bản xuất khối {grade} đã thay đổi. Hãy kiểm tra lại trước khi tải ZIP.",
+                409,
+            )
+    # DOCX is already compressed. Spill large archives to disk and stream each
+    # source directly to its ZIP entry without buffering every report in memory.
+    stream = SpooledTemporaryFile(max_size=8 * 1024 * 1024)
+    try:
+        with ZipFile(stream, "w") as output:
+            for pk in ids:
+                job = jobs[pk]
+                filename = f"Tuan-{week}-Khoi-{job.draft.grade}-{job.snapshot['mode']}-{pk}.docx"
+                with (
+                    job.result.open("rb") as source,
+                    output.open(filename, "w") as destination,
+                ):
+                    copyfileobj(source, destination)
+        stream.seek(0)
+        return FileResponse(
+            stream, as_attachment=True, filename=f"Bao-giang-{start}-Tuan-{week}.zip"
+        )
+    except FileNotFoundError:
+        stream.close()
+        return error("Không tìm thấy tệp Word. Hãy xuất lại.", 404)
+    except Exception:
+        stream.close()
+        raise
+
+
+@never_cache
+@require_http_methods(["GET"])
+def download(request, pk):
+    if not request.user.is_authenticated:
+        return error("Vui lòng đăng nhập lại.", 401)
+    job = (
+        Export.objects.filter(pk=pk, draft__year__teacher=request.user)
+        .select_related("draft")
+        .first()
+    )
+    if not job:
+        return error("Không tìm thấy bản xuất.", 404)
+    if job.error:
+        return error(job.error)
+    if not job.result:
+        return JsonResponse({"pending": True}, status=202)
+    return FileResponse(
+        job.result.open("rb"),
+        as_attachment=True,
+        filename=f"Tuan-{job.draft.week}-Khoi-{job.draft.grade}-{job.snapshot['mode']}.docx",
+    )

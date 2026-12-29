@@ -1,0 +1,266 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource-variable/geist";
+@custom-variant dark (&:where(.dark, .dark *));
+@theme {
+  --font-sans: "Geist Variable", sans-serif;
+  --color-background: oklch(1 0 0);
+  --color-foreground: oklch(0 0 0);
+  --color-card: oklch(1 0 0);
+  --color-card-foreground: oklch(0 0 0);
+  --color-popover: oklch(1 0 0);
+  --color-popover-foreground: oklch(0 0 0);
+  --color-primary: oklch(0 0 0);
+  --color-primary-foreground: oklch(0.985 0 0);
+  --color-secondary: oklch(0.97 0 0);
+  --color-secondary-foreground: oklch(0.205 0 0);
+  --color-muted: oklch(0.97 0 0);
+  --color-muted-foreground: oklch(0.45 0 0);
+  --color-accent: oklch(0.97 0 0);
+  --color-accent-foreground: oklch(0.205 0 0);
+  --color-destructive: oklch(0.49 0.2 27.325);
+  --color-border: oklch(0.922 0 0);
+  --color-input: oklch(0.6 0 0);
+  --color-ring: oklch(0.42 0 0);
+}
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+  button:enabled {
+    cursor: pointer;
+  }
+}
+:root :focus-visible {
+  outline: 2px solid var(--color-ring);
+  outline-offset: 2px;
+}
+
+/* Shared Base Nova scale, measured on ui.shadcn.com/docs/components/base/badge. */
+:root {
+  --radius: 0.625rem;
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+  --foreground: var(--color-foreground);
+  --secondary: var(--color-secondary);
+  --popover: var(--color-popover);
+  --popover-foreground: var(--color-popover-foreground);
+  --border: var(--color-border);
+  color-scheme: light;
+  --folder-page: var(--color-amber-300);
+  --folder-spark: var(--color-amber-500);
+  --folder-front: var(--color-muted-foreground);
+  --folder-back: var(--color-primary);
+}
+:root.dark {
+  color-scheme: dark;
+  --color-background: oklch(0.145 0 0);
+  --color-foreground: oklch(0.985 0 0);
+  --color-card: oklch(0.205 0 0);
+  --color-card-foreground: oklch(0.985 0 0);
+  --color-popover: oklch(0.205 0 0);
+  --color-popover-foreground: oklch(0.985 0 0);
+  --color-primary: oklch(0.922 0 0);
+  --color-primary-foreground: oklch(0.205 0 0);
+  --color-secondary: oklch(0.269 0 0);
+  --color-secondary-foreground: oklch(0.985 0 0);
+  --color-muted: oklch(0.269 0 0);
+  --color-muted-foreground: oklch(0.81 0 0);
+  --color-accent: oklch(0.371 0 0);
+  --color-accent-foreground: oklch(0.985 0 0);
+  --color-destructive: oklch(0.82 0.11 22.216);
+  --color-border: oklch(1 0 0 / 10%);
+  --color-input: oklch(0.66 0 0);
+  --color-ring: oklch(0.86 0 0);
+}
+
+@theme inline {
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--color-foreground);
+  --color-sidebar-primary: var(--sidebar-primary, var(--color-primary));
+  --color-sidebar-primary-foreground: var(
+    --sidebar-primary-foreground,
+    var(--color-primary-foreground)
+  );
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--color-accent-foreground);
+  --color-sidebar-ring: var(--sidebar-ring, var(--color-ring));
+  --color-sidebar-border: var(--sidebar-border);
+}
+:root {
+  --sidebar-accent: var(--color-accent);
+  --sidebar-border: var(--color-border);
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.205 0 0);
+}
+:root.dark {
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: var(--color-muted);
+  --sidebar: var(--color-card);
+}
+
+/* Semantic feedback and timetable roles. Each swatch has text, surface and edge. */
+@theme inline {
+  --color-error: var(--error-fg);
+  --color-error-surface: var(--error-bg);
+  --color-error-border: var(--error-border);
+  --color-info: var(--info-fg);
+  --color-info-surface: var(--info-bg);
+  --color-info-border: var(--info-border);
+  --color-success: var(--success-fg);
+  --color-success-surface: var(--success-bg);
+  --color-success-border: var(--success-border);
+  --color-warning: var(--warning-fg);
+  --color-warning-surface: var(--warning-bg);
+  --color-warning-border: var(--warning-border);
+}
+:root {
+  --error-bg: var(--color-red-50);
+  --error-fg: var(--color-red-900);
+  --error-border: var(--color-red-700);
+  --info-bg: var(--color-blue-50);
+  --info-fg: var(--color-blue-900);
+  --info-border: var(--color-blue-700);
+  --success-bg: var(--color-emerald-50);
+  --success-fg: var(--color-emerald-900);
+  --success-border: var(--color-emerald-700);
+  --warning-bg: var(--color-amber-50);
+  --warning-fg: var(--color-amber-900);
+  --warning-border: var(--color-amber-700);
+  --lesson-review-bg: var(--color-purple-50);
+  --lesson-review-fg: var(--color-purple-900);
+  --lesson-review-border: var(--color-purple-700);
+  --lesson-activity-bg: var(--color-teal-50);
+  --lesson-activity-fg: var(--color-teal-900);
+  --lesson-activity-border: var(--color-teal-700);
+  --lesson-exam-bg: var(--color-orange-50);
+  --lesson-exam-fg: var(--color-orange-900);
+  --lesson-exam-border: var(--color-orange-700);
+  --lesson-correction-bg: var(--color-yellow-50);
+  --lesson-correction-fg: var(--color-yellow-900);
+  --lesson-correction-border: var(--color-yellow-700);
+  --lesson-reserve-bg: var(--color-slate-50);
+  --lesson-reserve-fg: var(--color-slate-800);
+  --lesson-reserve-border: var(--color-slate-500);
+  --lesson-holiday-bg: var(--color-neutral-200);
+  --lesson-holiday-fg: var(--color-neutral-800);
+  --lesson-holiday-border: var(--color-neutral-600);
+  --lesson-regular-bg: var(--info-bg);
+  --lesson-regular-fg: var(--info-fg);
+  --lesson-regular-border: var(--info-border);
+  --lesson-issue-bg: var(--error-bg);
+  --lesson-issue-fg: var(--error-fg);
+  --lesson-issue-border: var(--error-border);
+  --lesson-unknown-bg: var(--color-muted);
+  --lesson-unknown-fg: var(--color-foreground);
+  --lesson-unknown-border: var(--color-input);
+}
+:root.dark {
+  --error-bg: var(--color-red-950);
+  --error-fg: var(--color-red-100);
+  --error-border: var(--color-red-400);
+  --info-bg: var(--color-blue-950);
+  --info-fg: var(--color-blue-100);
+  --info-border: var(--color-blue-400);
+  --success-bg: var(--color-emerald-950);
+  --success-fg: var(--color-emerald-100);
+  --success-border: var(--color-emerald-400);
+  --warning-bg: var(--color-amber-950);
+  --warning-fg: var(--color-amber-100);
+  --warning-border: var(--color-amber-400);
+  --lesson-review-bg: var(--color-purple-950);
+  --lesson-review-fg: var(--color-purple-100);
+  --lesson-review-border: var(--color-purple-400);
+  --lesson-activity-bg: var(--color-teal-950);
+  --lesson-activity-fg: var(--color-teal-100);
+  --lesson-activity-border: var(--color-teal-400);
+  --lesson-exam-bg: var(--color-orange-950);
+  --lesson-exam-fg: var(--color-orange-100);
+  --lesson-exam-border: var(--color-orange-400);
+  --lesson-correction-bg: var(--color-yellow-950);
+  --lesson-correction-fg: var(--color-yellow-100);
+  --lesson-correction-border: var(--color-yellow-400);
+  --lesson-reserve-bg: var(--color-slate-800);
+  --lesson-reserve-fg: var(--color-slate-100);
+  --lesson-reserve-border: var(--color-slate-400);
+  --lesson-holiday-bg: var(--color-neutral-800);
+  --lesson-holiday-fg: var(--color-neutral-200);
+  --lesson-holiday-border: var(--color-neutral-400);
+}
+
+/* From shadcn@4.24.1/dist/tailwind.css, MIT (SHADCN-LICENSE.md). */
+@custom-variant data-open {
+  &:where([data-state="open"]),
+  &:where([data-open]:not([data-open="false"])) {
+    @slot;
+  }
+}
+
+@custom-variant data-closed {
+  &:where([data-state="closed"]),
+  &:where([data-closed]:not([data-closed="false"])) {
+    @slot;
+  }
+}
+
+@custom-variant data-checked {
+  &:where([data-state="checked"]),
+  &:where([data-checked]:not([data-checked="false"])) {
+    @slot;
+  }
+}
+
+@custom-variant data-unchecked {
+  &:where([data-state="unchecked"]),
+  &:where([data-unchecked]:not([data-unchecked="false"])) {
+    @slot;
+  }
+}
+
+@custom-variant data-selected {
+  &:where([data-selected="true"]) {
+    @slot;
+  }
+}
+
+@custom-variant data-disabled {
+  &:where([data-disabled="true"]),
+  &:where([data-disabled]:not([data-disabled="false"])) {
+    @slot;
+  }
+}
+
+@custom-variant data-active {
+  &:where([data-state="active"]),
+  &:where([data-active]:not([data-active="false"])) {
+    @slot;
+  }
+}
+
+@custom-variant data-horizontal {
+  &:where([data-orientation="horizontal"]) {
+    @slot;
+  }
+}
+
+@custom-variant data-vertical {
+  &:where([data-orientation="vertical"]) {
+    @slot;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="spinner"],
+  [data-slot="skeleton"] {
+    animation: none;
+  }
+}

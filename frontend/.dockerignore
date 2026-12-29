@@ -1,0 +1,11 @@
+**
+!package*.json
+!index.html
+!src/
+!src/**
+!.storybook/
+!.storybook/**
+!vite.config.ts
+!tsconfig.json
+!check-ui.mjs
+!nginx.conf

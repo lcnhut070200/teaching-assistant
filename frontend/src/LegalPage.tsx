@@ -1,0 +1,116 @@
+import { LEGAL_VERSION } from "./legalVersion";
+
+const source =
+  "https://github.com/lcnhut070200/teaching-assistant-source/tree/v1.0.0";
+const pages = {
+  terms: {
+    title: "Điều khoản sử dụng",
+    sections: [
+      [
+        "Phạm vi",
+        "Sổ dạy học là dự án cộng đồng hỗ trợ giáo viên lập báo giảng. Hãy kiểm tra từng tiết, nội dung và bố cục Word trước khi nộp. Ứng dụng không tự gửi báo giảng cho nhà trường.",
+      ],
+      [
+        "Tài khoản và tài liệu",
+        "Giữ kín mã mời và mật khẩu. Chỉ tải lên tài liệu bạn có quyền sử dụng và xử lý trên dịch vụ này. Không tải mã độc, thông tin đăng nhập hoặc dữ liệu cá nhân của học sinh. Việc công bố mã nguồn không cấp cho người khác quyền sử dụng tệp của bạn.",
+      ],
+      [
+        "Giới hạn dịch vụ",
+        "Kết quả có thể sai hoặc khác mẫu trường. Dịch vụ có thể gián đoạn hoặc thay đổi do giới hạn hạ tầng. Hãy giữ bản gốc và bản đã nộp trên thiết bị của bạn. Quản trị viên có thể khóa tài khoản để xử lý hành vi lạm dụng hoặc rủi ro bảo mật.",
+      ],
+      [
+        "Hỗ trợ",
+        "Liên hệ riêng với người gửi mã mời để được hỗ trợ hoặc yêu cầu xóa tài khoản. Không gửi mật khẩu hay tài liệu riêng lên GitHub.",
+      ],
+    ],
+  },
+  privacy: {
+    title: "Chính sách bảo mật",
+    sections: [
+      [
+        "Đăng ký và đăng nhập",
+        "Chúng tôi lưu tên đăng nhập, mật khẩu đã băm và mã mời đã băm. Khi đăng ký, hệ thống ghi nhận tài khoản, thời điểm và phiên bản điều khoản, chính sách bạn xác nhận. Cookie phiên duy trì đăng nhập và cookie bảo mật giúp ngăn yêu cầu giả mạo. Lựa chọn giao diện được lưu trên trình duyệt.",
+      ],
+      [
+        "Dữ liệu báo giảng",
+        "Hệ thống lưu trường, giáo viên, năm học, lớp, thời khóa biểu, ghi chú, PPCT, giáo án, mẫu Word, bản xuất và trạng thái nộp để bạn lập và tải lại báo giảng. Không nhập dữ liệu cá nhân của học sinh. Chúng tôi không yêu cầu mật khẩu Hoclieu.vn.",
+      ],
+      [
+        "Nơi xử lý",
+        "Ứng dụng dùng HTTPS và kiểm tra quyền theo tài khoản. Google Cloud Run chạy ứng dụng và Neon lưu cơ sở dữ liệu tại Singapore. Cloudflare R2 lưu tệp riêng tư tại khu vực châu Á – Thái Bình Dương. Nhà cung cấp có thể xử lý dữ liệu và nhật ký kỹ thuật ngoài Việt Nam. Tệp tải lên không được công khai cùng mã nguồn.",
+      ],
+      [
+        "Thời hạn lưu và quyền của bạn",
+        "Tệp và báo giảng chưa có lịch tự xóa. Khi thay tệp, bản cũ có thể vẫn còn trong kho. Để xem, sửa, yêu cầu xóa dữ liệu hoặc ngừng sử dụng dịch vụ, hãy liên hệ quản trị viên qua kênh riêng đã nhận mã mời. Bản sao lưu nếu có có thể còn trong thời gian phục hồi của nhà cung cấp.",
+      ],
+    ],
+  },
+  licenses: {
+    title: "Mã nguồn và giấy phép",
+    sections: [
+      [
+        "Sổ dạy học",
+        "Mã nguồn ứng dụng được cung cấp theo GNU AGPL phiên bản 3 hoặc mới hơn, không kèm bảo đảm trong phạm vi pháp luật cho phép. Bạn có thể xem, tải và sửa mã theo giấy phép này.",
+      ],
+      [
+        "Thư viện",
+        "Ứng dụng sử dụng PyMuPDF của Artifex theo GNU AGPL v3. Các thành phần khác giữ giấy phép của tác giả tương ứng.",
+      ],
+    ],
+  },
+};
+export function LegalLinks() {
+  return (
+    <footer className="mx-auto flex flex-wrap justify-center gap-x-5 gap-y-2 px-5 py-6 text-sm text-muted-foreground">
+      {Object.entries(pages).map(([key, page]) => (
+        <a
+          className="underline underline-offset-4"
+          key={key}
+          href={"/" + key}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {page.title}
+        </a>
+      ))}
+    </footer>
+  );
+}
+export default function LegalPage({ kind }: { kind: keyof typeof pages }) {
+  const page = pages[kind];
+  return (
+    <>
+      <main className="mx-auto max-w-2xl px-5 py-10">
+        <a href="/" className="underline underline-offset-4">
+          Sổ dạy học
+        </a>
+        <h1 className="mt-8 text-3xl font-semibold">{page.title}</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Phiên bản {LEGAL_VERSION}
+        </p>
+        {page.sections.map(([heading, body]) => (
+          <section key={heading} className="mt-7">
+            <h2 className="mb-2 text-lg font-semibold">{heading}</h2>
+            <p className="leading-7">{body}</p>
+          </section>
+        ))}
+        {kind === "licenses" && (
+          <div className="mt-6 grid gap-3 underline underline-offset-4">
+            <a href={source}>Mã nguồn phiên bản đang chạy (v1.0.0)</a>
+            <a href={source.replace("/tree/", "/blob/") + "/LICENSE"}>
+              GNU AGPL v3
+            </a>
+            <a
+              href={
+                source.replace("/tree/", "/blob/") + "/THIRD-PARTY-NOTICES.md"
+              }
+            >
+              Giấy phép của bên thứ ba
+            </a>
+          </div>
+        )}
+      </main>
+      <LegalLinks />
+    </>
+  );
+}

@@ -1,0 +1,80 @@
+import os
+from django.core.exceptions import ImproperlyConfigured
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+DEBUG = os.getenv("APP_ENV", "development") == "development"
+SECRET_KEY = os.getenv("SECRET_KEY", "local-development-only" if DEBUG else "")
+ALLOWED_HOSTS = os.environ.get("ALLOWED_HOSTS", "127.0.0.1,localhost").split(",")
+ROOT_URLCONF = "config.urls"
+INSTALLED_APPS = ["django.contrib.auth", "django.contrib.contenttypes",
+                  "django.contrib.sessions", "rest_framework", "plans"]
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+]
+DATABASES = {"default": {
+    "ENGINE": "django.db.backends.postgresql",
+    "NAME": os.getenv("POSTGRES_DB", "teaching_assistant_dev"),
+    "HOST": os.getenv("POSTGRES_HOST", ""),
+    "PORT": os.getenv("POSTGRES_PORT", ""),
+    "USER": os.getenv("POSTGRES_USER", ""),
+    "PASSWORD": os.getenv("POSTGRES_PASSWORD", ""),
+}}
+EXPORT_INLINE = os.getenv("EXPORT_INLINE") == "1"
+CLOUD_RUN_APP = os.getenv("CLOUD_RUN_APP") == "1"
+if CLOUD_RUN_APP:
+    required = ("SECRET_KEY", "ALLOWED_HOSTS", "POSTGRES_HOST", "POSTGRES_DB",
+                "POSTGRES_USER", "POSTGRES_PASSWORD", "S3_BUCKET", "S3_ENDPOINT",
+                "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY")
+    missing = [name for name in required if not os.getenv(name)]
+    if missing:
+        raise ImproperlyConfigured("Missing Cloud Run settings: " + ", ".join(missing))
+    if DEBUG or not EXPORT_INLINE or not os.environ["S3_ENDPOINT"].startswith("https://"):
+        raise ImproperlyConfigured("Cloud Run requires production, inline exports and HTTPS storage.")
+    DATABASES["default"]["OPTIONS"] = {"sslmode": "verify-full", "sslrootcert": "/etc/ssl/certs/ca-certificates.crt", "connect_timeout": 10}
+    DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
+
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "django.contrib.auth.password_validation." + name}
+    for name in ("UserAttributeSimilarityValidator", "MinimumLengthValidator",
+                 "CommonPasswordValidator", "NumericPasswordValidator")
+]
+LANGUAGE_CODE = "vi"
+TIME_ZONE = "Asia/Ho_Chi_Minh"
+USE_TZ = True
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+MEDIA_ROOT = BASE_DIR / "media"
+FILE_UPLOAD_PERMISSIONS = 0o600
+DATA_UPLOAD_MAX_NUMBER_FILES = 1
+SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = not DEBUG
+SECURE_SSL_REDIRECT = not DEBUG
+SECURE_HSTS_SECONDS = 0 if DEBUG else 3600
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    # Staging does not control sibling deployments or commit a domain to preload.
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+    SECURE_HSTS_PRELOAD = False
+if os.getenv("S3_BUCKET"):
+    STORAGES = {"default": {"BACKEND": "storages.backends.s3.S3Storage", "OPTIONS": {
+        "bucket_name": os.environ["S3_BUCKET"],
+        "endpoint_url": os.environ["S3_ENDPOINT"],
+        "region_name": "auto",
+        "access_key": os.getenv("AWS_ACCESS_KEY_ID"),
+        "secret_key": os.getenv("AWS_SECRET_ACCESS_KEY"),
+        "default_acl": None,
+        "file_overwrite": False,
+    }}}
+
+if DEBUG:
+    CSRF_TRUSTED_ORIGINS = ["http://127.0.0.1:5188", "http://localhost:5188"]
+else:
+    CSRF_TRUSTED_ORIGINS = [
+        origin.strip()
+        for origin in os.getenv("CSRF_TRUSTED_ORIGINS", "").split(",")
+        if origin.strip()
+    ]

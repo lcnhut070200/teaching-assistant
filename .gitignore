@@ -1,0 +1,34 @@
+# Local configuration, runtime state and credentials
+.DS_Store
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.log
+*.sqlite3*
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+media/
+staticfiles/
+backups/
+node_modules/
+dist/
+storybook-static/
+# Teacher materials, original prototype with personal names, and generated exports
+/data/
+/samples/
+/poc/
+*.[pP][dD][fF]
+*.[dD][oO][cC]*
+*.xlsx
+*.csv
+*.zip
+~$*
+.venv-bootstrap/
+!backend/.dockerignore
+!frontend/.dockerignore
+!/.dockerignore

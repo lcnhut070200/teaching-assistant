@@ -1,0 +1,28 @@
+# Teaching Assistant
+
+Teaching Assistant helps Vietnamese primary school teachers prepare weekly English teaching reports. It matches a timetable to a curriculum and lesson PDFs, then generates a Word document for each grade. The interface and reports are in Vietnamese. The public source release excludes private lesson materials, credentials and internal planning documents.
+
+## Local development
+
+Use Python 3.12, Node.js 24, npm and a running PostgreSQL server. The default configuration uses a local PostgreSQL socket. Set POSTGRES_HOST, POSTGRES_PORT, POSTGRES_USER, POSTGRES_PASSWORD and POSTGRES_DB in your environment for another development database.
+
+```sh
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r backend/requirements.txt
+npm ci --prefix frontend
+createdb teaching_assistant_dev
+.venv/bin/python backend/manage.py migrate
+./dev
+```
+
+Skip createdb if the database exists. Open [the application](http://127.0.0.1:5188/). In another terminal, run `.venv/bin/python backend/manage.py invite` for a single-use invitation that expires in 48 hours. Use `./dev --storybook` to include Storybook. Ctrl+C stops the development processes.
+
+## Checks and production build
+
+Run `.venv/bin/python backend/manage.py test plans` with a local role allowed to create test databases. Tests that require private files in `samples/`, `poc/` and `data/hoclieu/` may be skipped. Run `npm run build --prefix frontend` for UI checks, type checking and a Vite production build. With the development servers and Chrome running, use `cd frontend && node check-auth.mjs` to check registration.
+
+Build the Linux image from the repository root with `docker buildx build --platform linux/amd64 --load -f Dockerfile.cloudrun -t teaching-assistant .`. The image serves the frontend and Django on port 8080. Use HTTPS, PostgreSQL with a trusted TLS certificate and a private S3-compatible bucket. Set SECRET_KEY, ALLOWED_HOSTS, POSTGRES_HOST, POSTGRES_PORT, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, S3_ENDPOINT, S3_BUCKET, AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY securely at runtime. Run migrations with a schema owner before serving requests.
+
+## License and privacy
+
+The application code is available under the [GNU Affero General Public License v3 or later](LICENSE). See [third-party notices](THIRD-PARTY-NOTICES.md), [Privacy Policy](PRIVACY.md) and [Terms of Use](TERMS.md). Review each report before submission. Keep teacher files and personal data out of public issues and commits.

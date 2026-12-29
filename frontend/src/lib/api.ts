@@ -1,0 +1,37 @@
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly field?: string,
+  ) {
+    super(message);
+  }
+}
+export async function request(path: string, body?: FormData) {
+  const csrf = document.cookie.match(/(?:^|; )csrftoken=([^;]+)/)?.[1] ?? "";
+  const response = await fetch(
+    "/api/" + path,
+    body
+      ? {
+          method: "POST",
+          headers: { "X-CSRFToken": csrf },
+          body,
+        }
+      : {},
+  ).catch(() => {
+    throw new Error("Không thể kết nối máy chủ. Hãy thử lại.");
+  });
+  if (!response.ok) {
+    const result = await response.json().catch(() => null);
+    throw new ApiError(
+      result?.error ??
+        (response.status === 403
+          ? "Phiên đã hết hạn. Hãy tải lại trang."
+          : "Không thể xử lý yêu cầu."),
+      result?.field,
+    );
+  }
+  return response;
+}
+export async function api<T>(path: string, body?: FormData): Promise<T> {
+  return (await request(path, body)).json();
+}

@@ -1,0 +1,7 @@
+Django>=5.2,<5.3
+djangorestframework
+psycopg[binary]
+gunicorn
+python-docx==1.2.0
+PyMuPDF==1.26.5
+django-storages[s3]

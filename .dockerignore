@@ -1,0 +1,13 @@
+**
+!backend/manage.py
+!backend/requirements.txt
+!backend/config/**/*.py
+!backend/plans/**/*.py
+backend/plans/test*.py
+!frontend/package*.json
+!frontend/index.html
+!frontend/src/**
+!frontend/.storybook/**
+!frontend/vite.config.ts
+!frontend/tsconfig.json
+!frontend/check-ui.mjs

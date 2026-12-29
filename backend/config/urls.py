@@ -1,0 +1,16 @@
+from django.urls import path
+from plans import views
+from plans.accounts import session
+
+urlpatterns = [
+    path("api/session/", session),
+    path("api/years/<int:start>/", views.settings),
+    path("api/years/<int:start>/weeks/<int:week>/", views.weekly),
+    path("api/years/<int:start>/materials/", views.materials),
+    path("api/years/<int:start>/weeks/<int:week>/overview/", views.overview),
+    path("api/years/<int:start>/weeks/<int:week>/archive/", views.archive),
+    path("api/years/<int:start>/weeks/<int:week>/exports/", views.exports),
+    path("api/years/<int:start>/weeks/<int:week>/submission/", views.submission),
+    path("api/years/<int:start>/submissions/", views.submissions),
+    path("api/exports/<int:pk>/", views.download),
+]

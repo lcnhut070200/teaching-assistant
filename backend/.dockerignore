@@ -1,0 +1,8 @@
+**
+!manage.py
+!requirements.txt
+!entrypoint-web.sh
+!config/
+!config/**/*.py
+!plans/
+!plans/**/*.py

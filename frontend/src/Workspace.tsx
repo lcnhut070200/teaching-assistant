@@ -1,0 +1,527 @@
+import { Toaster } from "./components/ui/toast";
+import type { Flush } from "./useWeekSave";
+import { useRef, useState } from "react";
+import {
+  QueryClient,
+  QueryClientProvider,
+  useQuery,
+  useQueries,
+  useQueryClient,
+  useMutation,
+} from "@tanstack/react-query";
+import { CalendarDays, BookOpen, Files, Settings } from "lucide-react";
+import { AppLayout } from "./components/layout/AppLayout";
+import { ThemePicker } from "./components/shared/ThemePicker";
+import { PlanForm, type Draft, type Year } from "./PlanForm";
+import {
+  Empty,
+  EmptyMedia,
+  EmptyHeader,
+  EmptyDescription,
+  EmptyTitle,
+  EmptyContent,
+} from "./components/ui/empty";
+import { ExportPanel } from "./ExportPanel";
+import { documentStatus, libraryPlan } from "./gradeStatus";
+import { Notice } from "./Notice";
+import { Journey, steps } from "./Journey";
+import { Button } from "./components/ui/button";
+import { Badge } from "./components/ui/badge";
+import { api } from "./lib/api";
+import { Choice } from "./Schedule";
+import { Library } from "./Library";
+import { SubmissionOverview } from "./SubmissionOverview";
+
+type Job = {
+  ready: boolean;
+  current: boolean;
+  error: string;
+};
+const items = [
+  { id: "week", label: "Báo giảng", icon: BookOpen },
+  { id: "files", label: "Tài liệu", icon: Files },
+  { id: "settings", label: "Thiết lập", icon: Settings },
+];
+const weeks = Array.from({ length: 35 }, (_, i) => "Tuần " + (i + 1));
+
+// Match annual_monday in plans/views.py, using the school calendar in Vietnam.
+function schoolCalendar() {
+  const date = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const part = (type: string) => Number(date.find((v) => v.type === type)?.value);
+  const year = part("year");
+  const month = part("month");
+  const today = Date.UTC(year, month - 1, part("day"));
+  const current = month < 8 ? year - 1 : year;
+  return {
+    years: Array.from({ length: 7 }, (_, i) => current + i - 4),
+    current,
+    weekFor(start: number) {
+      const sept7 = new Date(Date.UTC(start, 8, 7));
+      const monday = Date.UTC(start, 8, 7 - ((sept7.getUTCDay() + 6) % 7));
+      const week = Math.floor((today - monday) / (7 * 86400000)) + 1;
+      return Math.max(1, Math.min(weeks.length, week));
+    },
+  };
+}
+function gradeOptions(config: Year | undefined, week: number) {
+  const assigned = [
+    ...new Set([
+      ...Object.keys(config?.targets ?? {}).map((cls) => Number(cls[0])),
+      ...(config?.draftGrades?.[week] ?? []),
+    ]),
+  ];
+  return assigned.length ? assigned.sort() : [1, 2, 3, 4, 5];
+}
+function resolveGrade(grades: number[], selected: number) {
+  return grades.includes(selected) ? selected : grades[0];
+}
+type Overview = { plans: Record<string, Draft> };
+
+function combine({ plans }: Overview): Draft {
+  const drafts = Object.values(plans);
+  const reference = drafts.find((p) => p.saved) ?? drafts[0];
+  if (!reference) throw new Error("Chưa có lớp trong lịch tuần.");
+  return {
+    plans,
+    week: reference.week,
+    monday: reference.monday,
+    notes: reference.notes,
+    saved: drafts.every((p) => p.saved),
+    targets: Object.assign({}, ...drafts.map((p) => p.targets)),
+    schedule: drafts.flatMap((p) => p.schedule),
+    lessons: [],
+    missing: [],
+  };
+}
+type Props = {
+  user: string;
+  logout: () => void;
+  loggingOut: boolean;
+  error: string;
+};
+export default function Workspace(props: Props) {
+  const [client] = useState(
+    () =>
+      new QueryClient({
+        defaultOptions: {
+          queries: { retry: false, refetchOnWindowFocus: false },
+        },
+      }),
+  );
+  return (
+    <QueryClientProvider client={client}>
+      <Toaster>
+        <Dashboard {...props} />
+      </Toaster>
+    </QueryClientProvider>
+  );
+}
+function Dashboard({ user, logout, loggingOut, error }: Props) {
+  const client = useQueryClient();
+  const flushRef = useRef<Flush | null>(null);
+  const params = new URLSearchParams(location.search);
+  const { years, current, weekFor } = schoolCalendar();
+  const selected = Number(params.get("year"));
+  const selectedWeek = Number(params.get("week"));
+  const [year, setYear] = useState(
+    years.includes(selected) ? selected : current,
+  );
+  const [week, setWeek] = useState(() =>
+    Number.isInteger(selectedWeek) && selectedWeek >= 1 && selectedWeek <= 35
+      ? selectedWeek
+      : weekFor(year),
+  );
+  const [selectedGrade, setSelectedGrade] = useState(
+    Number(params.get("grade")),
+  );
+  function remember(
+    year: number,
+    week: number,
+    step?: string,
+    selection = grade,
+  ) {
+    const url = new URL(location.href);
+    url.searchParams.set("year", String(year));
+    url.searchParams.set("week", String(week));
+    if ((step ?? active) === "files")
+      url.searchParams.set("grade", String(selection));
+    else url.searchParams.delete("grade");
+    if (step) url.searchParams.set("step", step);
+    history.replaceState(history.state, "", url);
+  }
+  const [page, setCurrentPage] = useState(
+    () => steps.find(({ page }) => page === params.get("step"))?.page,
+  );
+  function setPage(id: string, selection = grade) {
+    remember(year, week, id, selection);
+    setCurrentPage(id);
+  }
+  const base = "years/" + year + "/";
+  const config = useQuery({ queryKey: [base], queryFn: () => api<Year>(base) });
+  const grades = gradeOptions(config.data, week);
+  const grade = resolveGrade(grades, selectedGrade);
+  const filesByGrade = config.data?.filesByGrade ?? {};
+  const files = filesByGrade[grade] ?? {};
+  const weekly = base + "weeks/" + week + "/";
+  const path = weekly + "overview/";
+  const active = page ?? (config.data?.year ? "week" : "settings");
+  const saved = !!config.data?.year;
+  const loadWeek = async (body?: FormData) =>
+    combine(await api<Overview>(path, body));
+  const draft = useQuery({
+    queryKey: [path],
+    queryFn: () => loadWeek(),
+    enabled: saved,
+  });
+  const plan = saved ? draft.data : undefined;
+  const plans = plan?.plans ?? {};
+  const [edits, setEdits] = useState(false);
+  const [setup, setSetup] = useState(false);
+  const readiness = Object.fromEntries(
+    grades.map((g) => [
+      g,
+      saved
+        ? documentStatus(g, filesByGrade[g]?.ppct, libraryPlan(plans[g]))
+        : undefined,
+    ]),
+  );
+  const complete = grades.filter((g) => readiness[g] === "");
+  // Subscribe to the same queries as ExportPanel. Only that panel polls.
+  const jobs = useQueries({
+    queries: complete
+      .filter(
+        (g) => plans[g] && !documentStatus(g, filesByGrade[g]?.ppct, plans[g]),
+      )
+      .map((g) => {
+        const key = weekly + "exports/?grade=" + g;
+        return {
+          queryKey: [key],
+          queryFn: () => api<{ items: Job[] }>(key),
+          staleTime: 15000,
+        };
+      }),
+  });
+  const currentJobs = jobs.map((q) => q.data?.items.find((j) => j.current));
+  const output = currentJobs.some((j) => j && !j.ready && !j.error)
+    ? "pending"
+    : currentJobs.some((j) => j?.error)
+      ? "failed"
+      : currentJobs.some((j) => j?.ready)
+        ? "ready"
+        : "none";
+  const saveYear = useMutation({
+    mutationFn: (body: FormData) => api<Year>(base, body),
+    onSuccess: async (data) => {
+      const nextGrades = gradeOptions(data, week);
+      const nextGrade = resolveGrade(nextGrades, grade);
+      setCategory(undefined);
+      const hasMaterials = nextGrades.every((g) => complete.includes(g));
+      setSelectedGrade(nextGrade);
+      setPage(hasMaterials ? "week" : "files", nextGrade);
+      client.setQueryData([base], data);
+      await client.invalidateQueries({
+        predicate: (q) => String(q.queryKey[0]).startsWith(base + "weeks/"),
+      });
+      setSetup(false);
+      window.scrollTo(0, 0);
+    },
+  });
+  const save = useMutation({
+    mutationFn: (body: FormData) => loadWeek(body),
+    onSuccess: async (data) => {
+      client.setQueryData([path], data);
+
+      // A saved schedule may invalidate previous Word exports.
+      await client.invalidateQueries({
+        predicate: (q) =>
+          q.queryKey[0] !== path && String(q.queryKey[0]).startsWith(weekly),
+      });
+      await config.refetch();
+    },
+  });
+  const busy = save.isPending || saveYear.isPending;
+  const [uploading, setUploading] = useState(false);
+  const [category, setCategory] = useState<0 | 1 | 2>();
+  async function canLeave() {
+    if (uploading || saveYear.isPending) return false;
+    if (active === "week" && flushRef.current) {
+      if (!(await flushRef.current())) {
+        document
+          .querySelector<HTMLElement>("[aria-invalid=true], [data-save-error]")
+          ?.scrollIntoView({ block: "center" });
+        return false;
+      }
+    }
+    return true;
+  }
+  async function openFiles(next: number, source: 0 | 1 | 2) {
+    if (!(await canLeave())) return;
+    setSelectedGrade(next);
+    setCategory(source);
+    setPage("files", next);
+    window.scrollTo(0, 0);
+  }
+  async function navigate(id: string) {
+    if (!(await canLeave())) return;
+    setCategory(undefined);
+    setPage(id);
+    window.scrollTo(0, 0);
+  }
+  function chooseGrade(next: number) {
+    setSelectedGrade(next);
+    remember(year, week, "files", next);
+  }
+  const issue = error || config.error?.message || draft.error?.message;
+  return (
+    <AppLayout
+      navigation={{ items, active, onSelect: navigate }}
+      actions={
+        <>
+          <span className="hidden max-w-36 truncate lg:block">{user}</span>
+          <ThemePicker />
+          <Button
+            variant="outline"
+            disabled={loggingOut || uploading}
+            onClick={async () => {
+              if (await canLeave()) logout();
+            }}
+          >
+            Đăng xuất
+          </Button>
+        </>
+      }
+    >
+      <div className="grid gap-5">
+        <div className="flex flex-wrap items-center gap-3">
+          <Badge variant="secondary">Tiếng Anh</Badge>
+          <Choice
+            label="Năm học"
+            disabled={busy || setup || uploading}
+            options={years.map((y) => y + " – " + (y + 1))}
+            value={years.indexOf(year)}
+            change={async (i) => {
+              if (!(await canLeave())) return;
+              setCategory(undefined);
+              setYear(years[i]);
+              const nextWeek = weekFor(years[i]);
+              setWeek(nextWeek);
+              remember(years[i], nextWeek);
+              saveYear.reset();
+              save.reset();
+            }}
+          />
+          <Choice
+            label="Tuần học"
+            disabled={busy || uploading}
+            options={weeks}
+            value={week - 1}
+            change={async (i) => {
+              if (!(await canLeave())) return;
+              const nextGrade = resolveGrade(
+                gradeOptions(config.data, i + 1),
+                grade,
+              );
+              setWeek(i + 1);
+              setSelectedGrade(nextGrade);
+              remember(year, i + 1, undefined, nextGrade);
+              save.reset();
+            }}
+          />
+          {saved && (
+            <SubmissionOverview
+              base={base}
+              year={year}
+              disabled={busy || setup || uploading}
+              grades={[
+                ...new Set([
+                  ...grades,
+                  ...Object.values(config.data?.draftGrades ?? {}).flat(),
+                ]),
+              ].sort()}
+              week={week}
+              choose={async (next) => {
+                if (!(await canLeave())) return;
+                setCategory(undefined);
+                setSelectedGrade(
+                  resolveGrade(gradeOptions(config.data, next), grade),
+                );
+                setWeek(next);
+                save.reset();
+                setCurrentPage("export");
+                remember(year, next, "export");
+                window.scrollTo(0, 0);
+              }}
+            />
+          )}
+        </div>
+        {issue && (
+          <Notice tone="error" title="Không thể tải dữ liệu">
+            {issue}
+          </Notice>
+        )}
+        {config.data && (
+          <Journey
+            active={active}
+            navigate={navigate}
+            year={year}
+            week={week}
+            configured={saved && !setup}
+            grades={grades}
+            complete={complete}
+            failed={currentJobs.filter((j) => j?.error).length}
+            pending={
+              currentJobs.filter((j) => j && !j.ready && !j.error).length
+            }
+            exported={currentJobs.filter((j) => j?.ready).length}
+            singleIssue={
+              saved && !plan
+                ? draft.error
+                  ? "Chưa tải được lịch tuần."
+                  : "Đang kiểm tra lịch…"
+                : grades.length === 1 && active !== "files"
+                  ? readiness[grades[0]]
+                  : undefined
+            }
+            saved={
+              !!plan &&
+              (active === "week" || active === "export" || plan.saved) &&
+              (!complete.length ||
+                complete.some(
+                  (g) => !documentStatus(g, filesByGrade[g]?.ppct, plans[g]),
+                ))
+            }
+            dirty={edits}
+            output={output}
+          />
+        )}
+        {config.isPending ? (
+          <p role="status">Đang tải…</p>
+        ) : config.isError ? (
+          <Button onClick={() => config.refetch()}>Thử lại</Button>
+        ) : (
+          <>
+            {(active === "settings" || setup) && (
+              <div hidden={active !== "settings"} className="min-w-0">
+                <h1 className="mb-4 text-2xl font-semibold">
+                  Thiết lập năm học
+                </h1>
+                <PlanForm
+                  key={base}
+                  year={year}
+                  config={config.data}
+                  submit={saveYear.mutateAsync}
+                  onDirty={setSetup}
+                  error={saveYear.error?.message}
+                />
+              </div>
+            )}
+            {active === "files" && (
+              <Library
+                key={base}
+                base={base}
+                grade={grade}
+                grades={grades}
+                chooseGrade={chooseGrade}
+                gradeLocked={busy}
+                readiness={readiness}
+                files={files}
+                template={config.data.files?.template}
+                initialCategory={
+                  category ??
+                  (files.ppct &&
+                  (libraryPlan(plans[grade])?.missing.length ||
+                    (saved && !plan))
+                    ? 1
+                    : 0)
+                }
+                plan={plans[grade]}
+                onSettings={() => navigate("settings")}
+                onDraft={saved && !setup ? () => navigate("week") : undefined}
+                busy={uploading}
+                setBusy={setUploading}
+                refresh={async () => {
+                  await config.refetch();
+                  if (saved) {
+                    // The shared template can affect every grade and week.
+                    await client.invalidateQueries({
+                      predicate: (q) =>
+                        String(q.queryKey[0]).startsWith(base + "weeks/"),
+                    });
+                  }
+                }}
+              />
+            )}
+            {!saved && (active === "week" || active === "export") && (
+              <Empty className="border">
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <CalendarDays aria-hidden />
+                  </EmptyMedia>
+                  <EmptyTitle>
+                    <h1 className="text-xl">Chưa có thời khóa biểu</h1>
+                  </EmptyTitle>
+                  <EmptyDescription>
+                    Thêm lớp và lưu lịch dạy để xem trước báo giảng. Khi đủ tài
+                    liệu, bạn có thể xuất Word.
+                  </EmptyDescription>
+                </EmptyHeader>
+                <EmptyContent>
+                  <Button onClick={() => navigate("settings")}>
+                    Thiết lập năm học
+                  </Button>
+                  <Button variant="link" onClick={() => navigate("files")}>
+                    Mở thư viện tài liệu
+                  </Button>
+                </EmptyContent>
+              </Empty>
+            )}
+            {saved && !plan && (
+              <p role="status">
+                {draft.error ? (
+                  <Button onClick={() => draft.refetch()}>Thử lại</Button>
+                ) : (
+                  "Đang tải lịch…"
+                )}
+              </p>
+            )}
+            {plan && (active === "week" || edits) && (
+              <div hidden={active !== "week"} className="min-w-0">
+                <h1 className="mb-4 text-2xl font-semibold">
+                  Xem trước báo giảng tuần {week}
+                </h1>
+                <PlanForm
+                  key={path}
+                  year={year}
+                  config={config.data}
+                  draft={plan}
+                  flushRef={flushRef}
+                  submit={save.mutateAsync}
+                  onDirty={setEdits}
+                  error={save.error?.message}
+                />
+              </div>
+            )}
+            {plan && (active === "week" || active === "export") && (
+              <ExportPanel
+                key={weekly}
+                page={active}
+                plans={plans}
+                filesByGrade={filesByGrade}
+                weekly={weekly}
+                template={!!config.data.files?.template}
+                dirty={edits || setup}
+                navigate={navigate}
+                openFiles={openFiles}
+              />
+            )}
+          </>
+        )}
+      </div>
+    </AppLayout>
+  );
+}
