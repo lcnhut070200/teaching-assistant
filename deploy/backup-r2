@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Copy private R2 objects through a temporary local directory to an independent bucket.
+set -euo pipefail
+: "${R2_ENDPOINT:?Set R2_ENDPOINT}"
+: "${R2_BUCKET:?Set R2_BUCKET}"
+: "${R2_ACCESS_KEY_ID:?Set R2_ACCESS_KEY_ID}"
+: "${R2_SECRET_ACCESS_KEY:?Set R2_SECRET_ACCESS_KEY}"
+: "${BACKUP_S3_ENDPOINT:?Set BACKUP_S3_ENDPOINT}"
+: "${BACKUP_S3_BUCKET:?Set BACKUP_S3_BUCKET}"
+: "${BACKUP_S3_ACCESS_KEY_ID:?Set BACKUP_S3_ACCESS_KEY_ID}"
+: "${BACKUP_S3_SECRET_ACCESS_KEY:?Set BACKUP_S3_SECRET_ACCESS_KEY}"
+timestamp=$(date -u +%Y%m%dT%H%M%SZ)
+prefix="${BACKUP_S3_PREFIX:-teaching-assistant/$timestamp}"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+AWS_ACCESS_KEY_ID="$R2_ACCESS_KEY_ID" AWS_SECRET_ACCESS_KEY="$R2_SECRET_ACCESS_KEY" \
+  aws s3 sync "s3://$R2_BUCKET" "$tmp" --endpoint-url "$R2_ENDPOINT" --no-progress --only-show-errors
+AWS_ACCESS_KEY_ID="$BACKUP_S3_ACCESS_KEY_ID" AWS_SECRET_ACCESS_KEY="$BACKUP_S3_SECRET_ACCESS_KEY" \
+  aws s3 sync "$tmp" "s3://$BACKUP_S3_BUCKET/$prefix" --endpoint-url "$BACKUP_S3_ENDPOINT" --no-progress --only-show-errors
+AWS_ACCESS_KEY_ID="$BACKUP_S3_ACCESS_KEY_ID" AWS_SECRET_ACCESS_KEY="$BACKUP_S3_SECRET_ACCESS_KEY" \
+  aws s3 ls "s3://$BACKUP_S3_BUCKET/$prefix/" --recursive --summarize --endpoint-url "$BACKUP_S3_ENDPOINT" \
+  --no-paginate > "${BACKUP_MANIFEST:-backup-r2-$timestamp.txt}"
+printf 'Copied R2 objects to s3://%s/%s\n' "$BACKUP_S3_BUCKET" "$prefix"

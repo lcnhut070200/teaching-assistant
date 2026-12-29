@@ -22,6 +22,7 @@ class AcademicYear(models.Model):
     name = models.CharField(max_length=150)
     schedule = models.JSONField()
     targets = models.JSONField(default=dict)
+    first_monday = models.DateField(null=True, blank=True)
 
     class Meta:
         unique_together = ("teacher", "start")

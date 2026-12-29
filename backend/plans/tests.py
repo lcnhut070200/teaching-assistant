@@ -325,6 +325,7 @@ class PlansTest(TestCase):
                 "files": expected,
                 "filesByGrade": {"4": expected},
                 "draftGrades": {},
+                "firstMonday": None,
             },
         )
         self.assertEqual(self.client.get(self.url).status_code, 404)
@@ -540,3 +541,57 @@ class TemplateScheduleTest(TestCase):
         )
         for col in (0, 1):
             self.assertIs(rows[-2].cells[col]._tc, rows[-1].cells[col]._tc)
+
+
+class AcademicYearStartTest(TestCase):
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+
+        self.teacher = get_user_model().objects.create_user("start-teacher")
+        self.client.force_login(self.teacher)
+        self.base = "/api/years/2026/"
+        self.setup = {
+            "school": "School", "name": "Teacher",
+            "schedule": '[[0,0,1,"4A"]]', "targets": '{"4A": 1}',
+        }
+
+    def test_first_monday_round_trip_and_new_week(self):
+        response = self.client.post(self.base, self.setup | {"firstMonday": "2026-08-24"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["firstMonday"], "2026-08-24")
+        self.assertEqual(self.client.get(self.base).json()["firstMonday"], "2026-08-24")
+        info = self.client.get("/api/years/2026/weeks/2/").json()
+        self.assertEqual(info["monday"], "2026-08-31")
+
+    def test_omitted_start_preserves_and_empty_clears(self):
+        self.assertIsNone(self.client.get(self.base).json()["firstMonday"])
+        self.client.post(self.base, self.setup | {"firstMonday": "2026-08-24"})
+        self.client.post(self.base, self.setup)
+        self.assertEqual(self.client.get(self.base).json()["firstMonday"], "2026-08-24")
+        self.client.post(self.base, self.setup | {"firstMonday": ""})
+        self.assertIsNone(self.client.get(self.base).json()["firstMonday"])
+
+        self.assertEqual(self.client.get(self.base + "weeks/1/").json()["monday"], "2026-09-07")
+
+    def test_changed_start_does_not_overwrite_saved_week(self):
+        self.client.post(self.base, self.setup)
+        overview = self.base + "weeks/2/overview/"
+        initial = {"monday": "2026-09-14", "schedule": self.setup["schedule"]}
+        self.assertEqual(self.client.post(overview, initial).status_code, 200)
+        self.client.post(self.base, self.setup | {"firstMonday": "2026-08-24"})
+        saved = self.client.get(overview).json()["plans"]["4"]
+        self.assertTrue(saved["customized"])
+        self.assertEqual(saved["monday"], "2026-09-14")
+        new_week = self.client.get(self.base + "weeks/3/overview/").json()["plans"]["4"]
+        self.assertEqual(new_week["monday"], "2026-09-07")
+        reset = self.client.post(overview, {"reset": "true"}).json()["plans"]["4"]
+        self.assertEqual(reset["monday"], "2026-08-31")
+        self.assertFalse(reset["customized"])
+
+    def test_first_monday_validation(self):
+        for value in ("2026-08-25", "2025-08-25", "invalid", "20260824", "2026-W35-1"):
+            with self.subTest(value=value):
+                self.assertEqual(
+                    self.client.post(self.base, self.setup | {"firstMonday": value}).status_code,
+                    400,
+                )

@@ -34,6 +34,7 @@ export type Year = {
   schedule?: Slot[];
   targets?: Record<string, number>;
   reserves?: Record<string, number[]>;
+  firstMonday?: string | null;
 };
 export type Draft = {
   week: number;
@@ -119,7 +120,7 @@ export function PlanForm({
   const initial = {
     school: config.school ?? "",
     name: config.name ?? "",
-    monday: draft?.monday ?? "",
+    monday: draft?.monday ?? config.firstMonday ?? "",
     notes: draft?.plans ? "" : (draft?.notes ?? ""),
     notesByGrade: gradeNotes(draft?.plans),
     reserves: config.reserves ?? {},
@@ -148,7 +149,15 @@ export function PlanForm({
                 s < year + 1 + "-08-01",
               "Chọn thứ hai trong năm học.",
             )
-        : z.string(),
+        : z.iso
+            .date("Chọn ngày thứ hai đầu tiên của năm học.")
+            .refine(
+              (s) =>
+                new Date(s).getUTCDay() === 1 &&
+                s >= year + "-08-01" &&
+                s < year + 1 + "-08-01",
+              "Chọn thứ hai trong năm học.",
+            ),
       notes: z.string().max(5000, "Ghi chú tối đa 5000 ký tự."),
       notesByGrade: z.record(
         z.string(),
@@ -179,6 +188,7 @@ export function PlanForm({
       data.set("schedule", JSON.stringify(value.schedule));
       data.set("monday", value.monday);
       if (draft) return;
+      data.set("firstMonday", value.monday);
       for (const key of ["school", "name"] as const) data.set(key, value[key]);
       data.set("reserves", JSON.stringify(value.reserves));
       data.set("targets", JSON.stringify(value.targets));
@@ -378,11 +388,40 @@ export function PlanForm({
                   }}
                 </form.Field>
               ))}
+              <form.Field name="monday">
+                {(field) => {
+                  const problem =
+                    (attempted || field.state.meta.isBlurred) &&
+                    field.state.meta.errors[0]?.message;
+                  return (
+                    <Field data-invalid={!!problem}>
+                      <FieldLabel htmlFor="monday">
+                        Thứ hai đầu tiên của năm học
+                      </FieldLabel>
+                      <DatePicker
+                        id="monday"
+                        required
+                        value={field.state.value}
+                        onDateChange={field.handleChange}
+                        onBlur={() => {
+                          field.handleBlur();
+                          void field.validate("change");
+                        }}
+                        aria-invalid={!!problem}
+                        aria-describedby={problem ? "monday-error" : undefined}
+                      />
+                      <FieldError id="monday-error">
+                        {problem || undefined}
+                      </FieldError>
+                    </Field>
+                  );
+                }}
+              </form.Field>
             </div>
             <p className="text-muted-foreground">
               {config.year
                 ? "Tuần chưa lưu dùng lịch mới. Nếu đổi lớp hoặc số tiết, bạn có thể cập nhật từng khối trong lịch tuần đã lưu ở bước 3."
-                : "Đây là lịch mẫu. Chỉnh lớp và số tiết theo lịch của trường trước khi lưu."}
+                : "Chọn ngày thứ hai đầu tiên của năm học, rồi chỉnh lớp và số tiết theo lịch của trường trước khi lưu."}
             </p>
           </>
         ) : (

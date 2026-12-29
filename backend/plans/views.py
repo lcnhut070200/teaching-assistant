@@ -58,12 +58,24 @@ def settings(request, year, start):
                 read_json(request.POST["reserves"], "Kiểm tra tiết dự phòng.")
             )
         rows, targets = timetable(request.POST)
+        if "firstMonday" in request.POST:
+            raw_first = request.POST["firstMonday"]
+            first = parse_monday(raw_first, start) if raw_first else None
+            if first and first.isoformat() != raw_first:
+                return error("Nhập ngày đầu năm học theo định dạng YYYY-MM-DD.")
+            fields["first_monday"] = first
         year, _ = AcademicYear.objects.update_or_create(
             teacher=request.user,
             start=start,
             defaults=dict(**fields, schedule=rows, targets=targets),
         )
-    result = {"year": None, "files": {}, "filesByGrade": {}, "draftGrades": {}}
+    result = {
+        "year": None,
+        "files": {},
+        "filesByGrade": {},
+        "draftGrades": {},
+        "firstMonday": (year.first_monday.isoformat() if year and year.first_monday else None),
+    }
     if year:
         for grade, key, name in year.material_set.values_list(
             "grade", "key", "original"
@@ -107,8 +119,8 @@ def grade_targets(source, grade):
     return {cls: n for cls, n in source.targets.items() if cls.startswith(str(grade))}
 
 
-def annual_monday(start, week):
-    first = date(start, 9, 7)
+def annual_monday(start, week, first_monday=None):
+    first = first_monday or date(start, 9, 7)
     return first + timedelta(days=(week - 1) * 7 - first.weekday())
 
 
@@ -155,7 +167,7 @@ def state(year, week, grade=4, legacy=False, *, drafts=None, materials_by_grade=
         source = draft or year
         targets, rows, blocked = source.targets, source.schedule, []
     units = sorted(required_units(grade_slots(rows, grade), lessons, holidays))
-    base_date = annual_monday(year.start, week)
+    base_date = annual_monday(year.start, week, year.first_monday)
     # Months with a school break may use a different Monday. Follow the same
     # first saved grade as the preview for newly added grades on legacy weeks.
     monday = drafts[min(drafts)].monday if drafts else base_date
@@ -272,7 +284,7 @@ def overview(request, year, start, week):
             for grade in drafts.keys() - active:
                 rows.extend(grade_slots(drafts[grade].schedule, grade))
             data = {
-                "monday": annual_monday(start, week).isoformat(),
+                "monday": annual_monday(start, week, year.first_monday).isoformat(),
                 "annualGrades": dumps(sorted(active & drafts.keys())),
                 "schedule": dumps(rows),
                 "holidays": "[]",

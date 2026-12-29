@@ -1,6 +1,6 @@
 import { Toaster } from "./components/ui/toast";
 import type { Flush } from "./useWeekSave";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   QueryClient,
   QueryClientProvider,
@@ -66,6 +66,10 @@ function schoolCalendar() {
       const week = Math.floor((today - monday) / (7 * 86400000)) + 1;
       return Math.max(1, Math.min(weeks.length, week));
     },
+    weekFromMonday(monday: string) {
+      const start = Date.parse(monday + "T00:00:00Z");
+      return Math.max(1, Math.min(weeks.length, Math.floor((today - start) / (7 * 86400000)) + 1));
+    },
   };
 }
 function gradeOptions(config: Year | undefined, week: number) {
@@ -125,7 +129,7 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
   const client = useQueryClient();
   const flushRef = useRef<Flush | null>(null);
   const params = new URLSearchParams(location.search);
-  const { years, current, weekFor } = schoolCalendar();
+  const { years, current, weekFromMonday } = schoolCalendar();
   const selected = Number(params.get("year"));
   const selectedWeek = Number(params.get("week"));
   const [year, setYear] = useState(
@@ -134,7 +138,7 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
   const [week, setWeek] = useState(() =>
     Number.isInteger(selectedWeek) && selectedWeek >= 1 && selectedWeek <= 35
       ? selectedWeek
-      : weekFor(year),
+      : 1,
   );
   const [selectedGrade, setSelectedGrade] = useState(
     Number(params.get("grade")),
@@ -163,6 +167,11 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
   }
   const base = "years/" + year + "/";
   const config = useQuery({ queryKey: [base], queryFn: () => api<Year>(base) });
+  useEffect(() => {
+    if (!selectedWeek && config.data?.firstMonday) {
+      setWeek(weekFromMonday(config.data.firstMonday));
+    }
+  }, [config.data?.firstMonday]);
   const grades = gradeOptions(config.data, week);
   const grade = resolveGrade(grades, selectedGrade);
   const filesByGrade = config.data?.filesByGrade ?? {};
@@ -308,7 +317,7 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
               if (!(await canLeave())) return;
               setCategory(undefined);
               setYear(years[i]);
-              const nextWeek = weekFor(years[i]);
+              const nextWeek = 1;
               setWeek(nextWeek);
               remember(years[i], nextWeek);
               saveYear.reset();
