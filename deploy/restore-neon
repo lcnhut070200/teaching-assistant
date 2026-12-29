@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Restore a custom-format dump into an isolated PostgreSQL database.
+# This command refuses to target production unless ALLOW_PRODUCTION_RESTORE=YES.
+set -euo pipefail
+: "${DATABASE_URL:?Set DATABASE_URL to the isolated target database}"
+: "${BACKUP_DUMP:?Set BACKUP_DUMP to a .dump file}"
+if [[ "${ALLOW_PRODUCTION_RESTORE:-}" != YES ]] && [[ "${DATABASE_URL}" == *"production"* ]]; then
+  echo 'Refusing a production-looking target. Use an isolated database.' >&2
+  exit 2
+fi
+[[ -f "$BACKUP_DUMP" ]] || { echo "Missing dump: $BACKUP_DUMP" >&2; exit 2; }
+if [[ -f "$BACKUP_DUMP.sha256" ]]; then sha256sum -c "$BACKUP_DUMP.sha256"; fi
+pg_restore "$DATABASE_URL" --clean --if-exists --no-owner --exit-on-error "$BACKUP_DUMP"
+printf 'Restored %s into the supplied target. Run migrations and application checks before cutover.\n' "$BACKUP_DUMP"
