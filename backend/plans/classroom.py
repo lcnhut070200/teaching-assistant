@@ -206,6 +206,7 @@ def students(request, year, start):
                 roster = StudentRoster.objects.create(
                     **key, join_code=token_urlsafe(24)
                 )
+            roster.studentimport_set.update(before_rows=[])
             roster.students.filter(active=False).delete()
             StudentImport.objects.create(
                 roster=roster,
