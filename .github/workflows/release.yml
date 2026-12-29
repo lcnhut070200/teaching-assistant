@@ -1,0 +1,29 @@
+name: Release
+on:
+  release:
+    types: [published]
+permissions:
+  contents: read
+  id-token: write
+env:
+  REGION: asia-southeast1
+  REPOSITORY: teaching-assistant
+  SERVICE: teaching-assistant
+  IMAGE: asia-southeast1-docker.pkg.dev/${{ vars.GCP_PROJECT }}/teaching-assistant/app:${{ github.event.release.tag_name }}
+jobs:
+  deploy:
+    if: startsWith(github.event.release.tag_name, 'v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_PROVIDER }}
+          service_account: ta-release@${{ vars.GCP_PROJECT }}.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v2
+      - uses: docker/setup-buildx-action@v3
+      - run: gcloud auth configure-docker ${{ env.REGION }}-docker.pkg.dev --quiet
+      - run: docker buildx build --platform linux/amd64 --provenance=false -f Dockerfile.cloudrun -t "$IMAGE" --push .
+      - run: gcloud run deploy "$SERVICE" --image "$IMAGE" --region "$REGION" --platform managed --quiet
