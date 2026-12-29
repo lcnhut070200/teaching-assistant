@@ -1,12 +1,18 @@
 #!/usr/bin/env bash
-# Create a compressed PostgreSQL backup. Never prints DATABASE_URL.
 set -euo pipefail
-: "${DATABASE_URL:?Set DATABASE_URL to the Neon direct TLS connection string}"
-out_dir=${1:-backups/postgres}
 umask 077
-mkdir -p "$out_dir"
-timestamp=$(date -u +%Y%m%dT%H%M%SZ)
-out="$out_dir/teaching-assistant-$timestamp.dump"
-pg_dump "$DATABASE_URL" --format=custom --no-owner --file="$out"
-sha256sum "$out" > "$out.sha256"
-printf 'Created %s\nChecksum %s\n' "$out" "$out.sha256"
+case "${1:---dry-run}" in
+  --dry-run) echo "Would dump PGDATABASE and verify archive readability. No writes."; exit ;;
+  --execute) ;;
+  *) exit 2 ;;
+esac
+: "${PGDATABASE:?Set PGDATABASE}" "${PGHOST:?Set PGHOST}"
+export PGSSLMODE=verify-full
+out=${2:-backups/postgres}
+mkdir -p "$out"
+dir=$(mktemp -d "$out/$(date -u +%Y%m%dT%H%M%SZ).XXXXXX")
+cd "$dir"
+pg_dump -Fc --no-owner -f database.dump
+pg_restore --list database.dump >/dev/null
+shasum -a 256 database.dump > database.dump.sha256
+pwd

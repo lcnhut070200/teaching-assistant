@@ -2,6 +2,7 @@ name: Release
 on:
   release:
     types: [published]
+concurrency: production-release
 permissions:
   contents: read
   id-token: write
@@ -17,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.release.tag_name }}
+          ref: ${{ github.sha }}
       - uses: google-github-actions/auth@v2
         with:
           workload_identity_provider: ${{ vars.GCP_PROVIDER }}
@@ -25,13 +26,28 @@ jobs:
       - uses: google-github-actions/setup-gcloud@v2
       - uses: docker/setup-buildx-action@v3
       - run: gcloud auth configure-docker ${{ env.REGION }}-docker.pkg.dev --quiet
-      - run: docker buildx build --platform linux/amd64 --provenance=false -f Dockerfile.cloudrun -t "$IMAGE" --push .
-      - name: Apply database migrations before serving
+      - name: Build the published commit
         run: |
-          gcloud run jobs deploy "${SERVICE}-migrate" --image "$IMAGE" --region "$REGION" --quiet \
-            --command python --args manage.py,migrate,--noinput \
-            --set-env-vars APP_ENV=production,ALLOWED_HOSTS=localhost,S3_BUCKET=ta-baogiang,S3_ENDPOINT=https://a986e32fc0c77cb690b749a13050aafc.r2.cloudflarestorage.com \
-            --set-secrets SECRET_KEY=ta-django-key:latest,POSTGRES_PASSWORD=ta-db-owner-password:latest,AWS_ACCESS_KEY_ID=ta-r2-id:latest,AWS_SECRET_ACCESS_KEY=ta-r2-secret:latest \
-            --set-env-vars POSTGRES_HOST=ep-red-snow-bsvfpx0i.c-7.ap-southeast-1.aws.neon.tech,POSTGRES_PORT=5432,POSTGRES_DB=baogiang,POSTGRES_USER=baogiang_owner
-          gcloud run jobs execute "${SERVICE}-migrate" --region "$REGION" --wait
-      - run: gcloud run deploy "$SERVICE" --image "$IMAGE" --region "$REGION" --platform managed --quiet
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          docker buildx build --platform linux/amd64 --provenance=false -f Dockerfile.cloudrun -t "$IMAGE" --load .
+      - name: Migrate using the release image
+        run: |
+          gcloud run services describe "$SERVICE" --region "$REGION" --format=json > "$RUNNER_TEMP/service.json"
+          export POSTGRES_HOST=$(jq -er '.spec.template.spec.containers[0].env[] | select(.name=="POSTGRES_HOST").value' "$RUNNER_TEMP/service.json")
+          export POSTGRES_DB=$(jq -er '.spec.template.spec.containers[0].env[] | select(.name=="POSTGRES_DB").value' "$RUNNER_TEMP/service.json")
+          POSTGRES_PASSWORD=$(gcloud secrets versions access latest --secret=ta-db-owner-password)
+          test -n "$POSTGRES_PASSWORD"
+          echo "::add-mask::$POSTGRES_PASSWORD"
+          export POSTGRES_PASSWORD
+          docker run --rm -e CLOUD_RUN_APP=0 -e POSTGRES_HOST -e POSTGRES_DB -e POSTGRES_PASSWORD \
+            -e POSTGRES_USER=baogiang_owner -e PGSSLMODE=verify-full -e PGSSLROOTCERT=/etc/ssl/certs/ca-certificates.crt \
+            "$IMAGE" python manage.py migrate --noinput
+      - name: Deploy and verify
+        run: |
+          docker push "$IMAGE"
+          gcloud run deploy "$SERVICE" --image "$IMAGE" --region "$REGION" --platform managed --quiet --labels="commit=$GITHUB_SHA"
+          host=$(jq -er '.spec.template.spec.containers[0].env[] | select(.name=="ALLOWED_HOSTS").value' "$RUNNER_TEMP/service.json")
+          for route in / /terms /privacy /licenses; do
+            curl --retry 3 -fsS "https://${host%%,*}$route" >/dev/null
+          done
+          curl --retry 3 -fsS "https://${host%%,*}/api/session/" | jq -e 'has("user") and .user == null'
