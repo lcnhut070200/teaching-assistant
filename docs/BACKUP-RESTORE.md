@@ -2,7 +2,9 @@
 
 This runbook applies to the production MVP using Cloud Run, Neon PostgreSQL, Cloudflare R2, and Google Secret Manager. It is an operational procedure, not a substitute for provider documentation.
 
-## Backup policy
+## Proposed backup targets
+
+These manual tools do not schedule backups or encrypt archives. Use an encrypted volume.
 
 - **PostgreSQL:** daily logical dump, retained for 30 days, encrypted at rest and stored outside Neon.
 - **R2 objects:** daily inventory and copy of `sources/` and `exports/` to an independent private bucket or encrypted archive. Keep object keys, checksums, sizes, and timestamps.
@@ -15,25 +17,26 @@ Confirm the service, database, bucket, and project from the deployment configura
 
 ## PostgreSQL backup
 
-Use the Neon direct connection string with TLS and a role permitted to read the application database. Example:
+Set PGHOST to the direct Neon endpoint, PGUSER to a read-only backup role, PGDATABASE to the database name and PGSSLROOTCERT to a trusted CA bundle. Use a protected password file. Run from the repository root.
 
 ```sh
-umask 077
-pg_dump "$DATABASE_URL" --format=custom --file="backup-$(date -u +%Y%m%dT%H%M%SZ).dump"
-sha256sum backup-*.dump > backup-*.sha256
+deploy/backup-neon --dry-run
+deploy/backup-neon --execute
+deploy/restore-neon backups/postgres/<directory>
+LOCAL_SOCKET=/tmp deploy/restore-neon backups/postgres/<directory> --execute
 ```
 
-Upload the encrypted dump and checksum to the independent backup location. Do not use a pooler endpoint for `pg_dump` unless Neon explicitly supports it.
+The third command verifies the checksum and archive index. The last restores a trusted dump into a fresh local database. Verify row counts and permissions separately. Store encrypted copies off-site.
 
 ## R2 backup
 
-List objects with the S3-compatible endpoint, copy each object to the independent private destination, and verify its checksum and size. Preserve the object key exactly. A successful database dump without the referenced source and result objects is incomplete.
+Authenticate the Cloudflare CLI and set R2_BUCKET. Run `deploy/backup-r2` for inventory only, then `deploy/backup-r2 --execute` to download objects to a new directory under backups/. Only use snapshots with a completed manifest.json. For each manifest entry, hash the file named by its SHA-256 digest, verify size, and upload it to the isolated bucket under the original key using `cloudflare r2 objects put`. Recheck each downloaded object after restore.
 
 ## Restore procedure
 
 1. Declare an incident and stop writes by restricting Cloud Run traffic or placing the application in maintenance mode.
 2. Create a new isolated Neon database and private R2 bucket. Do not overwrite the original during the first restore.
-3. Restore PostgreSQL with `pg_restore --clean --if-exists` only into the new database. Run migrations and compare schema version and row counts.
+3. Restore PostgreSQL with `pg_restore --single-transaction --no-owner --no-acl --dbname=<new_database> database.dump` into the empty database. Reapply role grants. Run migrations and compare schema version and row counts.
 4. Restore R2 objects, then verify every `Material.source` and `Export.result` key referenced by the database exists and matches its recorded checksum where available.
 5. Deploy a temporary Cloud Run revision using the restored database and bucket, with separate secrets and a restricted URL.
 6. Test login, class ownership, material download, Word download, ZIP creation, and submission history with a test account.
