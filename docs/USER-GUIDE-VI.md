@@ -195,9 +195,11 @@ Chọn **Nhập thủ công**, nhập họ tên, mã học sinh và nhóm, sau �
 
 ## 6. Giao bài và nhận bài nộp
 
+**Kho đề** chứa cả đề ôn tập và đề kiểm tra. Khi giao từ Kho đề, hệ thống hiển thị lại câu hỏi để giáo viên kiểm tra trước khi giao.
+
 ![Giao bài và chia sẻ liên kết](user-guide/screenshots/09-links.png)
 
-1. Trong **Học sinh**, nhập tên bài và đề bài ở phần **Bài tập**.
+1. Trong **Học sinh**, nhấn **Chọn từ Kho đề** để chọn đề ôn tập hoặc đề kiểm tra đã công bố, hoặc nhập một bài tự luận mới.
 2. Nhấn **Giao bài cho lớp**.
 3. Mở **Liên kết làm bài**. Sao chép **liên kết chung** để học sinh đọc đề.
 4. Sao chép **liên kết riêng** tương ứng với từng học sinh.

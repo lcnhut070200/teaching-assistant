@@ -589,6 +589,7 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
                 classCode={assessmentCode}
                 onClassChange={chooseClass}
                 onSetup={() => navigate("settings")}
+                onOpenPractice={() => navigate("practice")}
               />
             )}
             {active === "practice" && (

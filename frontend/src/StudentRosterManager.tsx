@@ -53,12 +53,14 @@ export function StudentRosterManager({
   classCode,
   onClassChange,
   onSetup,
+  onOpenPractice,
 }: {
   base: string;
   classes: string[];
   classCode: string;
   onClassChange: (code: string) => void;
   onSetup: () => void;
+  onOpenPractice?: () => void;
 }) {
   return (
     <section className="grid min-w-0 gap-5">
@@ -74,7 +76,12 @@ export function StudentRosterManager({
         )}
       </div>
       {classCode ? (
-        <ClassRoster key={classCode} base={base} classCode={classCode} />
+        <ClassRoster
+          key={classCode}
+          base={base}
+          classCode={classCode}
+          onOpenPractice={onOpenPractice}
+        />
       ) : (
         <Notice tone="info" title="Chưa có lớp học">
           Tạo lớp trước khi thêm học sinh hoặc nhập danh sách Excel.
@@ -87,7 +94,15 @@ export function StudentRosterManager({
   );
 }
 
-function ClassRoster({ base, classCode }: { base: string; classCode: string }) {
+function ClassRoster({
+  base,
+  classCode,
+  onOpenPractice,
+}: {
+  base: string;
+  classCode: string;
+  onOpenPractice?: () => void;
+}) {
   const path = base + "students/?class=" + encodeURIComponent(classCode);
   const client = useQueryClient();
   const query = useQuery({
@@ -559,6 +574,7 @@ function ClassRoster({ base, classCode }: { base: string; classCode: string }) {
         base={base}
         classCode={classCode}
         students={data.students}
+        onOpenPractice={onOpenPractice}
       />
     </>
   );

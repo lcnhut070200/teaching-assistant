@@ -160,7 +160,9 @@ This is a separate **weekly report** branch. It is not required to create classe
 
 ## 6. Create assignments and receive submissions
 
-1. In **Students**, create a title and prompt under **Assignments**.
+The **Question bank** contains both practice sets and tests. Assigning from the bank shows the questions for review before the assignment is sent.
+
+1. In **Students**, select **Choose from Question bank** to choose a published practice set or test, or enter a new written assignment.
 2. Select **Assign to class**.
 3. Copy the shared link for reading the prompt.
 4. Copy the private link for the matching student.

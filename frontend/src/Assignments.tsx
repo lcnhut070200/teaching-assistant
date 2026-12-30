@@ -1,3 +1,4 @@
+import {AssignSet} from "./AssignSet";
 import { useState } from "react";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { Copy, RefreshCw, Send, Trash2 } from "lucide-react";
@@ -21,6 +22,7 @@ type Props = {
   base: string;
   classCode: string;
   students: readonly { code: string; name: string }[];
+  onOpenPractice?: () => void;
 };
 type Data = {
   join: string;
@@ -48,7 +50,7 @@ export function Assignments(props: Props) {
     );
   return <Teacher key={props.base + ":" + props.classCode} {...props} />;
 }
-function Teacher({ base, classCode, students }: Props) {
+function Teacher({ base, classCode, students, onOpenPractice }: Props) {
   const client = useQueryClient();
   const path = base + "assignments/?class=" + encodeURIComponent(classCode);
   const queryKey = [path, ...students.map((s) => s.code)];
@@ -115,7 +117,9 @@ function Teacher({ base, classCode, students }: Props) {
     <Card>
       <CardHeader>
         <CardTitle>
-          <h2>Bài tập · Lớp {classCode}</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2>Bài tập · Lớp {classCode}</h2>
+          </div>
         </CardTitle>
       </CardHeader>
       <CardContent className="grid gap-4">
@@ -134,6 +138,8 @@ function Teacher({ base, classCode, students }: Props) {
         )}
         {data && (
           <>
+            {onOpenPractice && <AssignSet base={base} classCode={classCode} openBank={onOpenPractice}/>}
+            <h3 className="font-medium">Hoặc giao bài tự luận</h3>
             <form
               className="grid gap-3"
               onSubmit={(e) => {

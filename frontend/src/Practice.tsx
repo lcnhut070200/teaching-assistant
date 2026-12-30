@@ -1,3 +1,4 @@
+import {DateTimeField} from "./components/shared/DateTimeField";
 import { useState } from "react";
 import { BookOpen, Plus, RefreshCw, Send, X } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -45,7 +46,7 @@ function editable({
     correct: options.flatMap((o, i) => (o.correct ? [i] : [])),
   };
 }
-type SetItem = {
+export type SetItem = {
   id: number;
   title: string;
   instructions: string;
@@ -86,7 +87,7 @@ export function Practice({ base, classes, initialClass }: Props) {
   });
   const [title, setTitle] = useState("");
   const [instructions, setInstructions] = useState("");
-  const [dueAt, setDueAt] = useState("");
+
   const [mode, setMode] = useState<"practice" | "assessment">("practice");
   const [selectedClasses, setSelectedClasses] = useState<string[]>(
     initialClass ? [initialClass] : classes.slice(0, 1),
@@ -102,7 +103,7 @@ export function Practice({ base, classes, initialClass }: Props) {
     title,
     instructions,
     mode,
-    dueAt,
+
     selectedClasses,
     questions,
   ]);
@@ -128,7 +129,7 @@ export function Practice({ base, classes, initialClass }: Props) {
       setImportedPdf([]);
       setTitle("");
       setInstructions("");
-      setDueAt("");
+
       setQuestions([blank()]);
       setApproved(false);
       setFeedback(
@@ -167,7 +168,7 @@ export function Practice({ base, classes, initialClass }: Props) {
     setError("");
     if (
       !approved ||
-      !selectedClasses.length ||
+      !questions.length || !selectedClasses.length ||
       preview.isPending ||
       mutation.isPending
     )
@@ -197,7 +198,7 @@ export function Practice({ base, classes, initialClass }: Props) {
     body.set("instructions", instructions.trim());
     body.set("questions", JSON.stringify(questions.map(payload)));
     body.set("classes", JSON.stringify(selectedClasses));
-    if (dueAt) body.set("dueAt", dueAt);
+    body.set("dueAt", String(new FormData(e.currentTarget as HTMLFormElement).get("dueAt")??""));
     body.set("mode", mode);
     mutation.mutate(body);
   }
@@ -213,7 +214,7 @@ export function Practice({ base, classes, initialClass }: Props) {
       <div>
         <h1 className="text-2xl font-semibold">Kho đề</h1>
         <p className="text-muted-foreground">
-          Tạo bộ đề cho học sinh luyện nhiều lần với phản hồi tức thì.
+          Tạo đề ôn tập nhiều lượt hoặc đề kiểm tra một lượt. Để giao lại đề đã công bố, mở Học sinh và chọn lớp.
         </p>
       </div>
       {!classes.length ? (
@@ -372,15 +373,7 @@ export function Practice({ base, classes, initialClass }: Props) {
                   </Select>
                 </div>
                 <div className="grid gap-2">
-                  <Label htmlFor="practice-due">
-                    Hạn làm bài (tùy chọn, giờ Việt Nam)
-                  </Label>
-                  <Input
-                    id="practice-due"
-                    type="datetime-local"
-                    value={dueAt}
-                    onChange={(e) => setDueAt(e.target.value)}
-                  />
+                  <DateTimeField key={mutation.submittedAt} name="dueAt" label="Hạn làm bài (tùy chọn, giờ Việt Nam)" onEdit={()=>setApproved(false)}/>
                 </div>
                 <div
                   className="grid gap-2"
@@ -406,7 +399,7 @@ export function Practice({ base, classes, initialClass }: Props) {
                 </div>
                 {questions.map((q, i) => (
                   <div className="grid gap-2 rounded-lg border p-3" key={i}>
-                    <div className="flex justify-between">
+                    <div className="flex flex-wrap gap-2 justify-between">
                       <strong>Câu {i + 1}</strong>
                       <Label>
                         Điểm
@@ -423,19 +416,17 @@ export function Practice({ base, classes, initialClass }: Props) {
                           }
                         />
                       </Label>
-                      {true && (
-                        <Button
+                      <Button
                           type="button"
                           variant="ghost"
-                          size="icon"
+                          size="sm"
                           aria-label={`Xóa câu ${i + 1}`}
                           onClick={() =>
                             setQuestions((old) => old.filter((_, n) => n !== i))
                           }
                         >
-                          <X aria-hidden />
+                          <X aria-hidden /> Xóa câu
                         </Button>
-                      )}
                     </div>
                     <Textarea
                       aria-label={`Nội dung câu ${i + 1}`}
@@ -525,7 +516,7 @@ export function Practice({ base, classes, initialClass }: Props) {
                               type="button"
                               variant="ghost"
                               size="icon"
-                              aria-label={`Xóa lựa chọn ${n + 1} câu ${i + 1}`}
+                              aria-label={`Xóa đáp án ${n + 1} câu ${i + 1}`}
                               disabled={q.options.length <= 2}
                               onClick={() =>
                                 update(i, {
@@ -581,7 +572,7 @@ export function Practice({ base, classes, initialClass }: Props) {
                     disabled={
                       preview.isPending ||
                       mutation.isPending ||
-                      !selectedClasses.length ||
+                      !questions.length || !selectedClasses.length ||
                       !approved
                     }
                   >

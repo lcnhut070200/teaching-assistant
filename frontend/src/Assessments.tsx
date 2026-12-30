@@ -1,3 +1,4 @@
+import {DateTimeField} from "./components/shared/DateTimeField";
 import { Choice } from "./Schedule";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -384,19 +385,17 @@ export function Assessments({
               <div className="grid gap-2 rounded border p-3" key={i}>
                 <div className="flex items-center justify-between">
                   <strong>Câu {i + 1}</strong>
-                  {true && (
-                    <Button
+                  <Button
                       type="button"
                       variant="ghost"
-                      size="icon"
-                      aria-label="Xóa câu hỏi"
+                      size="sm"
+                      aria-label={`Xóa câu ${i+1}`}
                       onClick={() =>
                         setQuestions((all) => all.filter((_, n) => n !== i))
                       }
                     >
                       <X aria-hidden />
                     </Button>
-                  )}
                 </div>
                 <Textarea
                   aria-label={`Nội dung câu ${i + 1}`}
@@ -872,14 +871,7 @@ function AttemptList({
                         Tùy chọn làm lại
                       </summary>
                       <div className="grid gap-2 py-2">
-                        <Label className="grid">
-                          Hạn bắt đầu (giờ Việt Nam)
-                          <Input
-                            type="datetime-local"
-                            name="expiresAt"
-                            disabled={busy}
-                          />
-                        </Label>
+                        <DateTimeField name="expiresAt" disabled={busy} label="Hạn bắt đầu (giờ Việt Nam)"/>
                         <Label className="grid">
                           Lý do (tùy chọn)
                           <Textarea
