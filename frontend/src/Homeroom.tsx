@@ -33,6 +33,12 @@ type Data = {
   summary: Record<string, number>;
   students: Pupil[];
 };
+type ActivityEvent = {
+  type: string;
+  label: string;
+  occurredAt: string;
+};
+type ActivityData = { events: ActivityEvent[] };
 const statusLabels: Record<Exclude<Status, "">, string> = {
   present: "Có mặt",
   absent: "Vắng",
@@ -63,6 +69,14 @@ export function Homeroom({
     gcTime: 0,
     refetchOnReconnect: false,
   });
+  const activityPath = `${base}activity/?class=${encodeURIComponent(classCode)}&limit=50`;
+  const activity = useQuery({
+    queryKey: [activityPath],
+    queryFn: () => api<ActivityData>(activityPath),
+    enabled: !!classCode,
+    gcTime: 0,
+    refetchOnReconnect: false,
+  });
   const [draft, setRows] = useState<Pupil[]>();
   const rows = draft ?? query.data?.students ?? [];
   const eligible = rows.filter(
@@ -80,6 +94,7 @@ export function Homeroom({
     mutationFn: (body: FormData) => api<Data>(path, body),
     onSuccess: (data) => {
       client.setQueryData([path], data);
+      void client.invalidateQueries({ queryKey: [activityPath] });
       setRows(undefined);
     },
   });
@@ -222,6 +237,12 @@ export function Homeroom({
               </Button>
             </Notice>
           )}
+          <ActivityTimeline
+            data={activity.data}
+            loading={activity.isFetching}
+            error={activity.error}
+            onRefresh={() => void activity.refetch()}
+          />
           {query.data?.enabled && !query.error && (
             <>
               <p className="text-sm text-muted-foreground">
@@ -413,6 +434,74 @@ export function Homeroom({
   );
 }
 export default Homeroom;
+
+function ActivityTimeline({
+  data,
+  loading,
+  error,
+  onRefresh,
+}: {
+  data?: ActivityData;
+  loading: boolean;
+  error: Error | null;
+  onRefresh: () => void;
+}) {
+  return (
+    <Card role="region" aria-label="Nhật ký hoạt động lớp">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
+        <CardTitle>Nhật ký hoạt động lớp</CardTitle>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={onRefresh}
+          disabled={loading}
+        >
+          <RefreshCw aria-hidden /> Làm mới nhật ký
+        </Button>
+      </CardHeader>
+      <CardContent>
+        {loading && <p role="status">Đang tải nhật ký…</p>}
+        {error && (
+          <Notice tone="error" title="Không tải được nhật ký">
+            {error.message}
+          </Notice>
+        )}
+        {!loading && !error && !data?.events.length && (
+          <p className="text-sm text-muted-foreground">
+            Chưa có hoạt động nào.
+          </p>
+        )}
+        {!error && !!data?.events.length && (
+          <ol
+            tabIndex={0}
+            aria-label="50 hoạt động gần nhất"
+            className="grid max-h-56 gap-3 overflow-y-auto rounded-sm focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {data.events.map((event, index) => (
+              <li
+                key={`${event.occurredAt}-${event.type}-${index}`}
+                className="grid gap-1 border-l-2 pl-3"
+              >
+                <p className="font-medium wrap-anywhere">{event.label}</p>
+                <time
+                  className="text-sm text-muted-foreground"
+                  dateTime={event.occurredAt}
+                >
+                  {new Intl.DateTimeFormat("vi-VN", {
+                    timeZone: "Asia/Ho_Chi_Minh",
+                    dateStyle: "short",
+                    timeStyle:
+                      event.type === "attendance" ? undefined : "short",
+                  }).format(new Date(event.occurredAt))}
+                </time>
+              </li>
+            ))}
+          </ol>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
 
 function RandomPicker({
   eligible,

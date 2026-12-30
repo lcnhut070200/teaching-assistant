@@ -220,6 +220,16 @@ Chọn **Nhập thủ công**, nhập họ tên, mã học sinh và nhóm, sau �
 
 > **Lưu ý:** Mỗi lượt chỉ dùng một lần. Hạn bắt đầu làm lại không gia hạn thời gian nộp bài. Hãy nộp trước khi bài đóng.
 
+## 6.11. Xem nhật ký hoạt động lớp
+
+![Nhật ký hoạt động lớp](user-guide/screenshots/23-activity.png)
+
+1. Mở **Chủ nhiệm** và chọn lớp. Nhật ký hiển thị các hoạt động gần đây của lớp.
+2. Xem thời điểm đăng hoặc thu hồi thông báo, mở hoặc đóng bài kiểm tra, số lượt nộp, cấp lượt làm lại và tổng hợp điểm danh theo ngày.
+3. Chọn **Làm mới nhật ký** để tải dữ liệu mới nhất. Có thể dùng phím Tab để đưa tiêu điểm vào danh sách rồi dùng phím mũi tên để cuộn.
+
+> **Lưu ý:** Nhật ký không hiển thị tên học sinh, ghi chú riêng, nội dung thông báo hay liên kết cá nhân.
+
 ## 7. Lỗi thường gặp
 
 | Tình huống | Cách xử lý |

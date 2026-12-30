@@ -331,6 +331,7 @@ try {
     writeFileSync(resolve(folder, "16-homeroom.png"), overview);
     writeFileSync(resolve(folder, "17-attendance.png"), history);
     writeFileSync(resolve(folder, "18-picker.png"), picked);
+    writeFileSync(resolve(folder, "23-activity.png"), overview);
   }
   console.log(
     "Homeroom activation, random picker, daily attendance correction, history, weekly/monthly CSV, class/teacher isolation and private notes passed",

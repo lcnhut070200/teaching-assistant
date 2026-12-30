@@ -76,10 +76,11 @@ Follow the [roadmap](LEARNING-WORKSPACE-ROADMAP.md) and [assessment requirements
 
 **Retake workflows** Implemented locally. A teacher can grant one retake with an optional start deadline after grading. Attempts remain immutable, the grant is consumed atomically and stale writes are rejected by attempt number. Reports and CSV use each student’s latest submission. Parallel grant requests create one grant. Parallel starts resume the same attempt. The local suite ran 98 tests, with 97 passing and one optional benchmark skipped. Browser checks covered two scores, private links, isolation and closure. Teacher acceptance is pending. Back up before migration 0020. Restoring the previous uniqueness constraint after a retake requires restoring the backup or reconciling attempt history first.
 
+**Activity timeline** Implemented locally. It is teacher-only, scoped by class and shows recent notices, assessment lifecycle, submission totals, retake grants and daily attendance totals without private notes or student names. Browser checks cover keyboard scrolling, privacy and refresh.
+
 **Next steps**
 
-1. Add a teacher-only class activity timeline across announcements, assessments and attendance.
-2. Add printable answer sheets, answer keys and manual entry before optional scanning.
+1. Add printable answer sheets, answer keys and manual entry before optional scanning.
 3. Test ambiguous marks, upload failure and recovery.
 
 **Goal** Support recurring classroom coordination without adding school-wide administration.

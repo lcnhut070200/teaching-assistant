@@ -174,6 +174,16 @@ Students can read through the shared link without an account. A private link let
 1. Reopen the individual link and select **Làm lại bài kiểm tra** before the start deadline. The new attempt starts blank and consumes one grant.
 2. Select **Lưu bài làm** to resume later. Submit with **Nộp bài kiểm tra** and **Xác nhận nộp** before the assessment closes.
 
+## 12. View the class activity timeline
+
+![Class activity timeline](user-guide/screenshots/23-activity.png)
+
+1. Open **Chủ nhiệm** and select a class. The timeline lists recent classroom activity.
+2. Review notice publication or withdrawal, assessment opening or closure, submission totals, retake grants and daily attendance totals.
+3. Select **Làm mới nhật ký** to load current data. Tab to the list and use arrow keys to scroll it with the keyboard.
+
+> The timeline excludes student names, private notes, announcement bodies and individual links.
+
 ## 13. Common issues
 
 | Issue | Action |
