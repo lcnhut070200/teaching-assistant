@@ -60,7 +60,7 @@ const items = [
   { id: "timetable", label: "Thời khóa biểu", icon: CalendarDays },
   { id: "files", label: "Tài liệu", icon: Files },
   { id: "settings", label: "Năm học", icon: Settings },
-  { id: "students", label: "Học sinh", icon: Users },
+  { id: "students", label: "Lớp học", icon: Users },
   { id: "assessments", label: "Kiểm tra", icon: ClipboardCheck },
   { id: "results", label: "Kết quả", icon: ChartColumn },
   { id: "practice", label: "Kho đề", icon: BookOpen },
@@ -185,6 +185,8 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
     if ((step ?? active) === "files")
       url.searchParams.set("grade", String(selection));
     else url.searchParams.delete("grade");
+    if (step && step !== "homeroom") url.searchParams.delete("room");
+    if (step && step!=="students")url.searchParams.delete("section");
     if (step) url.searchParams.set("step", step);
     history.replaceState(history.state, "", url);
   }
@@ -633,7 +635,7 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
                     />
                   ) : (
                     <Assessments
-                      onShare={() => navigate("students")}
+                      onShare={()=>{const url=new URL(location.href);url.searchParams.set("section","assign");history.replaceState(history.state,"",url);void navigate("students")}}
                       key={base + assessmentCode}
                       base={base}
                       classCode={assessmentCode}
@@ -961,7 +963,7 @@ function TeacherHome({
     },
     {
       id: "students",
-      title: "Quản lý học sinh",
+      title: "Quản lý lớp học",
       detail: "Nhập Excel, giao bài và chia sẻ liên kết",
       icon: Users,
     },

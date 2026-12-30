@@ -80,7 +80,7 @@ try {
   await shot("34-goals");
   const goal = p.url();
   await click("Quản lý lớp và giao bài");
-  await p.getByRole("heading", { name: "Quản lý học sinh" }).waitFor();
+  await p.getByRole("heading", { name: "Quản lý lớp học" }).waitFor();
   await p.goto(goal);
   await click("Chuẩn bị báo giảng");
   await p.getByRole("heading", { name: "Thư viện tài liệu" }).waitFor();

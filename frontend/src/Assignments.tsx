@@ -1,4 +1,4 @@
-import {AssignSet} from "./AssignSet";
+import { AssignSet } from "./AssignSet";
 import { useState } from "react";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { Copy, RefreshCw, Send, Trash2 } from "lucide-react";
@@ -138,7 +138,13 @@ function Teacher({ base, classCode, students, onOpenPractice }: Props) {
         )}
         {data && (
           <>
-            {onOpenPractice && <AssignSet base={base} classCode={classCode} openBank={onOpenPractice}/>}
+            {onOpenPractice && (
+              <AssignSet
+                base={base}
+                classCode={classCode}
+                openBank={onOpenPractice}
+              />
+            )}
             <h3 className="font-medium">Hoặc giao bài tự luận</h3>
             <form
               className="grid gap-3"

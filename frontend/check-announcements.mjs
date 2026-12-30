@@ -92,6 +92,7 @@ try {
     await page.locator("#username").fill(username + suffix);
     await page.locator("#password").fill(password);
     await button(page, "Đăng nhập").click();
+    await page.getByRole("tab",{name:"Thông báo"}).click();
     await region(page).getByLabel("Tiêu đề thông báo").waitFor();
     return page;
   };

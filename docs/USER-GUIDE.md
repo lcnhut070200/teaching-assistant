@@ -13,7 +13,7 @@
 - [3. Upload teaching materials](#3-upload-teaching-materials)
 - [3.1. Schedule periods](#31-schedule-periods)
 - [4. Preview and export the weekly report](#4-preview-and-export-the-weekly-report)
-- [5. Manage students with Excel](#5-manage-students-with-excel)
+- [5. Manage classes and students with Excel](#5-manage-classes-and-students-with-excel)
   - [Undo and clear](#undo-and-clear)
 - [6. Create assignments and receive submissions](#6-create-assignments-and-receive-submissions)
   - [Student progress and recovery](#student-progress-and-recovery)
@@ -81,7 +81,7 @@ Each school year can have one **homeroom class** and multiple **subject classes*
 
 1. Select **Thêm lớp** (Add class). Enter a name such as `4C12`. The first digit identifies grade 4.
 2. Confirm the class name. Repeat for other classes, then save the school year.
-3. Select **Lưu lớp học** (Save class). Open **Class** or **Students**, then choose the class before importing its roster.
+3. Select **Lưu lớp học** (Save class). Open **Class** or **Classes**, then choose the class before importing its roster.
 
 > Check the curriculum plan (PPCT) for weekly periods when preparing the report timetable.
 
@@ -100,7 +100,7 @@ When **Bạn muốn làm gì trước?** appears, choose a task for today.
 ![Teacher home](user-guide/screenshots/27-home.png)
 
 1. Select a class to review outstanding submissions, grading and recent activity.
-2. Open Students, Assessments, Homeroom or Results to continue with that class. Check the selected classes before publishing practice.
+2. Open Classes, Assessments, Homeroom or Results to continue with that class. Check the selected classes before publishing practice.
 
 After signing in with a saved school year, **Home** shows the active school year, current week, class count and lesson-material readiness. Use the quick actions to continue the weekly plan, manage students, create an assessment, create practice, open homeroom or change setup. Open **Check materials** when a grade is missing PPCT or lesson content.
 
@@ -139,11 +139,11 @@ This is a separate **weekly report** branch. It is not required to create classe
 6. Select **Export Word** for a ready grade, or **Download ZIP** for multiple grades.
 7. Open the downloaded file and check class, week, lesson, layout and fonts.
 
-## 5. Manage students with Excel
+## 5. Manage classes and students with Excel
 
 ![Student management](user-guide/screenshots/03-students.png)
 
-1. Open **Students** and select a class.
+1. Open **Classes** and select a class.
 2. Download the bilingual Excel template.
 3. Fill `student_code`, `display_name` and `group`. Only `display_name` is required. Format codes as **Text** to preserve leading zeroes.
 4. Upload one `.xlsx` file, up to 5 MB and 500 students.
@@ -162,7 +162,7 @@ This is a separate **weekly report** branch. It is not required to create classe
 
 The **Question bank** contains both practice sets and tests. Assigning from the bank shows the questions for review before the assignment is sent.
 
-1. In **Students**, select **Choose from Question bank** to choose a published practice set or test, or enter a new written assignment.
+1. In **Classes**, select **Choose from Question bank** to choose a published practice set or test, or enter a new written assignment.
 2. Select **Assign to class**.
 3. Copy the shared link for reading the prompt.
 4. Copy the private link for the matching student.

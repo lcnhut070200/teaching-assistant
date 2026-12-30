@@ -101,14 +101,24 @@ export function Results({
           placeholder="Tên hoặc mã học sinh"
           name="search"
         />
-        <Label>
-          Từ ngày
-          <DatePicker name="from" value={fromDate} onDateChange={setFromDate} />
-        </Label>
-        <Label>
-          Đến ngày
-          <DatePicker name="to" value={toDate} onDateChange={setToDate} />
-        </Label>
+        <div className="grid gap-1">
+          <Label htmlFor="filter-from">Từ ngày</Label>
+          <DatePicker
+            id="filter-from"
+            name="from"
+            value={fromDate}
+            onDateChange={setFromDate}
+          />
+        </div>
+        <div className="grid gap-1">
+          <Label htmlFor="filter-to">Đến ngày</Label>
+          <DatePicker
+            id="filter-to"
+            name="to"
+            value={toDate}
+            onDateChange={setToDate}
+          />
+        </div>
         <Button type="submit" disabled={query.isFetching}>
           Áp dụng bộ lọc
         </Button>

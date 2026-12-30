@@ -157,6 +157,10 @@ try {
     );
     return match[0][1];
   };
+  const tab=name=>teacher.getByRole("tab",{name,exact:true}).click();
+  await tab("Thu chi");
+  await teacher.getByText("Thu chi lớp",{exact:true}).waitFor();
+  await tab("Nề nếp");
   await drawButton.waitFor();
   assert(await drawButton.isDisabled(), "No student marked yet");
   await press(0, "Có mặt");
@@ -164,10 +168,13 @@ try {
   await press(2, "Có phép");
   await teacher.locator("details").first().locator("summary").click();
   await field("Ghi chú điểm danh An").fill(note);
+  await tab("Học sinh");
+  await teacher.getByText(/^An · 001/).first().click();
   await field("Ghi chú riêng An").fill(privateNote);
   await field("Nhóm An").fill("Tổ 1");
   await field("Vai trò An").fill("Lớp trưởng");
   await field("Chỗ ngồi An").fill("Bàn 2");
+  await tab("Tổng quan");
   const timeline = teacher.getByRole("region", {
     name: "Nhật ký hoạt động lớp",
   });
@@ -185,6 +192,7 @@ try {
     [an.note, an.attendanceNote, an.group, an.role, an.seat],
     [privateNote, note, "Tổ 1", "Lớp trưởng", "Bàn 2"],
   );
+  await tab("Nề nếp");
   assert.equal(await draw(), "001");
   assert(
     await drawButton.isDisabled(),
@@ -254,20 +262,22 @@ try {
   };
   await csv("002,Bình,2026-09-28,2026-10-04,1,0,1,0");
   const profile = teacher.locator("article").first();
-  if (!(await profile.getByLabel("Ghi chú riêng An").isVisible()))
-    await profile.getByText("Hồ sơ và lịch sử", { exact: true }).click();
+  if (!(await profile.getByLabel("Ghi chú điểm danh An").isVisible()))
+    await profile.getByText("Ghi chú và lịch sử", { exact: true }).click();
   await profile.getByText("Lịch sử điểm danh", { exact: true }).click();
   await teacher.getByText(note, { exact: false }).first().waitFor();
+  const history = await capture(teacher, section);
+  await tab("Tổng quan");
   await timeline.getByText(/Có mặt 3 · Vắng 0/).waitFor();
   await timeline.getByText(/Có mặt 1 · Vắng 0 · Muộn 1/).waitFor();
   noNotes(await timeline.innerText());
-  const history = await capture(teacher, section);
+
   await teacher.emulateMedia({ media: "print" });
   const printed = await teacher.locator("body").innerText();
   assert(printed.includes("Điểm danh lớp 4A"));
   noNotes(printed);
   await teacher.emulateMedia({ media: "screen" });
-  await profile.getByText("Hồ sơ và lịch sử").click();
+
   const monthly = teacher.waitForResponse((r) =>
     r.url().includes("period=month"),
   );
@@ -309,6 +319,7 @@ roster.announcements.filter(pk=notice.pk).update(published_at=stamp-timedelta(da
     "StudentRoster.objects.get(year__teacher__username=name, class_code='4A').assessment_set.all().delete()",
   );
   await teacher.setViewportSize({ width: 375, height: 812 });
+  await tab("Nề nếp");
   await button(teacher, "Có mặt").first().focus();
   await teacher.keyboard.press("Space");
   assert.equal(
@@ -331,14 +342,11 @@ roster.announcements.filter(pk=notice.pk).update(published_at=stamp-timedelta(da
     await button(teacher, "Hủy thay đổi").click();
   await select("Lớp chủ nhiệm", "Lớp 4B");
   await button(teacher, "Bật lớp").waitFor();
-  await timeline.getByText("Chưa có hoạt động nào.").waitFor();
-  assert.equal(await timeline.getByRole("listitem").count(), 0);
-  const otherClass = await action("Bật lớp");
-  noNotes(otherClass);
-  assert.equal(otherClass.students.length, 3);
-  assert.equal(otherClass.summary.present, 0);
-  assert.equal(await field("Ghi chú riêng An").inputValue(), "");
-  assert(await drawButton.isDisabled());
+  const blocked=teacher.waitForResponse(r=>r.url().includes("/homeroom/")&&r.request().method()==="POST");
+  await button(teacher,"Bật lớp").click();
+  assert.equal((await blocked).status(),409);
+  assert.equal(await timeline.count(),0);
+  assert.equal(await drawButton.count(),0);
   const other = await login("_other");
   const url = api + "homeroom/?class=4A&date=2026-09-30&period=week";
   const unrelated = await (await other.request.get(url)).json();

@@ -100,8 +100,8 @@ try {
   await form.locator("#assessment-title").fill(title);
   await form.locator("#assessment-instructions").fill("Chọn một đáp án đúng.");
   await form.getByLabel("Nội dung câu 1").fill(prompt);
-  await form.getByLabel("Đáp án 1 câu 1").fill(answer);
-  await form.getByLabel("Đáp án 2 câu 1").fill("In the playground.");
+  await form.getByLabel("Đáp án 1 câu 1",{exact:true}).fill(answer);
+  await form.getByLabel("Đáp án 2 câu 1",{exact:true}).fill("In the playground.");
   await form.getByRole("checkbox").first().click();
   const authoring = await capture(teacher, form);
   await button(form, "Lưu bản nháp").click();

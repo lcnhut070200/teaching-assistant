@@ -30,15 +30,13 @@ export function AssignSet({
   const [message, notify] = useState("");
   const client = useQueryClient();
   const path = base + "practice/?class=" + encodeURIComponent(classCode);
-  const assignmentPath =
-    base + "assignments/?class=" + encodeURIComponent(classCode);
   const query = useQuery({
     queryKey: [path],
     queryFn: () => api<{ sets: SetItem[] }>(path),
     enabled: open,
   });
   const assign = useMutation({
-    mutationFn: (body: FormData) => api(assignmentPath, body),
+    mutationFn: (body: FormData) => api(path, body),
     onSuccess: () => {
       notify(
         "Đã giao “" +
@@ -104,15 +102,8 @@ export function AssignSet({
                 body.set("classes", JSON.stringify([classCode]));
                 body.set("title", selected.title);
                 body.set("instructions", selected.instructions);
-                body.set(
-                  "prompt",
-                  selected.questions
-                    .map(
-                      (q, i) =>
-                        `${i + 1}. ${q.prompt}\n${q.options.map((o) => o.text).join("\n")}`,
-                    )
-                    .join("\n\n"),
-                );
+                body.set("questions", JSON.stringify(selected.questions));
+                body.set("mode", selected.mode);
                 assign.mutate(body);
               }}
             >

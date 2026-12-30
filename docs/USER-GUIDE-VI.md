@@ -15,7 +15,7 @@
 - [3.1. Xếp thời khóa biểu](#31-xếp-thời-khóa-biểu)
 - [4. Xem trước và xuất báo giảng](#4-xem-trước-và-xuất-báo-giảng)
 - [4.1. Tải báo giảng và ghi nhận đã nộp](#41-tải-báo-giảng-và-ghi-nhận-đã-nộp)
-- [5. Quản lý học sinh bằng Excel](#5-quản-lý-học-sinh-bằng-excel)
+- [5. Quản lý lớp học và học sinh bằng Excel](#5-quản-lý-lớp-học-và-học-sinh-bằng-excel)
 - [5.1. Xác nhận danh sách và sửa sai](#51-xác-nhận-danh-sách-và-sửa-sai)
   - [Nhập thủ công](#nhập-thủ-công)
   - [Hoàn tác hoặc xóa](#hoàn-tác-hoặc-xóa)
@@ -51,7 +51,7 @@ Dùng nút bảng màu **Giao diện** ở đầu trang để thử **Xanh ngọ
 
 **Sau khi lưu lớp, chọn việc bạn cần làm hôm nay.**
 
-- **Quản lý lớp** — [Nhập học sinh](#5-quản-lý-học-sinh-bằng-excel) để [giao bài](#6-giao-bài-và-nhận-bài-nộp), [kiểm tra](#62-tạo-bài-kiểm-tra-trực-tuyến), [ôn tập](#64-nhập-đề-và-tạo-bộ-ôn-tập) hoặc [điểm danh](#65-quản-lý-lớp-chủ-nhiệm). Có thể bắt đầu ngay khi chưa có lịch dạy.
+- **Quản lý lớp** — [Nhập học sinh](#5-quản-lý-lớp-học-và-học-sinh-bằng-excel) để [giao bài](#6-giao-bài-và-nhận-bài-nộp), [kiểm tra](#62-tạo-bài-kiểm-tra-trực-tuyến), [ôn tập](#64-nhập-đề-và-tạo-bộ-ôn-tập) hoặc [điểm danh](#65-quản-lý-lớp-chủ-nhiệm). Có thể bắt đầu ngay khi chưa có lịch dạy.
 - **Lập báo giảng** — [Tải tài liệu theo khối](#3-tải-tài-liệu), [xếp thời khóa biểu](#31-xếp-thời-khóa-biểu) rồi [xuất Word](#4-xem-trước-và-xuất-báo-giảng). Bạn có thể bỏ qua phần nhập học sinh.
 
 ## 1. Đăng ký và đăng nhập
@@ -91,7 +91,7 @@ Mỗi năm học có một **lớp chủ nhiệm** (nếu bạn là giáo viên 
 
 1. Nhấn **Thêm lớp**. Nhập tên lớp, ví dụ `4C12`. Chữ số đầu xác định khối 4.
 2. Xác nhận tên lớp. Lặp lại cho các lớp khác rồi lưu năm học.
-3. Nhấn **Lưu lớp học**. Kiểm tra lớp vừa tạo trong **Lớp học** hoặc **Học sinh**, rồi chọn đúng lớp trước khi nhập danh sách.
+3. Nhấn **Lưu lớp học**. Kiểm tra lớp vừa tạo trong **Lớp học**, rồi chọn đúng lớp trước khi nhập danh sách.
 
 > Số tiết mỗi tuần do phân phối chương trình (PPCT) quy định. Bạn sẽ đối chiếu số tiết khi xếp lịch báo giảng.
 
@@ -102,7 +102,7 @@ Mỗi năm học có một **lớp chủ nhiệm** (nếu bạn là giáo viên 
 Khi thấy **Bạn muốn làm gì trước?**, chọn một việc phù hợp với hôm nay.
 
 - **Chuẩn bị báo giảng** — [Tải PPCT và giáo án theo khối](#3-tải-tài-liệu), [xếp lịch](#31-xếp-thời-khóa-biểu), sau đó [xem trước và xuất Word](#4-xem-trước-và-xuất-báo-giảng). Lớp 4A và 4B dùng chung tài liệu khối 4.
-- **Quản lý lớp và giao bài** — [Nhập học sinh](#5-quản-lý-học-sinh-bằng-excel) bằng Excel hoặc [nhập thủ công](#nhập-thủ-công). [Giao bài](#6-giao-bài-và-nhận-bài-nộp) và gửi đúng liên kết riêng cho từng em.
+- **Quản lý lớp và giao bài** — [Nhập học sinh](#5-quản-lý-lớp-học-và-học-sinh-bằng-excel) bằng Excel hoặc [nhập thủ công](#nhập-thủ-công). [Giao bài](#6-giao-bài-và-nhận-bài-nộp) và gửi đúng liên kết riêng cho từng em.
 - **Đến Trang chủ** — [Xem công việc của từng lớp](#23-sử-dụng-trang-chủ-giáo-viên) và chọn việc khác khi cần.
 
 ## 2.3. Sử dụng Trang chủ giáo viên
@@ -110,7 +110,7 @@ Khi thấy **Bạn muốn làm gì trước?**, chọn một việc phù hợp v
 ![Trang chủ](user-guide/screenshots/27-home.png)
 
 1. Chọn lớp trong **Việc cần chú ý**. Kiểm tra số lượt chưa nộp và số bài chờ chấm.
-2. Mở **Học sinh**, **Kiểm tra**, **Chủ nhiệm** hoặc **Kết quả** để tiếp tục với lớp đã chọn. Khi tạo bộ ôn tập, kiểm tra lại danh sách lớp trước khi giao.
+2. Mở **Lớp học**, **Kiểm tra**, **Chủ nhiệm** hoặc **Kết quả** để tiếp tục với lớp đã chọn. Khi tạo bộ ôn tập, kiểm tra lại danh sách lớp trước khi giao.
 
 Sau khi đăng nhập vào năm học đã lưu, **Trang chủ** hiển thị năm học, tuần hiện tại, số lớp và tình trạng tài liệu. Dùng các nút nhanh để tiếp tục báo giảng, quản lý học sinh, tạo bài kiểm tra, tạo bộ ôn tập, mở lớp chủ nhiệm hoặc thay đổi thiết lập. Chọn **Kiểm tra tài liệu** khi một khối còn thiếu PPCT hoặc giáo án.
 
@@ -160,11 +160,11 @@ Sau khi đăng nhập vào năm học đã lưu, **Trang chủ** hiển thị n�
 
 > **Lưu ý** — Thao tác đánh dấu chỉ ghi nhận trạng thái. Giáo viên vẫn cần tự gửi tệp cho trường.
 
-## 5. Quản lý học sinh bằng Excel
+## 5. Quản lý lớp học và học sinh bằng Excel
 
 ![Quản lý học sinh](user-guide/screenshots/03-students.png)
 
-1. Mở **Học sinh** và chọn lớp.
+1. Mở **Lớp học** và chọn lớp.
 2. Nhấn **Tải mẫu Excel**.
 3. Điền các cột `student_code`, `display_name` và `group`. Chỉ `display_name` bắt buộc.
 4. Định dạng cột mã học sinh là **Text** để giữ số 0 ở đầu mã.
@@ -199,7 +199,7 @@ Chọn **Nhập thủ công**, nhập họ tên, mã học sinh và nhóm, sau �
 
 ![Giao bài và chia sẻ liên kết](user-guide/screenshots/09-links.png)
 
-1. Trong **Học sinh**, nhấn **Chọn từ Kho đề** để chọn đề ôn tập hoặc đề kiểm tra đã công bố, hoặc nhập một bài tự luận mới.
+1. Trong **Lớp học**, nhấn **Chọn từ Kho đề** để chọn đề ôn tập hoặc đề kiểm tra đã công bố, hoặc nhập một bài tự luận mới.
 2. Nhấn **Giao bài cho lớp**.
 3. Mở **Liên kết làm bài**. Sao chép **liên kết chung** để học sinh đọc đề.
 4. Sao chép **liên kết riêng** tương ứng với từng học sinh.
@@ -316,7 +316,7 @@ Trong bài kiểm tra, hệ thống tự lưu bản nháp sau khi em thay đổi
 
 ![Thông báo phía giáo viên](user-guide/screenshots/19-announcements.png)
 
-1. Mở **Học sinh**, chọn lớp đã nhập danh sách và tìm **Thông báo lớp**. Kiểm tra tên lớp trước khi đăng.
+1. Mở **Lớp học**, chọn lớp đã nhập danh sách và tìm **Thông báo lớp**. Kiểm tra tên lớp trước khi đăng.
 2. Nhập tiêu đề (tối đa 200 ký tự) và nội dung (tối đa 5.000 ký tự). Chọn **Đăng thông báo** và kiểm tra thời gian đăng bên dưới.
 
 > **Lưu ý:** Bất kỳ ai có liên kết lớp hoặc liên kết cá nhân hợp lệ đều có thể đọc thông báo. Không đăng điểm, ghi chú riêng hay đường dẫn cá nhân.
@@ -326,7 +326,7 @@ Trong bài kiểm tra, hệ thống tự lưu bản nháp sau khi em thay đổi
 ![Thông báo trên điện thoại](user-guide/screenshots/20-notice.png)
 
 1. Học sinh mở lại liên kết lớp hoặc liên kết riêng để xem **Thông báo lớp**. Nếu đang làm bài, hãy lưu bài trước khi tải lại trang.
-2. Để gỡ thông báo, giáo viên vào **Học sinh**, chọn đúng lớp rồi chọn **Thu hồi** cạnh tiêu đề. Thời gian thu hồi được ghi lại trong danh sách của giáo viên.
+2. Để gỡ thông báo, giáo viên vào **Lớp học**, chọn đúng lớp rồi chọn **Thu hồi** cạnh tiêu đề. Thời gian thu hồi được ghi lại trong danh sách của giáo viên.
 
 > **Lưu ý:** Thông báo sẽ biến mất khi học sinh mở lại trang. Thu hồi không xóa nội dung người đọc đã sao chép.
 

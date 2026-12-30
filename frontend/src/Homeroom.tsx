@@ -11,6 +11,8 @@ import { Choice } from "./Schedule";
 import { Notice } from "./Notice";
 import { PrintAttendance } from "./PrintAttendance";
 import { DatePicker } from "./components/shared/DatePicker";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "./components/ui/tabs";
+import { BarChart3, ClipboardCheck, Wallet, Users } from "lucide-react";
 
 type Status = "" | "present" | "absent" | "late" | "excused";
 type Pupil = {
@@ -64,6 +66,12 @@ export function Homeroom({
     ),
   );
   const [period, setPeriod] = useState<"week" | "month">("week");
+  const [tab, setTab] = useState(() => {
+    const value = new URL(location.href).searchParams.get("room");
+    return value && ["students", "discipline", "expenses"].includes(value)
+      ? value
+      : "overview";
+  });
   const path = `${base}homeroom/?class=${encodeURIComponent(classCode)}&date=${date}&period=${period}`;
   const client = useQueryClient();
   const query = useQuery({
@@ -99,6 +107,8 @@ export function Homeroom({
     onSuccess: (data) => {
       client.setQueryData([path], data);
       void client.invalidateQueries({ queryKey: [activityPath] });
+      if (save.variables?.get("action") === "enable")
+        void client.invalidateQueries({ queryKey: [base] });
       setRows(undefined);
     },
   });
@@ -162,54 +172,60 @@ export function Homeroom({
         </Notice>
       ) : (
         <>
-          <Card>
-            <CardContent className="flex flex-wrap items-end gap-3 pt-5">
-              <div className="grid gap-1">
-                <Label htmlFor="homeroom-date">Ngày xem</Label>
-                <DatePicker
-                  id="homeroom-date"
+          {(!query.data?.enabled ||
+            (tab !== "expenses" && tab !== "students")) && (
+            <Card>
+              <CardContent className="flex flex-wrap items-end gap-3 pt-5">
+                <div className="grid gap-1">
+                  <Label htmlFor="homeroom-date">Ngày xem</Label>
+                  <DatePicker
+                    id="homeroom-date"
+                    disabled={locked}
+                    value={date}
+                    onDateChange={(value) => {
+                      save.reset();
+                      setDate(value);
+                    }}
+                  />
+                </div>
+                <Choice
+                  label="Khoảng báo cáo"
                   disabled={locked}
-                  value={date}
-                  onDateChange={(value) => {
+                  options={["Theo tuần", "Theo tháng"]}
+                  value={period === "week" ? 0 : 1}
+                  change={(i) => {
                     save.reset();
-                    setDate(value);
+                    setPeriod(i === 0 ? "week" : "month");
                   }}
                 />
-              </div>
-              <Choice
-                label="Khoảng báo cáo"
-                disabled={locked}
-                options={["Theo tuần", "Theo tháng"]}
-                value={period === "week" ? 0 : 1}
-                change={(i) => {
-                  save.reset();
-                  setPeriod(i === 0 ? "week" : "month");
-                }}
-              />
-              <Button
-                variant="outline"
-                onClick={() => void query.refetch()}
-                disabled={locked || query.isFetching}
-              >
-                <RefreshCw aria-hidden /> Cập nhật
-              </Button>
-              {query.data?.enabled &&
-                !locked &&
-                !query.error &&
-                !query.isFetching && (
-                  <>
-                    <a
-                      className={buttonVariants({ variant: "outline" })}
-                      href={`/api/${path}&format=csv`}
-                      download
-                    >
-                      <Download aria-hidden /> Tải CSV
-                    </a>
-                    <PrintAttendance classCode={classCode} data={query.data} />
-                  </>
-                )}
-            </CardContent>
-          </Card>
+                <Button
+                  variant="outline"
+                  onClick={() => void query.refetch()}
+                  disabled={locked || query.isFetching}
+                >
+                  <RefreshCw aria-hidden /> Cập nhật
+                </Button>
+                {query.data?.enabled &&
+                  !locked &&
+                  !query.error &&
+                  !query.isFetching && (
+                    <>
+                      <a
+                        className={buttonVariants({ variant: "outline" })}
+                        href={`/api/${path}&format=csv`}
+                        download
+                      >
+                        <Download aria-hidden /> Tải CSV
+                      </a>
+                      <PrintAttendance
+                        classCode={classCode}
+                        data={query.data}
+                      />
+                    </>
+                  )}
+              </CardContent>
+            </Card>
+          )}
           {dirty && (
             <Notice tone="warning" title="Có thay đổi chưa lưu">
               Lưu hoặc hủy thay đổi trước khi chuyển lớp, đổi ngày hoặc xuất báo
@@ -240,196 +256,257 @@ export function Homeroom({
               </Button>
             </Notice>
           )}
-          <ActivityTimeline
-            data={activity.data}
-            loading={activity.isFetching}
-            error={activity.error}
-            onRefresh={() => void activity.refetch()}
-          />
           {query.data?.enabled && !query.error && (
-            <>
-              <p className="text-sm text-muted-foreground">
-                Tổng lượt đã lưu · {query.data.from} – {query.data.to}
-              </p>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {(["present", "absent", "late", "excused"] as const).map(
-                  (key) => (
-                    <Card key={key}>
-                      <CardContent className="pt-4">
-                        <p className="text-sm text-muted-foreground">
-                          {statusLabels[key]}
-                        </p>
-                        <p className="text-2xl font-semibold">
-                          {summary[key] ?? 0}
-                        </p>
-                      </CardContent>
-                    </Card>
-                  ),
-                )}
-              </div>
-              <RandomPicker
-                key={JSON.stringify([path, eligible.map((p) => p.code)])}
-                eligible={eligible}
-                busy={busy}
-              />
-              <Card>
-                <CardHeader>
-                  <CardTitle>
-                    Điểm danh ngày {date.split("-").reverse().join("/")} ·{" "}
-                    {rows.filter((p) => p.status).length}/{rows.length}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="grid gap-3">
-                  <Button
-                    variant="outline"
-                    className="h-auto whitespace-normal sm:w-fit"
-                    disabled={busy || !rows.some((p) => !p.status)}
-                    onClick={() =>
-                      setRows(
-                        rows.map((p) =>
-                          p.status ? p : { ...p, status: "present" },
-                        ),
-                      )
-                    }
-                  >
-                    Đánh dấu có mặt cho học sinh chưa điểm danh
-                  </Button>
-                  {rows.map((p, i) => (
-                    <article
-                      key={path + p.code}
-                      aria-label={p.name + " " + p.code}
-                      className="grid gap-2 rounded-lg border p-3 wrap-anywhere"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                          <strong>{p.name}</strong>
+            <Tabs
+              value={tab}
+              onValueChange={(value) => {
+                const url = new URL(location.href);
+                url.searchParams.set("room", value);
+                history.replaceState(history.state, "", url);
+                setTab(value);
+              }}
+              className="min-w-0"
+            >
+              <TabsList
+                aria-label="Mục chủ nhiệm"
+                className="grid w-full grid-cols-2 gap-1 sm:grid-cols-4 min-h-24 sm:min-h-12 [&>button]:min-h-10 [&>button]:text-foreground [&>button[data-active]]:bg-primary [&>button[data-active]]:text-primary-foreground"
+              >
+                <TabsTrigger value="overview">
+                  <BarChart3 aria-hidden /> Tổng quan
+                </TabsTrigger>
+                <TabsTrigger value="students">
+                  <Users aria-hidden /> Học sinh
+                </TabsTrigger>
+                <TabsTrigger value="discipline">
+                  <ClipboardCheck aria-hidden /> Nề nếp
+                </TabsTrigger>
+                <TabsTrigger value="expenses">
+                  <Wallet aria-hidden /> Thu chi
+                </TabsTrigger>
+              </TabsList>
+              <TabsContent
+                value="overview"
+                className="grid gap-4 [&[hidden]]:hidden"
+              >
+                <p className="text-sm text-muted-foreground">
+                  Tổng lượt đã lưu · {query.data?.from ?? "—"} –{" "}
+                  {query.data?.to ?? "—"}
+                </p>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  {(["present", "absent", "late", "excused"] as const).map(
+                    (key) => (
+                      <Card key={key}>
+                        <CardContent className="pt-4">
                           <p className="text-sm text-muted-foreground">
-                            {p.code}
-                            {p.group && ` · ${p.group}`}
+                            {statusLabels[key]}
                           </p>
-                        </div>
-                        <div className="flex flex-wrap gap-1">
-                          {(
-                            ["present", "absent", "late", "excused"] as const
-                          ).map((s) => (
-                            <Button
-                              key={s}
-                              size="sm"
-                              disabled={busy}
-                              variant={p.status === s ? "default" : "outline"}
-                              aria-pressed={p.status === s}
-                              onClick={() =>
-                                update(i, { status: p.status === s ? "" : s })
-                              }
-                            >
-                              {statusLabels[s]}
-                            </Button>
-                          ))}
-                        </div>
-                      </div>
-                      <details>
-                        <summary className="cursor-pointer text-sm font-medium">
-                          Hồ sơ và lịch sử
-                        </summary>
-                        <div className="mt-3 grid gap-3">
-                          <Input
-                            disabled={busy}
-                            maxLength={1000}
-                            aria-label={`Ghi chú điểm danh ${p.name}`}
-                            placeholder="Ghi chú điểm danh"
-                            value={p.attendanceNote}
-                            onChange={(e) =>
-                              update(i, { attendanceNote: e.target.value })
-                            }
-                          />
-                          <Textarea
-                            disabled={busy}
-                            maxLength={1000}
-                            aria-label={`Ghi chú riêng ${p.name}`}
-                            placeholder="Ghi chú riêng của giáo viên"
-                            value={p.note}
-                            onChange={(e) =>
-                              update(i, { note: e.target.value })
-                            }
-                          />
-                          <div className="grid gap-2 sm:grid-cols-3">
-                            <Input
-                              disabled={busy}
-                              maxLength={64}
-                              aria-label={`Nhóm ${p.name}`}
-                              placeholder="Tổ / nhóm"
-                              value={p.group}
-                              onChange={(e) =>
-                                update(i, { group: e.target.value })
-                              }
-                            />
-                            <Input
-                              disabled={busy}
-                              maxLength={64}
-                              aria-label={`Vai trò ${p.name}`}
-                              placeholder="Ban cán sự"
-                              value={p.role}
-                              onChange={(e) =>
-                                update(i, { role: e.target.value })
-                              }
-                            />
-                            <Input
-                              disabled={busy}
-                              maxLength={64}
-                              aria-label={`Chỗ ngồi ${p.name}`}
-                              placeholder="Chỗ ngồi"
-                              value={p.seat}
-                              onChange={(e) =>
-                                update(i, { seat: e.target.value })
-                              }
-                            />
-                          </div>
-                          {p.history?.length ? (
-                            <details className="rounded border px-3 py-2 text-sm">
-                              <summary className="cursor-pointer font-medium">
-                                Lịch sử điểm danh
-                              </summary>
-                              <ul className="mt-2 grid gap-1 text-muted-foreground">
-                                {p.history.map((entry) => (
-                                  <li key={entry.date}>
-                                    {entry.date} ·{" "}
-                                    {entry.status
-                                      ? statusLabels[
-                                          entry.status as Exclude<Status, "">
-                                        ]
-                                      : "Chưa đánh dấu"}
-                                    {entry.attendanceNote
-                                      ? ` · ${entry.attendanceNote}`
-                                      : ""}
-                                  </li>
-                                ))}
-                              </ul>
-                            </details>
-                          ) : null}
-                        </div>
-                      </details>
-                    </article>
-                  ))}
-                  <div className="sticky bottom-2 flex flex-wrap gap-2 bg-card py-2">
-                    <Button onClick={submit} disabled={busy || !dirty}>
-                      <Save aria-hidden /> Lưu điểm danh và ghi chú
-                    </Button>
-                    {dirty && (
-                      <Button
-                        variant="outline"
+                          <p className="text-2xl font-semibold">
+                            {summary[key] ?? 0}
+                          </p>
+                        </CardContent>
+                      </Card>
+                    ),
+                  )}
+                </div>
+                <ActivityTimeline
+                  data={activity.data}
+                  loading={activity.isFetching}
+                  error={activity.error}
+                  onRefresh={() => void activity.refetch()}
+                />
+              </TabsContent>
+              <TabsContent
+                value="students"
+                className="grid gap-3 [&[hidden]]:hidden"
+              >
+                <h2 className="text-lg font-semibold">
+                  Hồ sơ học sinh · {rows.length}
+                </h2>
+                <p>
+                  Chọn học sinh để sửa ghi chú riêng, tổ, vai trò và chỗ ngồi.
+                </p>
+                {rows.map((p, i) => (
+                  <details
+                    key={p.code}
+                    className="rounded-xl border p-3 bg-card"
+                  >
+                    <summary className="cursor-pointer font-medium">
+                      {p.name} · {p.code} {p.group && " · " + p.group}
+                    </summary>
+                    <div className="mt-3 grid gap-2">
+                      {" "}
+                      <Textarea
                         disabled={busy}
-                        onClick={() => {
-                          setRows(undefined);
-                          save.reset();
-                        }}
+                        maxLength={1000}
+                        aria-label={`Ghi chú riêng ${p.name}`}
+                        placeholder="Ghi chú riêng của giáo viên"
+                        value={p.note}
+                        onChange={(e) => update(i, { note: e.target.value })}
+                      />
+                      <div className="grid gap-2 sm:grid-cols-3">
+                        <Input
+                          disabled={busy}
+                          maxLength={64}
+                          aria-label={`Nhóm ${p.name}`}
+                          placeholder="Tổ / nhóm"
+                          value={p.group}
+                          onChange={(e) => update(i, { group: e.target.value })}
+                        />
+                        <Input
+                          disabled={busy}
+                          maxLength={64}
+                          aria-label={`Vai trò ${p.name}`}
+                          placeholder="Ban cán sự"
+                          value={p.role}
+                          onChange={(e) => update(i, { role: e.target.value })}
+                        />
+                        <Input
+                          disabled={busy}
+                          maxLength={64}
+                          aria-label={`Chỗ ngồi ${p.name}`}
+                          placeholder="Chỗ ngồi"
+                          value={p.seat}
+                          onChange={(e) => update(i, { seat: e.target.value })}
+                        />
+                      </div>
+                    </div>
+                  </details>
+                ))}
+              </TabsContent>
+              <TabsContent
+                value="discipline"
+                className="grid gap-4 [&[hidden]]:hidden"
+              >
+                <RandomPicker
+                  key={JSON.stringify([path, eligible.map((p) => p.code)])}
+                  eligible={eligible}
+                  busy={busy}
+                />
+                <Card>
+                  <CardHeader>
+                    <CardTitle>
+                      Điểm danh ngày {date.split("-").reverse().join("/")} ·{" "}
+                      {rows.filter((p) => p.status).length}/{rows.length}
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="grid gap-3">
+                    <Button
+                      variant="outline"
+                      className="h-auto whitespace-normal sm:w-fit"
+                      disabled={busy || !rows.some((p) => !p.status)}
+                      onClick={() =>
+                        setRows(
+                          rows.map((p) =>
+                            p.status ? p : { ...p, status: "present" },
+                          ),
+                        )
+                      }
+                    >
+                      Đánh dấu có mặt cho học sinh chưa điểm danh
+                    </Button>
+                    {rows.map((p, i) => (
+                      <article
+                        key={path + p.code}
+                        aria-label={p.name + " " + p.code}
+                        className="grid gap-2 rounded-lg border p-3 wrap-anywhere"
                       >
-                        Hủy thay đổi
-                      </Button>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
-            </>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <strong>{p.name}</strong>
+                            <p className="text-sm text-muted-foreground">
+                              {p.code}
+                              {p.group && ` · ${p.group}`}
+                            </p>
+                          </div>
+                          <div className="flex flex-wrap gap-1">
+                            {(
+                              ["present", "absent", "late", "excused"] as const
+                            ).map((s) => (
+                              <Button
+                                key={s}
+                                size="sm"
+                                disabled={busy}
+                                variant={p.status === s ? "default" : "outline"}
+                                aria-pressed={p.status === s}
+                                onClick={() =>
+                                  update(i, { status: p.status === s ? "" : s })
+                                }
+                              >
+                                {statusLabels[s]}
+                              </Button>
+                            ))}
+                          </div>
+                        </div>
+                        <details>
+                          <summary className="cursor-pointer text-sm font-medium">
+                            Ghi chú và lịch sử
+                          </summary>
+                          <div className="mt-3 grid gap-3">
+                            <Input
+                              disabled={busy}
+                              maxLength={1000}
+                              aria-label={`Ghi chú điểm danh ${p.name}`}
+                              placeholder="Ghi chú điểm danh"
+                              value={p.attendanceNote}
+                              onChange={(e) =>
+                                update(i, { attendanceNote: e.target.value })
+                              }
+                            />
+                            {p.history?.length ? (
+                              <details className="rounded border px-3 py-2 text-sm">
+                                <summary className="cursor-pointer font-medium">
+                                  Lịch sử điểm danh
+                                </summary>
+                                <ul className="mt-2 grid gap-1 text-muted-foreground">
+                                  {p.history.map((entry) => (
+                                    <li key={entry.date}>
+                                      {entry.date} ·{" "}
+                                      {entry.status
+                                        ? statusLabels[
+                                            entry.status as Exclude<Status, "">
+                                          ]
+                                        : "Chưa đánh dấu"}
+                                      {entry.attendanceNote
+                                        ? ` · ${entry.attendanceNote}`
+                                        : ""}
+                                    </li>
+                                  ))}
+                                </ul>
+                              </details>
+                            ) : null}
+                          </div>
+                        </details>
+                      </article>
+                    ))}
+                  </CardContent>
+                </Card>
+              </TabsContent>
+              <TabsContent value="expenses" className="mt-4">
+                <Notice tone="info" title="Thu chi lớp">
+                  Tính năng quản lý thu chi sẽ được bổ sung sau. Dữ liệu điểm
+                  danh và ghi chú của lớp vẫn được lưu riêng.
+                </Notice>
+              </TabsContent>
+            </Tabs>
+          )}
+          {dirty && (
+            <div className="sticky bottom-2 flex flex-wrap gap-2 bg-card py-2">
+              <Button onClick={submit} disabled={busy || !dirty}>
+                <Save aria-hidden /> Lưu điểm danh và ghi chú
+              </Button>
+              {dirty && (
+                <Button
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => {
+                    setRows(undefined);
+                    save.reset();
+                  }}
+                >
+                  Hủy thay đổi
+                </Button>
+              )}
+            </div>
           )}
         </>
       )}

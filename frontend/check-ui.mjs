@@ -36,6 +36,13 @@ for (const file of globSync("src/**/*.{jsx,tsx,ts,js}")) {
   });
   function visit(node) {
     if (!node || typeof node !== "object") return;
+    if (
+      node.type === "JSXAttribute" &&
+      node.name.name === "type" &&
+      ["date", "datetime-local"].includes(node.value?.value) &&
+      !file.endsWith("/shared/DatePicker.tsx")
+    )
+      violations.push(file + " cần dùng DatePicker hoặc DateTimeField.");
     if (node.type === "JSXOpeningElement" && controls.has(node.name.name)) {
       violations.push(
         file +

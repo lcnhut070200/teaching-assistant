@@ -103,16 +103,16 @@ try {
     .locator("#assessment-instructions")
     .fill("Đọc kỹ yêu cầu từng câu.");
   await form.getByLabel("Nội dung câu 1").fill(prompt);
-  await form.getByLabel("Đáp án 1 câu 1").fill(answer);
-  await form.getByLabel("Đáp án 2 câu 1").fill("In the playground.");
+  await form.getByLabel("Đáp án 1 câu 1",{exact:true}).fill(answer);
+  await form.getByLabel("Đáp án 2 câu 1",{exact:true}).fill("In the playground.");
   await form.getByRole("checkbox").first().click();
   await form.locator("#points-0").fill("2");
   await button(form, "Thêm câu hỏi").click();
   await form.getByLabel("Loại câu 2").click();
   await teacher.getByRole("option", { name: "Nhiều đáp án" }).click();
   await form.getByLabel("Nội dung câu 2").fill("Which are school supplies?");
-  await form.getByLabel("Đáp án 1 câu 2").fill("Pencil");
-  await form.getByLabel("Đáp án 2 câu 2").fill("Eraser");
+  await form.getByLabel("Đáp án 1 câu 2",{exact:true}).fill("Pencil");
+  await form.getByLabel("Đáp án 2 câu 2",{exact:true}).fill("Eraser");
   await form.getByRole("checkbox").nth(2).click();
   await form.getByRole("checkbox").nth(3).click();
   await form.locator("#points-1").fill("2");
