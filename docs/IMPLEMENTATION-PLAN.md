@@ -81,7 +81,7 @@ Follow the [roadmap](LEARNING-WORKSPACE-ROADMAP.md) and [assessment requirements
 **Next steps**
 
 1. Add printable answer sheets, answer keys and manual entry before optional scanning.
-3. Test ambiguous marks, upload failure and recovery.
+2. Test ambiguous marks, upload failure and recovery.
 
 **Goal** Support recurring classroom coordination without adding school-wide administration.
 

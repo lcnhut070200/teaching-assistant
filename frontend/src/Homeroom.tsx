@@ -449,7 +449,12 @@ function ActivityTimeline({
   return (
     <Card role="region" aria-label="Nhật ký hoạt động lớp">
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
-        <CardTitle>Nhật ký hoạt động lớp</CardTitle>
+        <div className="grid gap-1">
+          <CardTitle>Nhật ký hoạt động lớp</CardTitle>
+          <p className="text-sm text-muted-foreground">
+            50 hoạt động gần nhất của lớp, không lọc theo tuần hoặc tháng.
+          </p>
+        </div>
         <Button
           variant="outline"
           size="sm"

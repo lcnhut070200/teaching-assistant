@@ -224,11 +224,11 @@ Chọn **Nhập thủ công**, nhập họ tên, mã học sinh và nhóm, sau �
 
 ![Nhật ký hoạt động lớp](user-guide/screenshots/23-activity.png)
 
-1. Mở **Chủ nhiệm** và chọn lớp. Nhật ký hiển thị các hoạt động gần đây của lớp.
+1. Mở **Chủ nhiệm** và chọn lớp. Nhật ký hiển thị tối đa 50 hoạt động mới nhất. Bộ lọc tuần hoặc tháng chỉ áp dụng cho báo cáo điểm danh.
 2. Xem thời điểm đăng hoặc thu hồi thông báo, mở hoặc đóng bài kiểm tra, số lượt nộp, cấp lượt làm lại và tổng hợp điểm danh theo ngày.
 3. Chọn **Làm mới nhật ký** để tải dữ liệu mới nhất. Có thể dùng phím Tab để đưa tiêu điểm vào danh sách rồi dùng phím mũi tên để cuộn.
 
-> **Lưu ý:** Nhật ký không hiển thị tên học sinh, ghi chú riêng, nội dung thông báo hay liên kết cá nhân.
+> **Lưu ý:** Lượt nộp được cộng theo từng bài trong ngày, gồm cả lần làm lại. Giờ hiển thị là giờ nộp gần nhất theo giờ Việt Nam. Nhật ký chỉ hiển thị tiêu đề thông báo. Không đưa thông tin cá nhân vào tiêu đề.
 
 ## 7. Lỗi thường gặp
 

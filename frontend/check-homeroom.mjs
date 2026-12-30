@@ -168,7 +168,12 @@ try {
   await field("Nhóm An").fill("Tổ 1");
   await field("Vai trò An").fill("Lớp trưởng");
   await field("Chỗ ngồi An").fill("Bàn 2");
+  const timeline = teacher.getByRole("region", {
+    name: "Nhật ký hoạt động lớp",
+  });
+  await timeline.getByText("Chưa có hoạt động nào.").waitFor();
   const first = await save();
+  await timeline.getByText(/Có mặt 1 · Vắng 1/).waitFor();
   assert.deepEqual(first.summary, {
     present: 1,
     absent: 1,
@@ -253,6 +258,9 @@ try {
     await profile.getByText("Hồ sơ và lịch sử", { exact: true }).click();
   await profile.getByText("Lịch sử điểm danh", { exact: true }).click();
   await teacher.getByText(note, { exact: false }).first().waitFor();
+  await timeline.getByText(/Có mặt 3 · Vắng 0/).waitFor();
+  await timeline.getByText(/Có mặt 1 · Vắng 0 · Muộn 1/).waitFor();
+  noNotes(await timeline.innerText());
   const history = await capture(teacher, section);
   await teacher.emulateMedia({ media: "print" });
   const printed = await teacher.locator("body").innerText();
@@ -272,6 +280,34 @@ try {
   });
   await csv("002,Bình,2026-10-01,2026-10-31,1,0,0,0");
   const overview = await capture(teacher, section);
+  const refresh = button(timeline, "Làm mới nhật ký");
+  const route = "**/activity/**";
+  await teacher.route(route, (r) => r.abort(), { times: 1 });
+  await refresh.click();
+  await timeline.getByText("Không tải được nhật ký").waitFor();
+  django(`
+roster = StudentRoster.objects.get(year__teacher__username=name, class_code="4A")
+from datetime import datetime, timedelta
+from django.utils import timezone
+stamp = timezone.make_aware(datetime(2026, 10, 1, 8, 15))
+test = roster.assessment_set.create(title="Unit 3 · My school", published=stamp, status="published")
+for pupil in roster.students.all():
+    test.attempts.create(student=pupil,status="submitted",submitted=stamp+timedelta(minutes=20))
+notice=roster.announcements.create(title="Chuẩn bị sách bài tập", body="hidden-body")
+roster.announcements.filter(pk=notice.pk).update(published_at=stamp-timedelta(days=1))
+`);
+  await refresh.click();
+  await timeline.getByText(/3 lượt nộp bài/).waitFor();
+  await timeline.getByText(/Đăng thông báo/).waitFor();
+  assert(!(await timeline.innerText()).includes("hidden-body"));
+  const activityShot = await capture(teacher, timeline);
+  const feed = timeline.getByRole("list");
+  await feed.focus();
+  await teacher.keyboard.press("End");
+  await teacher.waitForFunction(() => document.activeElement.scrollTop > 0);
+  django(
+    "StudentRoster.objects.get(year__teacher__username=name, class_code='4A').assessment_set.all().delete()",
+  );
   await teacher.setViewportSize({ width: 375, height: 812 });
   await button(teacher, "Có mặt").first().focus();
   await teacher.keyboard.press("Space");
@@ -295,6 +331,8 @@ try {
     await button(teacher, "Hủy thay đổi").click();
   await select("Lớp chủ nhiệm", "Lớp 4B");
   await button(teacher, "Bật lớp").waitFor();
+  await timeline.getByText("Chưa có hoạt động nào.").waitFor();
+  assert.equal(await timeline.getByRole("listitem").count(), 0);
   const otherClass = await action("Bật lớp");
   noNotes(otherClass);
   assert.equal(otherClass.students.length, 3);
@@ -322,6 +360,10 @@ try {
     noNotes(await student.locator("main").innerText());
     assert.equal((await student.request.get(url)).status(), 401);
     assert.equal(
+      (await student.request.get(api + "activity/?class=4A")).status(),
+      401,
+    );
+    assert.equal(
       (await student.request.get(url + "&format=csv")).status(),
       401,
     );
@@ -331,7 +373,7 @@ try {
     writeFileSync(resolve(folder, "16-homeroom.png"), overview);
     writeFileSync(resolve(folder, "17-attendance.png"), history);
     writeFileSync(resolve(folder, "18-picker.png"), picked);
-    writeFileSync(resolve(folder, "23-activity.png"), overview);
+    writeFileSync(resolve(folder, "23-activity.png"), activityShot);
   }
   console.log(
     "Homeroom activation, random picker, daily attendance correction, history, weekly/monthly CSV, class/teacher isolation and private notes passed",
