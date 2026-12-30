@@ -8,7 +8,7 @@ Teaching Assistant will help a teacher prepare reports, publish practice work, r
 
 ## Current position
 
-Phases 2A–2F are implemented locally. The [Ezthi behavior audit](EZTHI-BEHAVIOR-AUDIT.md) confirms MVP parity for the core teacher and student journeys. The next step is a [teacher pilot](ACCEPTANCE-CHECKLIST-VI.md) with synthetic data, followed by a small teacher-home discoverability improvement before production rollout.
+Phases 2A–2G are implemented locally. See the [live reference review](EZTHI-BEHAVIOR-AUDIT.md) for observed differences. Verify an isolated staging environment before the [teacher pilot](ACCEPTANCE-CHECKLIST-VI.md). Production rollout is pending.
 
 **Deferred scope** OCR or scan-assisted marking, student account registration and multi-school administration are explicitly deferred. They are not part of the current MVP or the next implementation phases and should not receive engineering work until the roadmap is deliberately reprioritized.
 
@@ -83,6 +83,10 @@ Homeroom is a separate workflow from teaching English, assigning practice or run
 - Keep student access account-free for the current product scope.
 
 **Acceptance gate** A student can open an assignment, understand what to do, submit safely, recover from a failed request and see only their own result or the feedback explicitly published by the teacher.
+
+## Phase 2G — Teacher and student workflows
+
+Implemented locally. Teacher Home preserves class context. Assessment authoring supports manual entry, Word/PDF preview and copying. Results include filtered Excel export. Students have grouped tasks, question navigation and automatic draft saves. Verify these journeys with a teacher before release.
 
 ## Phase 3 — Optional advanced capabilities
 

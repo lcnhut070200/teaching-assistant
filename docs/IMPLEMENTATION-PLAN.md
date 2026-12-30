@@ -4,7 +4,7 @@ This plan extends the stable teaching-report MVP while teacher acceptance testin
 
 ## Current status — 30 December 2026
 
-Phases 2A–2F are implemented locally. The [Ezthi behavior audit](EZTHI-BEHAVIOR-AUDIT.md) found strong parity for the MVP journeys and a P0 discoverability gap in the teacher entry experience. The next step is the [teacher pilot](ACCEPTANCE-CHECKLIST-VI.md), followed by the dashboard decision. Production rollout is pending. OCR, student accounts and multi-school administration remain deferred.
+Phases 2A–2G are implemented locally. See the [live reference review](EZTHI-BEHAVIOR-AUDIT.md) for observed differences. Verify an isolated staging environment before the [teacher pilot](ACCEPTANCE-CHECKLIST-VI.md). Production rollout is pending.
 
 Follow the [roadmap](LEARNING-WORKSPACE-ROADMAP.md) and [assessment requirements](LEARNING-WORKSPACE-PRD.md). Record engineering verification and teacher acceptance separately. Continue independent local development while pilot feedback is pending. Keep production on the last accepted release.
 
@@ -118,7 +118,7 @@ Follow the [roadmap](LEARNING-WORKSPACE-ROADMAP.md) and [assessment requirements
 
 **Status** In progress locally. Teacher Home quick actions, assessment import/preview, search/filter/duplicate, student task grouping, autosave, question navigation, retry guidance and a class-scoped results table with Excel export are implemented. Broader Ezthi parity remains out of scope until a workflow is specified and tested.
 
-**Next slice** Run the teacher pilot with the new home and student flows. Record where teachers lose context between class, authoring, links and results. Only then add a results workspace with filters and export requirements.
+**Next step** Verify staging isolation, then test class switching, template import, filtered Excel and draft recovery with two synthetic classes. Record usability issues before release.
 
 ## Phase 3 — Advanced capabilities
 

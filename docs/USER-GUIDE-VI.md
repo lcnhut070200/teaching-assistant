@@ -21,6 +21,11 @@ Tài liệu này giúp giáo viên tự sử dụng toàn bộ hệ thống mà 
 
 ## 1.2. Sử dụng Trang chủ giáo viên
 
+![Trang chủ](user-guide/screenshots/27-home.png)
+
+1. Chọn lớp trong **Việc cần chú ý**. Kiểm tra số lượt chưa nộp và số bài chờ chấm.
+2. Mở **Học sinh**, **Kiểm tra**, **Chủ nhiệm** hoặc **Kết quả** để tiếp tục với lớp đã chọn. Khi tạo bộ ôn tập, kiểm tra lại danh sách lớp trước khi giao.
+
 Sau khi đăng nhập vào năm học đã lưu, **Trang chủ** hiển thị năm học, tuần hiện tại, số lớp và tình trạng tài liệu. Dùng các nút nhanh để tiếp tục báo giảng, quản lý học sinh, tạo bài kiểm tra, tạo bộ ôn tập, mở lớp chủ nhiệm hoặc thay đổi thiết lập. Chọn **Kiểm tra tài liệu** khi một khối còn thiếu PPCT hoặc giáo án.
 
 ## 2. Thiết lập năm học và thời khóa biểu
@@ -148,11 +153,22 @@ Trong bài kiểm tra, hệ thống tự lưu bản nháp sau khi em thay đổi
 
 > **Lưu ý:** Đề đã mở không thể sửa nội dung. Mỗi học sinh có một lượt ban đầu và có thể tiếp tục bản nháp bằng liên kết riêng.
 
-Dùng ô tìm kiếm và bộ lọc trạng thái để tìm bản nháp, bài đang mở hoặc bài đã đóng. Chọn **Sao chép** để tạo bản nháp mới giữ nguyên câu hỏi và đáp án. Trong lúc học sinh làm bài, câu trả lời được tự lưu sau một khoảng dừng ngắn. Thanh điều hướng câu hỏi đánh dấu câu đã trả lời và phù hợp với màn hình điện thoại.
+## 6.2.a. Soạn hoặc nhập đề
 
-Để bắt đầu từ tài liệu có sẵn, tải DOCX hoặc PDF trong khu vực nhập đề rồi chọn **Xem trước đề nhập**. Kiểm tra từng câu hỏi, lựa chọn và đáp án đã nhận dạng trước khi lưu bản nháp. Bạn cũng có thể tải mẫu Word.
+![Soạn đề](user-guide/screenshots/28-assessments.png)
 
-Mở **Kết quả** để lọc lượt nộp theo bài kiểm tra, học sinh và ngày. Bảng hiển thị lần làm, thời gian Việt Nam và điểm. Chọn **Tải Excel** để xuất đúng các dòng đang hiển thị.
+1. Mở **Kiểm tra**. Chọn **Soạn đề thủ công** hoặc **Nhập đề Word/PDF**.
+2. Khi nhập, chọn **Tải mẫu** nếu cần. Tải DOCX hoặc PDF có văn bản, tối đa 5 MB. Chọn **Xem trước đề nhập** rồi kiểm tra câu hỏi và đáp án.
+3. Lưu nháp và mở bài. Chọn **Chia sẻ liên kết lớp** để đến mục Học sinh.
+4. Để dùng lại đề, tìm theo tên, lọc trạng thái hoặc sắp xếp. Chọn **Sao chép**, chỉnh nội dung rồi lưu thành bản mới.
+
+## 6.2.b. Xem lịch sử và xuất Excel
+
+![Lịch sử kết quả](user-guide/screenshots/30-results.png)
+
+1. Mở **Kết quả** và chọn lớp. Nhập mã hoặc tên học sinh, chọn đề và khoảng ngày rồi nhấn **Áp dụng bộ lọc**.
+2. Kiểm tra từng lần nộp trực tuyến theo giờ Việt Nam. Điểm trung bình tính theo phần trăm của từng lượt đã chấm, kể cả lần làm lại.
+3. Chọn **Tải Excel theo kết quả hiển thị**. Nhấn **Xóa bộ lọc** để xem lại cả lớp.
 
 ## 6.2.1. Tiếp tục và nộp bài kiểm tra
 

@@ -18,6 +18,11 @@ This guide helps a teacher complete the full workflow without an onboarding sess
 
 ## 1.1. Use the teacher home
 
+![Teacher home](user-guide/screenshots/27-home.png)
+
+1. Select a class to review outstanding submissions, grading and recent activity.
+2. Open Students, Assessments, Homeroom or Results to continue with that class. Check the selected classes before publishing practice.
+
 After signing in with a saved school year, **Home** shows the active school year, current week, class count and lesson-material readiness. Use the quick actions to continue the weekly plan, manage students, create an assessment, create practice, open homeroom or change setup. Open **Check materials** when a grade is missing PPCT or lesson content.
 
 ## 2. Configure the school year and timetable
@@ -112,11 +117,21 @@ During an assessment, the draft saves automatically after an answer changes. Num
 
 > **Note:** Published content is locked. Each student has one initial attempt and can resume an unfinished attempt with the private link.
 
-Use the assessment search box and status filter to find a draft, open or closed assessment. Select **Duplicate** to create a new draft with the same questions and answer key. During a student attempt, answers save automatically after a short pause. The question navigator marks answered questions and allows the student to continue on a phone.
+### Import and reuse assessments
 
-To start from an existing document, upload a DOCX or PDF in the import panel and select **Preview imported questions**. Review every parsed prompt, option and answer before saving the draft. You can also download the Word template.
+![Authoring](user-guide/screenshots/28-assessments.png)
 
-Open **Results** to filter submitted attempts by assessment, student and date. The table shows attempt number, Vietnam time and score. Select **Download Excel** to export only the currently filtered rows.
+1. Choose manual authoring or Word/PDF import. Download the Word template if needed.
+2. Select a DOCX or text PDF up to 5 MB. Preview and verify each question and answer before saving.
+3. Publish, then use the class sharing action to open Students. Search, filter or sort the list to duplicate an existing assessment and save a new draft.
+
+### Review submission history
+
+![Results](user-guide/screenshots/30-results.png)
+
+1. Open Results and choose a class, assessment, pupil name or code and date range. Apply the filters.
+2. Check online attempts in Vietnam time. The mean uses percentages across graded attempts including retakes.
+3. Download Excel for the applied filters or clear them to see the class again.
 
 ![Students still to submit](user-guide/screenshots/26-missing.png)
 
