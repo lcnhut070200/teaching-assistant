@@ -1,120 +1,101 @@
-# Hướng dẫn sử dụng Teaching Assistant
+# Teaching Assistant User Guide
 
-Tài liệu này dành cho giáo viên sử dụng hệ thống lần đầu. Các ảnh minh họa dùng dữ liệu mẫu, không chứa tài khoản hoặc dữ liệu học sinh thật.
+This guide helps a teacher complete the full workflow without an onboarding session. Screenshots use sample data and contain no real account or student information.
 
-## 1. Đăng ký và đăng nhập
+## 1. Register and sign in
 
-![Màn hình đăng nhập](user-guide/screenshots/01-login.png)
+![Sign-in screen](user-guide/screenshots/01-login.png)
 
-1. Mở địa chỉ hệ thống do quản trị viên cung cấp.
-2. Chọn **Đăng ký bằng mã mời**.
-3. Nhập tên đăng nhập, mật khẩu, xác nhận mật khẩu và mã mời.
-4. Đọc **Điều khoản sử dụng** và **Chính sách bảo mật**, sau đó đánh dấu đồng ý.
-5. Nhấn **Đăng ký**. Các lần sau dùng **Đăng nhập**.
+1. Open the application address provided by the administrator.
+2. Choose **Register with invitation code**.
+3. Enter a username, password, password confirmation and invitation code.
+4. Read the Terms and Privacy Policy, then accept them.
+5. Select **Register**. Use **Sign in** for later visits.
 
-> **Lưu ý:** Mã mời chỉ dùng một lần. Không gửi mật khẩu hoặc mã mời qua nhóm chat.
+> **Note:** Invitation codes are single-use. Never share passwords or invitation codes in a group chat.
 
-## 2. Thiết lập năm học và thời khóa biểu
+## 2. Configure the school year and timetable
 
-![Thiết lập năm học](user-guide/screenshots/02-setup.png)
+![School-year setup](user-guide/screenshots/02-setup.png)
 
-1. Mở **Thiết lập**.
-2. Chọn **năm học** và nhập tên trường, tên giáo viên.
-3. Chọn **Thứ Hai của tuần 1**. Đây là mốc hệ thống dùng để tính số tuần.
-4. Nhấn **Thêm lớp**, nhập mã lớp và số tiết tiếng Anh mỗi tuần, rồi nhấn **Áp dụng**.
-5. Chọn các ô tiết trống trong lịch để xếp lớp. Số tiết đã xếp được hiển thị cạnh từng lớp.
-6. Nhấn **Lưu thiết lập**.
+1. Open **Setup**.
+2. Select the school year and enter the school and teacher names.
+3. Choose the Monday of week 1. This date is used to calculate week numbers.
+4. Add each class and its English periods per week.
+5. Select empty timetable periods to place each class.
+6. Select **Save setup**.
 
-> **Lưu ý:** Các lớp cùng khối dùng chung tiến độ. Nếu xếp dư hoặc thiếu tiết, hãy xem đúng lớp và đúng ô tiết được đánh dấu trước khi lưu.
+> **Note:** Classes in the same grade share lesson progress. Check the highlighted class and period when a class has too many or too few periods.
 
-## 3. Tải tài liệu
+## 3. Upload teaching materials
 
-1. Mở **Tài liệu** và chọn khối lớp.
-2. Chọn nhóm **Phân phối chương trình**, **Giáo án** hoặc **Mẫu Word**.
-3. Chọn tệp PDF cho PPCT và giáo án. Mẫu Word dùng `.docx`.
-4. Nhấn **Tải lên** và đợi thông báo lưu thành công.
-5. Nếu nhiều lớp dùng chung một bài, tải giáo án một lần vào khối tương ứng.
+![Teaching materials](user-guide/screenshots/05-materials.png)
 
-> **Lưu ý:** Mẫu Word là tùy chọn. Nếu không tải lên, hệ thống dùng mẫu mặc định. Bố cục được tái tạo sát mẫu, nhưng nên kiểm tra file Word trước khi gửi.
+1. Open **Materials** and select a grade.
+2. Choose **Curriculum plan**, **Lesson plans** or **Word template**.
+3. Upload PDF curriculum and lesson files. Word templates use `.docx`.
+4. Wait for the saved confirmation.
+5. Use one lesson file for multiple classes in the same grade when appropriate.
 
-## 4. Xem trước và xuất báo giảng
+> **Note:** A Word template is optional. The default layout is used when no template is uploaded. Always inspect the generated Word file before sending it.
 
-1. Mở **Báo giảng** và chọn tuần.
-2. Chọn từng khối để kiểm tra bài học, ngày dạy và số tiết.
-3. Sửa ghi chú hoặc ngày nghỉ nếu cần.
-4. Nhấn **Tiếp tục xem trước**.
-5. Kiểm tra cảnh báo PPCT, thiếu giáo án, dư hoặc thiếu tiết.
-6. Nhấn **Xuất Word** cho khối đã sẵn sàng. Khi có nhiều khối, có thể chọn **Tải ZIP**.
-7. Mở file tải xuống và kiểm tra tên lớp, tuần, bài học, bố cục và font trước khi nộp.
+## 4. Preview and export the weekly report
 
-> **Lưu ý:** Dư hoặc thiếu tiết là cảnh báo nghiệp vụ. Khối còn thiếu tài liệu hoặc lỗi xuất file sẽ không được đánh dấu sẵn sàng.
+![Weekly preview](user-guide/screenshots/06-weekly-preview.png)
 
-## 5. Quản lý học sinh bằng Excel
+1. Open **Teaching report** and select a week.
+2. Review each grade, lesson, date and period.
+3. Update notes or holidays when needed.
+4. Select **Continue to preview**.
+5. Resolve missing materials, curriculum mismatches and timetable warnings.
+6. Select **Export Word** for a ready grade, or **Download ZIP** for multiple grades.
+7. Open the downloaded file and check class, week, lesson, layout and fonts.
 
-![Quản lý học sinh](user-guide/screenshots/03-students.png)
+## 5. Manage students with Excel
 
-1. Mở **Học sinh** và chọn lớp.
-2. Nhấn **Tải mẫu Excel**.
-3. Điền các cột `student_code`, `display_name`, `group`. Chỉ `display_name` bắt buộc. Định dạng mã học sinh là **Text** để giữ số 0 đầu mã.
-4. Lưu tệp `.xlsx`, tối đa 5 MB và 500 học sinh.
-5. Chọn **Nhập từ Excel**, kéo tệp vào vùng tải lên, rồi nhấn **Xem trước**.
-6. Kiểm tra trạng thái **Thêm mới**, **Thay đổi**, **Giữ nguyên**, **Loại khỏi lớp** và các lỗi theo từng dòng.
-7. Sửa tệp và xem trước lại nếu có lỗi. Khi thay thế toàn bộ danh sách, kiểm tra kỹ các dòng bị loại.
-8. Đánh dấu xác nhận quyền quản lý dữ liệu, rồi nhấn **Xác nhận nhập**.
+![Student management](user-guide/screenshots/03-students.png)
 
-> **Lưu ý:** Hệ thống không nhận ngày sinh, địa chỉ, số điện thoại, email hoặc mã định danh. Mã học sinh bị trùng phải được sửa trước khi xác nhận. Không tải tệp có macro.
+1. Open **Students** and select a class.
+2. Download the bilingual Excel template.
+3. Fill `student_code`, `display_name` and `group`. Only `display_name` is required. Format codes as **Text** to preserve leading zeroes.
+4. Upload one `.xlsx` file, up to 5 MB and 500 students.
+5. Select **Preview import**.
+6. Review added, changed, unchanged, removed and row-level errors.
+7. Fix errors and preview again. Review removed students carefully when replacing a roster.
+8. Confirm that you are authorized to manage the data, then select **Confirm import**.
 
-### Nhập thủ công
+> **Note:** Do not upload date of birth, address, phone, email, government ID or health information. Macro-enabled files are rejected. Manual entry uses the same preview and confirmation flow.
 
-Chọn **Nhập thủ công**, nhập họ tên, mã và nhóm, sau đó dùng cùng quy trình xem trước và xác nhận. Hệ thống có thể tự tạo mã khi mã để trống.
+### Undo and clear
 
-### Hoàn tác hoặc xóa
+**Undo latest import** restores the previous confirmed roster and rotates student links. **Clear roster** removes the roster, assignments and submissions after confirmation.
 
-- **Hoàn tác lần nhập cuối** khôi phục danh sách trước đó và đổi liên kết học sinh.
-- **Xóa danh sách** xóa danh sách, bài tập và bài nộp của lớp sau bước xác nhận.
+## 6. Create assignments and receive submissions
 
-## 6. Giao bài và nhận bài nộp
+1. In **Students**, create a title and prompt under **Assignments**.
+2. Select **Assign to class**.
+3. Copy the shared link for reading the prompt.
+4. Copy the private link for the matching student.
+5. Select **Refresh submissions** to review responses.
+6. Rotate all links if a private link is disclosed.
 
-1. Trong **Học sinh**, cuộn đến **Bài tập**.
-2. Nhập tên bài và đề bài, sau đó nhấn **Giao bài cho lớp**.
-3. Sao chép **liên kết chung** để học sinh đọc đề.
-4. Sao chép **liên kết riêng** tương ứng với từng học sinh để em đó nộp bài.
-5. Nhấn **Cập nhật bài nộp** để xem câu trả lời.
-6. Nếu liên kết bị lộ, nhấn **Đổi tất cả liên kết** và gửi lại liên kết mới.
+![Student view](user-guide/screenshots/04-student.png)
 
-![Màn hình học sinh](user-guide/screenshots/04-student.png)
+Students can read through the shared link without an account. A private link lets one student read, submit and update that student’s answer.
 
-Học sinh mở liên kết chung mà không cần tài khoản. Liên kết riêng cho phép xem, nộp và cập nhật bài làm của đúng học sinh.
+> **Note:** A private link is a bearer credential. Never post it in the class group.
 
-> **Lưu ý:** Liên kết riêng hoạt động như một chìa khóa. Không đăng lên nhóm chung. Không dùng dữ liệu thật khi thử nghiệm.
+## 7. Common issues
 
-## 7. Xử lý lỗi thường gặp
-
-| Tình huống | Cách xử lý |
+| Issue | Action |
 |---|---|
-| Không đăng ký được | Kiểm tra mã mời, xác nhận mật khẩu và checkbox pháp lý. |
-| Tuần mặc định không đúng | Vào **Thiết lập**, kiểm tra **Thứ Hai của tuần 1**. |
-| Không xuất được Word | Mở **Xem trước**, sửa khối thiếu PPCT, giáo án hoặc lỗi mẫu Word. |
-| Excel bị từ chối | Lưu lại dạng `.xlsx`, bỏ macro và các cột dữ liệu cá nhân. |
-| Preview hết hạn | Tải lại danh sách và xem trước lại. |
-| Liên kết học sinh không mở | Giáo viên kiểm tra liên kết còn hiệu lực hoặc đổi liên kết mới. |
+| Registration fails | Check the invitation code, password confirmation and legal consent checkbox. |
+| Week number is wrong | Check Monday of week 1 in **Setup**. |
+| Word export is unavailable | Resolve missing curriculum, lesson plans or template errors in **Preview**. |
+| Excel is rejected | Save as `.xlsx`, remove macros and remove personal-data columns. |
+| Preview expired | Upload and preview the roster again. |
+| Student link does not open | Ask the teacher to verify or rotate the links. |
 
-## 8. Quy tắc bảo mật tối thiểu
+## 8. Minimum security rules
 
-- Dùng dữ liệu học sinh tối thiểu cần cho lớp học.
-- Không tải ngày sinh, địa chỉ, số điện thoại, mã định danh hoặc thông tin sức khỏe.
-- Không chia sẻ liên kết riêng trong nhóm chung.
-- Đăng xuất trên máy dùng chung.
-- Xóa danh sách khi không còn cần thiết và báo quản trị viên nếu nghi ngờ lộ liên kết.
-
-## 4a. Kiểm tra thư viện tài liệu
-
-![Tải tài liệu](user-guide/screenshots/05-materials.png)
-
-Ở màn hình **Tài liệu**, danh sách tệp đã lưu được lọc theo nhóm đang chọn. Nếu đang ở **Giáo án**, PPCT sẽ không xuất hiện trong danh sách. Chọn đúng khối trước khi tải PPCT hoặc giáo án.
-
-## 4b. Kiểm tra bản xem trước
-
-![Bản xem trước báo giảng](user-guide/screenshots/06-weekly-preview.png)
-
-Bản xem trước hiển thị các tiết theo ngày và lớp. Hãy rà từng dòng trước khi chuyển sang bước xuất file. Nếu một lớp chưa đủ PPCT hoặc giáo án, quay lại **Tài liệu**, bổ sung tệp rồi mở xem trước lại.
+Use only the minimum student data needed for class work. Do not share private links. Sign out on shared computers. Delete a roster when it is no longer needed and report suspected link disclosure to the administrator.
