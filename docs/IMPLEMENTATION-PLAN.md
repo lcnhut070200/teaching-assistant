@@ -6,7 +6,7 @@ This plan extends the stable teaching-report MVP while teacher acceptance testin
 
 The local implementation has completed Phases 2A–2E. The latest commit, `52d7243 Add CSV paper score import`, adds preview-first CSV import for paper scores with atomic confirmation, formula-safe validation, class isolation, optimistic conflict checks and retry safety. Backend, frontend and browser verification passed. Production remains on the last accepted release until teacher pilot acceptance is recorded.
 
-The next implementation target is Phase 2F, the student workspace pilot. This work will clarify the student entry and assignment states, improve feedback and recovery on mobile, and add evidence for expired or rotated links. It will not introduce student accounts or OCR without a separate product decision.
+The next implementation target is Phase 2F, the student workspace pilot. This work will clarify the student entry and assignment states, improve feedback and recovery on mobile, and add evidence for expired or rotated links. OCR, student accounts and multi-school administration are deferred and receive no implementation work in this plan.
 
 Follow the [roadmap](LEARNING-WORKSPACE-ROADMAP.md) and [assessment requirements](LEARNING-WORKSPACE-PRD.md). Record engineering verification and teacher acceptance separately. Continue independent local development while pilot feedback is pending. Keep production on the last accepted release.
 
@@ -52,7 +52,7 @@ Follow the [roadmap](LEARNING-WORKSPACE-ROADMAP.md) and [assessment requirements
 
 **Deliverables** DOCX/PDF import with preview and correction, manual question editing, reusable question-bank items, practice mode with unlimited attempts and explanations, due dates, multi-class assignment, assignment status and a printable class summary.
 
-**Walkthrough** Import the same sample from DOCX and text PDF, repair a missing answer in preview, assign to 4A and 4B, and complete two practice attempts in 4A. Verify both attempts remain available and 4B has zero completions. Test an unreadable scan and confirm no draft is published.
+**Walkthrough** Import the same sample from DOCX and text PDF, repair a missing answer in preview, assign to 4A and 4B, and complete two practice attempts in 4A. Verify both attempts remain available and 4B has zero completions. Test an unreadable file and confirm no draft is published.
 
 **Verification** Parser fixtures for supported formats, malformed-file tests, preview-to-publish tests, attempt-limit tests, deadline/time-zone tests, class-isolation tests and mobile student-flow tests.
 
@@ -84,11 +84,11 @@ Follow the [roadmap](LEARNING-WORKSPACE-ROADMAP.md) and [assessment requirements
 
 **Activity timeline** Implemented locally. It is teacher-only, scoped by class and shows recent notices, assessment lifecycle, submission totals, retake grants and daily attendance totals without private notes or student names. Browser checks cover keyboard scrolling, privacy and refresh.
 
-**Paper workflow** Implemented locally. Paper sheets and manual results are separate from online attempts. Browser checks cover privacy, mobile layout, print content, reload and class isolation. Saved keys and scores use optimistic version checks. OCR and automatic paper grading remain out of scope until a separate reliability review.
+**Paper workflow** Implemented locally. Paper sheets and manual results are separate from online attempts. Browser checks cover privacy, mobile layout, print content, reload and class isolation. Saved keys and scores use optimistic version checks. Manual entry and validated CSV import are the supported paper workflows.
 
 **CSV import** Implemented locally. UTF-8 CSV files have preview-only validation, atomic confirmation, formula-safe rejection, class isolation, version conflict protection and no partial writes. Browser checks cover invalid rows, duplicates, unknown students, mobile layout, reload, retry after a lost response and online isolation.
 
-**Next steps** Run the teacher pilot and collect observations from the existing student and teacher journeys. Then implement Phase 2F. If scanning is later approved, test ambiguous marks and require manual confirmation before saving. Keep manual entry and CSV import available when scanning fails.
+**Next steps** Run the teacher pilot and collect observations from the existing student and teacher journeys. Then implement Phase 2F. Keep manual entry and CSV import as the supported paper workflows.
 
 **Goal** Support recurring classroom coordination without adding school-wide administration.
 

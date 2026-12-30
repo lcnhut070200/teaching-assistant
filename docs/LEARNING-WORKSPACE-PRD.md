@@ -8,7 +8,7 @@ A teacher can create a short practice test for one class, share it with students
 
 Ezthi demonstrates a broad, coherent teacher workspace. Teaching Assistant will incrementally support its relevant patterns: DOCX/PDF import with preview, manual authoring, draft/published/closed states, class assignment, repeatable practice, automatic choice grading, review of written answers, result exports and a small set of classroom utilities. These are product requirements for later slices, not a reason to expand the first database migration without a tested workflow.
 
-We will simplify the experience for primary English teachers. Student access remains link-based, class isolation is mandatory, and every feature must work on low-cost hosting. Anti-cheating controls, paper scanning, games and homeroom administration remain opt-in follow-up work because they require separate privacy, accessibility and reliability validation.
+We will simplify the experience for primary English teachers. Student access remains link-based, class isolation is mandatory, and every feature must work on low-cost hosting. OCR or paper scanning, student accounts and multi-school administration are deferred from the current product scope. Manual paper entry and CSV import remain the supported paper workflows.
 
 ## Homeroom scope
 

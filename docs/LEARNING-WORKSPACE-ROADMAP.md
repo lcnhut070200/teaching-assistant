@@ -10,7 +10,9 @@ Teaching Assistant will help a teacher prepare reports, publish practice work, r
 
 The assessment, practice, homeroom and classroom-operations slices are implemented locally and committed through `52d7243`. This includes announcements, retakes, activity history, printable paper answer sheets, manual paper results and validated CSV paper-score import. Automated backend, frontend and browser checks pass. The release is awaiting teacher-pilot acceptance and has not been deployed to production.
 
-The next delivery is a student-focused pilot pass. We will improve the student journey, assignment status and feedback using real teacher observations while keeping the no-account link model. OCR and school-wide administration remain later decisions.
+The next delivery is a student-focused pilot pass. We will improve the student journey, assignment status and feedback using real teacher observations while keeping the no-account link model.
+
+**Deferred scope** OCR or scan-assisted marking, student account registration and multi-school administration are explicitly deferred. They are not part of the current MVP or the next implementation phases and should not receive engineering work until the roadmap is deliberately reprioritized.
 
 ## Product scope decision
 
@@ -69,7 +71,7 @@ Homeroom is a separate workflow from teaching English, assigning practice or run
 **Status** Complete locally. Pilot acceptance pending. CSV paper-score import is the latest completed increment.
 
 - Add announcements, retake rules and a simple activity timeline.
-- Add a paper-answer workflow with answer-key entry and scan/import support when browser reliability is proven.
+- Add a paper-answer workflow with answer-key entry, manual entry and validated CSV import.
 - Add lightweight class tools such as random student selection and in-class activity prompts.
 
 ## Phase 2F — Student workspace pilot
@@ -78,7 +80,7 @@ Homeroom is a separate workflow from teaching English, assigning practice or run
 - Show assignment progress and completion state without exposing private classmates' data.
 - Improve answer review, retry and teacher feedback states on small screens.
 - Add teacher-facing evidence for link rotation, expired assignments and incomplete submissions.
-- Keep student access account-free unless pilot feedback demonstrates a strong need for accounts.
+- Keep student access account-free for the current product scope.
 
 **Acceptance gate** A student can open an assignment, understand what to do, submit safely, recover from a failed request and see only their own result or the feedback explicitly published by the teacher.
 
@@ -89,11 +91,10 @@ Homeroom is a separate workflow from teaching English, assigning practice or run
 - Add configurable exam windows, result publication and answer/explanation visibility.
 - Evaluate fullscreen and tab-leave warnings as opt-in classroom controls. They are never a security guarantee.
 - Add richer class competition features only after teacher demand is confirmed.
-- Evaluate OCR or scan-assisted paper marking only after a reliability and cost review. Manual CSV import remains the supported fallback.
 
 ## Explicit non-goals for the first slice
 
-- No school-wide administration, payment, public ranking or social feed.
+- No OCR, student accounts, multi-school administration, payment, public ranking or social feed.
 - No AI-generated questions or automatic grading of free text.
 - No student account registration. Private links are bearer credentials and can be rotated.
 
