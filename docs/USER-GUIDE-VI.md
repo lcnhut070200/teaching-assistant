@@ -1,13 +1,16 @@
 # Hướng dẫn sử dụng Teaching Assistant
 
-Tài liệu này giúp giáo viên tự sử dụng toàn bộ hệ thống mà không cần buổi hướng dẫn riêng. Ảnh minh họa dùng dữ liệu mẫu, không chứa tài khoản hoặc dữ liệu học sinh thật.
+**Lần đầu sử dụng?** Chọn mục đầu tiên để bắt đầu. Ảnh minh họa dùng dữ liệu mẫu.
 
 ## Mục lục
 
+- [Bắt đầu tại đây](#bắt-đầu-tại-đây)
 - [1. Đăng ký và đăng nhập](#1-đăng-ký-và-đăng-nhập)
 - [1.1. Tạo tài khoản giáo viên](#11-tạo-tài-khoản-giáo-viên)
-- [1.2. Sử dụng Trang chủ giáo viên](#12-sử-dụng-trang-chủ-giáo-viên)
-- [2. Thiết lập năm học và thời khóa biểu](#2-thiết-lập-năm-học-và-thời-khóa-biểu)
+- [2. Thiết lập năm học](#2-thiết-lập-năm-học)
+- [2.1. Thêm lớp và xếp lịch](#21-thêm-lớp-và-xếp-lịch)
+- [2.2. Chọn việc cần làm](#22-chọn-việc-cần-làm)
+- [2.3. Sử dụng Trang chủ giáo viên](#23-sử-dụng-trang-chủ-giáo-viên)
 - [3. Tải tài liệu](#3-tải-tài-liệu)
 - [4. Xem trước và xuất báo giảng](#4-xem-trước-và-xuất-báo-giảng)
 - [4.1. Tải báo giảng và ghi nhận đã nộp](#41-tải-báo-giảng-và-ghi-nhận-đã-nộp)
@@ -36,6 +39,20 @@ Tài liệu này giúp giáo viên tự sử dụng toàn bộ hệ thống mà 
 - [7. Lỗi thường gặp](#7-lỗi-thường-gặp)
   - [Quy tắc bảo mật](#quy-tắc-bảo-mật)
 
+## Bắt đầu tại đây
+
+1. [Đăng ký hoặc đăng nhập](#1-đăng-ký-và-đăng-nhập). Nếu năm học chưa có lịch dạy, bạn sẽ thấy **Bắt đầu sử dụng**.
+2. Chuẩn bị thời khóa biểu và ngày bắt đầu tuần 1 của trường. Chọn **Thiết lập năm học**.
+
+![Màn hình bắt đầu sử dụng](user-guide/screenshots/31-welcome.png)
+
+Dùng nút bảng màu **Giao diện** ở đầu trang để thử **Xanh ngọc tươi**, **Vàng năng động** hoặc **Tím sáng tạo**. Chọn **Theo hệ thống** để dùng lại chế độ sáng hoặc tối của thiết bị.
+
+**Bạn sẽ làm gì tiếp theo?**
+
+- [Điền thông tin trường](#2-thiết-lập-năm-học), sau đó [thêm lớp và xếp lịch](#21-thêm-lớp-và-xếp-lịch).
+- Khi đã lưu, [chọn việc cần làm](#22-chọn-việc-cần-làm). Bạn có thể lập báo giảng mà chưa nhập học sinh, hoặc giao bài mà chưa có giáo án.
+
 ## 1. Đăng ký và đăng nhập
 
 ![Màn hình đăng nhập](user-guide/screenshots/01-login.png)
@@ -53,7 +70,38 @@ Tài liệu này giúp giáo viên tự sử dụng toàn bộ hệ thống mà 
 
 > **Lưu ý:** Mã mời chỉ dùng một lần. Không gửi mật khẩu hoặc mã mời qua nhóm chat.
 
-## 1.2. Sử dụng Trang chủ giáo viên
+## 2. Thiết lập năm học
+
+![Bước 1, thông tin trường và giáo viên](user-guide/screenshots/32-school.png)
+
+1. Kiểm tra năm học đang chọn. Nhập tên trường và tên giáo viên.
+2. Chọn **Thứ Hai của tuần 1** theo lịch của trường. Hệ thống tính tuần học từ ngày này.
+3. Nhấn **Tiếp tục thiết lập lớp**. Nếu có thông báo dưới ô nhập, sửa thông tin rồi thử lại.
+
+> **Lưu ý** — Thông tin chỉ được lưu sau khi bạn xếp lịch ở bước kế tiếp. Giữ trang mở đến khi lưu xong.
+
+## 2.1. Thêm lớp và xếp lịch
+
+![Bước 2, lớp học và thời khóa biểu](user-guide/screenshots/33-class.png)
+
+1. Nhấn **Thêm lớp**. Nhập **Tên lớp** và **Số tiết mỗi tuần**, rồi nhấn **Áp dụng**.
+2. Chọn các ô trống theo lịch dạy. Ví dụ, nếu 4A học hai tiết mỗi tuần, xếp 4A vào hai ô. Chữ số đầu của tên lớp xác định khối.
+3. Lặp lại cho các lớp khác. Các lớp cùng khối có cùng số tiết mỗi tuần.
+4. Kiểm tra các ô được đánh dấu nếu thừa hoặc thiếu tiết. Nhấn **Lưu thiết lập** để chuyển sang bước 3.
+
+> **Cần sửa tên trường hoặc ngày đầu tuần?** Nhấn **Quay lại thông tin trường** rồi tiếp tục xếp lịch.
+
+## 2.2. Chọn việc cần làm
+
+![Bước 3, chọn công việc đầu tiên](user-guide/screenshots/34-goals.png)
+
+Khi thấy **Bạn muốn làm gì trước?**, chọn một việc phù hợp với hôm nay.
+
+- **Chuẩn bị báo giảng** — [Tải PPCT và giáo án theo khối](#3-tải-tài-liệu), sau đó [xem trước và xuất Word](#4-xem-trước-và-xuất-báo-giảng). Lớp 4A và 4B dùng chung tài liệu khối 4.
+- **Quản lý lớp và giao bài** — [Nhập học sinh](#5-quản-lý-học-sinh-bằng-excel) bằng Excel hoặc [nhập thủ công](#nhập-thủ-công). [Giao bài](#6-giao-bài-và-nhận-bài-nộp) và gửi đúng liên kết riêng cho từng em.
+- **Đến Trang chủ** — [Xem công việc của từng lớp](#23-sử-dụng-trang-chủ-giáo-viên) và chọn việc khác khi cần.
+
+## 2.3. Sử dụng Trang chủ giáo viên
 
 ![Trang chủ](user-guide/screenshots/27-home.png)
 
@@ -61,19 +109,6 @@ Tài liệu này giúp giáo viên tự sử dụng toàn bộ hệ thống mà 
 2. Mở **Học sinh**, **Kiểm tra**, **Chủ nhiệm** hoặc **Kết quả** để tiếp tục với lớp đã chọn. Khi tạo bộ ôn tập, kiểm tra lại danh sách lớp trước khi giao.
 
 Sau khi đăng nhập vào năm học đã lưu, **Trang chủ** hiển thị năm học, tuần hiện tại, số lớp và tình trạng tài liệu. Dùng các nút nhanh để tiếp tục báo giảng, quản lý học sinh, tạo bài kiểm tra, tạo bộ ôn tập, mở lớp chủ nhiệm hoặc thay đổi thiết lập. Chọn **Kiểm tra tài liệu** khi một khối còn thiếu PPCT hoặc giáo án.
-
-## 2. Thiết lập năm học và thời khóa biểu
-
-![Thiết lập năm học](user-guide/screenshots/02-setup.png)
-
-1. Mở **Thiết lập**.
-2. Chọn năm học, nhập tên trường và tên giáo viên.
-3. Chọn **Thứ Hai của tuần 1**. Đây là mốc hệ thống dùng để tính số tuần.
-4. Nhấn **Thêm lớp**, nhập mã lớp và số tiết tiếng Anh mỗi tuần, rồi nhấn **Áp dụng**.
-5. Chọn các ô tiết trống để xếp lớp.
-6. Nhấn **Lưu thiết lập**.
-
-> **Lưu ý:** Nếu lớp dư hoặc thiếu tiết, hãy kiểm tra đúng lớp và các ô tiết được đánh dấu trước khi lưu.
 
 ## 3. Tải tài liệu
 

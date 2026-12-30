@@ -11,6 +11,8 @@ import {
   useMutation,
 } from "@tanstack/react-query";
 import {
+  ArrowRight,
+  CircleCheck,
   CalendarDays,
   BookOpen,
   Files,
@@ -186,6 +188,7 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
     history.replaceState(history.state, "", url);
   }
   const [page, setCurrentPage] = useState(() =>
+    params.get("step") === "goals" ||
     params.get("step") === "home" ||
     params.get("step") === "results" ||
     params.get("step") === "students" ||
@@ -211,7 +214,9 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
   const weekly = base + "weeks/" + week + "/";
   const path = weekly + "overview/";
   const active =
-    page ?? (config.data?.year ? (chosenWeek ? "week" : "home") : "settings");
+    page === "goals" && !config.data?.year
+      ? "home"
+      : (page ?? (config.data?.year && chosenWeek ? "week" : "home"));
   const saved = !!config.data?.year;
   const studentPage =
     active === "students" ||
@@ -239,7 +244,7 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
   const draft = useQuery({
     queryKey: [path],
     queryFn: () => loadWeek(),
-    enabled: saved && !studentPage,
+    enabled: saved && !studentPage && active !== "goals",
   });
   const plan = saved ? draft.data : undefined;
   const plans = plan?.plans ?? {};
@@ -280,6 +285,7 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
   const saveYear = useMutation({
     mutationFn: (body: FormData) => api<Year>(base, body),
     onSuccess: async (data) => {
+      const firstSetup = !saved;
       const nextWeek =
         chosenWeek ?? (data.firstMonday ? weekFromMonday(data.firstMonday) : 1);
       const nextGrades = gradeOptions(data, nextWeek);
@@ -288,7 +294,10 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
       const hasMaterials =
         nextWeek === week && nextGrades.every((g) => complete.includes(g));
       setSelectedGrade(nextGrade);
-      setPage(hasMaterials ? "week" : "files", nextGrade);
+      setPage(
+        firstSetup ? "goals" : hasMaterials ? "week" : "files",
+        nextGrade,
+      );
       client.setQueryData([base], data);
       await client.invalidateQueries({
         predicate: (q) => String(q.queryKey[0]).startsWith(base + "weeks/"),
@@ -346,7 +355,11 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
     error || config.error?.message || (!studentPage && draft.error?.message);
   return (
     <AppLayout
-      navigation={{ items, active, onSelect: navigate }}
+      navigation={{
+        items,
+        active: active === "goals" ? "home" : active,
+        onSelect: navigate,
+      }}
       actions={
         <>
           <span className="hidden max-w-36 truncate lg:block">{user}</span>
@@ -381,26 +394,28 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
               save.reset();
             }}
           />
-          {!studentPage && (
-            <Choice
-              label="Tuần học"
-              disabled={busy || uploading}
-              options={weeks}
-              value={week - 1}
-              change={async (i) => {
-                if (!(await canLeave())) return;
-                const nextGrade = resolveGrade(
-                  gradeOptions(config.data, i + 1),
-                  grade,
-                );
-                setWeek(i + 1);
-                setSelectedGrade(nextGrade);
-                remember(year, i + 1, undefined, nextGrade);
-                save.reset();
-              }}
-            />
-          )}
-          {saved && !studentPage && (
+          {!studentPage &&
+            active !== "goals" &&
+            (saved || (active !== "home" && active !== "settings")) && (
+              <Choice
+                label="Tuần học"
+                disabled={busy || uploading}
+                options={weeks}
+                value={week - 1}
+                change={async (i) => {
+                  if (!(await canLeave())) return;
+                  const nextGrade = resolveGrade(
+                    gradeOptions(config.data, i + 1),
+                    grade,
+                  );
+                  setWeek(i + 1);
+                  setSelectedGrade(nextGrade);
+                  remember(year, i + 1, undefined, nextGrade);
+                  save.reset();
+                }}
+              />
+            )}
+          {saved && !studentPage && active !== "goals" && (
             <SubmissionOverview
               base={base}
               year={year}
@@ -443,54 +458,63 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
             {issue}
           </Notice>
         )}
-        {!studentPage && config.data && active !== "home" && (
-          <Journey
-            active={active}
-            navigate={navigate}
-            year={year}
-            week={week}
-            configured={saved && !setup}
-            grades={grades}
-            complete={complete}
-            failed={currentJobs.filter((j) => j?.error).length}
-            pending={
-              currentJobs.filter((j) => j && !j.ready && !j.error).length
-            }
-            exported={currentJobs.filter((j) => j?.ready).length}
-            singleIssue={
-              saved && !plan
-                ? draft.error
-                  ? "Chưa tải được lịch tuần."
-                  : "Đang kiểm tra lịch…"
-                : grades.length === 1 && active !== "files"
-                  ? readiness[grades[0]]
-                  : undefined
-            }
-            saved={
-              !!plan &&
-              (active === "week" || active === "export" || plan.saved) &&
-              (!complete.length ||
-                complete.some(
-                  (g) => !documentStatus(g, filesByGrade[g]?.ppct, plans[g]),
-                ))
-            }
-            dirty={edits}
-            output={output}
-          />
-        )}
+        {!studentPage &&
+          config.data &&
+          active !== "home" &&
+          active !== "goals" &&
+          (active !== "settings" || saved) && (
+            <Journey
+              active={active}
+              navigate={navigate}
+              year={year}
+              week={week}
+              configured={saved && !setup}
+              grades={grades}
+              complete={complete}
+              failed={currentJobs.filter((j) => j?.error).length}
+              pending={
+                currentJobs.filter((j) => j && !j.ready && !j.error).length
+              }
+              exported={currentJobs.filter((j) => j?.ready).length}
+              singleIssue={
+                saved && !plan
+                  ? draft.error
+                    ? "Chưa tải được lịch tuần."
+                    : "Đang kiểm tra lịch…"
+                  : grades.length === 1 && active !== "files"
+                    ? readiness[grades[0]]
+                    : undefined
+              }
+              saved={
+                !!plan &&
+                (active === "week" || active === "export" || plan.saved) &&
+                (!complete.length ||
+                  complete.some(
+                    (g) => !documentStatus(g, filesByGrade[g]?.ppct, plans[g]),
+                  ))
+              }
+              dirty={edits}
+              output={output}
+            />
+          )}
         {config.isPending ? (
           <p role="status">Đang tải…</p>
         ) : config.isError ? (
           <Button onClick={() => config.refetch()}>Thử lại</Button>
         ) : (
           <>
-            {active === "home" && (
+            {active === "home" && !saved && (
+              <FirstUseGuide start={() => navigate("settings")} />
+            )}
+            {active === "goals" && <Goals onNavigate={navigate} />}
+            {active === "home" && saved && (
               <TeacherHome
                 config={config.data}
                 year={year}
                 week={week}
                 grades={grades}
                 ready={plan ? complete.length : undefined}
+                exported={currentJobs.filter((j) => j?.ready).length}
                 classCode={assessmentCode}
                 chooseClass={chooseClass}
                 onNavigate={navigate}
@@ -508,6 +532,8 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
                   submit={saveYear.mutateAsync}
                   onDirty={setSetup}
                   error={saveYear.error?.message}
+                  onboarding={!saved}
+                  onBack={() => navigate("home")}
                 />
               </div>
             )}
@@ -640,7 +666,7 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
                 </EmptyContent>
               </Empty>
             )}
-            {!studentPage && saved && !plan && (
+            {!studentPage && active !== "goals" && saved && !plan && (
               <p role="status">
                 {draft.error ? (
                   <Button onClick={() => draft.refetch()}>Thử lại</Button>
@@ -686,12 +712,126 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
   );
 }
 
+function FirstUseGuide({ start }: { start: () => void }) {
+  return (
+    <section className="mx-auto grid w-full max-w-2xl gap-6 py-4">
+      <div className="grid gap-2">
+        <h1 className="text-3xl font-semibold tracking-tight">
+          Bắt đầu sử dụng
+        </h1>
+        <p>
+          Thầy cô hãy chuẩn bị thời khóa biểu và ngày bắt đầu tuần 1 của trường.
+        </p>
+      </div>
+      <Card>
+        <CardContent className="grid gap-6">
+          <p className="flex items-center gap-2 text-sm font-medium text-success">
+            <CircleCheck aria-hidden className="size-5" /> Đã đăng nhập
+          </p>
+          <ol className="grid gap-5">
+            {[
+              [
+                "Thông tin trường",
+                "Nhập tên trường, tên giáo viên và ngày đầu tuần 1.",
+              ],
+              [
+                "Lớp và thời khóa biểu",
+                "Thêm lớp, chọn số tiết mỗi tuần và xếp lịch dạy.",
+              ],
+              [
+                "Chọn việc tiếp theo",
+                "Lập báo giảng hoặc nhập học sinh để giao bài.",
+              ],
+            ].map(([title, detail], i) => (
+              <li key={title} className="flex gap-4">
+                <span
+                  className={
+                    [
+                      "school-symbol shrink-0 font-bold",
+                      "class-symbol shrink-0 font-bold",
+                      "grid size-14 shrink-0 place-items-center rounded-2xl bg-accent font-bold text-accent-foreground",
+                    ][i]
+                  }
+                >
+                  {i + 1}
+                </span>
+                <div>
+                  <strong>{title}</strong>
+                  <p className="text-sm text-muted-foreground">{detail}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <Button size="lg" className="min-h-11" onClick={start}>
+            Thiết lập năm học <ArrowRight aria-hidden />
+          </Button>
+        </CardContent>
+      </Card>
+    </section>
+  );
+}
+
+function Goals({ onNavigate }: { onNavigate: (id: string) => void }) {
+  return (
+    <section className="mx-auto grid w-full max-w-3xl gap-5 py-4">
+      <p className="flex items-center gap-2 font-medium text-success">
+        <CircleCheck aria-hidden /> Bước 3 trên 3 · Đã lưu trường, lớp và lịch
+        dạy
+      </p>
+      <h1 className="text-3xl font-semibold tracking-tight">
+        Bạn muốn làm gì trước?
+      </h1>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Card>
+          <CardContent className="flex h-full flex-col gap-4">
+            <span className="school-symbol">
+              <BookOpen className="size-7" aria-hidden />
+            </span>
+            <h2 className="text-xl font-semibold">Báo giảng tuần</h2>
+            <p className="grow">
+              Tải phân phối chương trình và giáo án theo khối, xem trước rồi
+              xuất Word. Chưa cần nhập học sinh.
+            </p>
+            <Button className="min-h-11" onClick={() => onNavigate("files")}>
+              Chuẩn bị báo giảng
+            </Button>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="flex h-full flex-col gap-4">
+            <span className="class-symbol">
+              <Users className="size-7" aria-hidden />
+            </span>
+            <h2 className="text-xl font-semibold">Lớp học</h2>
+            <p className="grow">
+              Nhập học sinh từ Excel hoặc thêm từng em. Sau đó giao bài và gửi
+              liên kết riêng. Chưa cần tải giáo án.
+            </p>
+            <Button className="min-h-11" onClick={() => onNavigate("students")}>
+              Quản lý lớp và giao bài
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+      <p className="text-center">Bạn có thể làm cả hai việc từ Trang chủ.</p>
+      <Button
+        variant="outline"
+        className="mx-auto min-h-11"
+        onClick={() => onNavigate("home")}
+      >
+        Đến Trang chủ
+      </Button>
+    </section>
+  );
+}
+
 function TeacherHome({
   config,
   year,
   week,
   grades,
   ready,
+  exported,
   classCode,
   chooseClass,
   onNavigate,
@@ -701,6 +841,7 @@ function TeacherHome({
   week: number;
   grades: number[];
   ready?: number;
+  exported: number;
   classCode: string;
   chooseClass: (code: string) => void;
   onNavigate: (id: string) => void;
@@ -827,6 +968,7 @@ function TeacherHome({
               {ready === undefined
                 ? "Đang kiểm tra tài liệu…"
                 : `${ready}/${grades.length} khối đủ tài liệu`}
+              {exported > 0 && ` · Đã xuất Word cho ${exported} khối`}
             </p>
             <Button variant="outline" onClick={() => onNavigate("files")}>
               Kiểm tra tài liệu
@@ -866,7 +1008,15 @@ function TeacherHome({
             className="h-auto min-h-24 justify-start gap-3 px-4 py-4 text-left whitespace-normal"
             onClick={() => onNavigate(id)}
           >
-            <Icon aria-hidden className="size-5 shrink-0" />
+            <span
+              className={
+                ["week", "assessments", "results"].includes(id)
+                  ? "school-symbol shrink-0"
+                  : "class-symbol shrink-0"
+              }
+            >
+              <Icon aria-hidden className="size-5" />
+            </span>
             <span className="grid gap-1">
               <span className="font-medium">{title}</span>
               <span className="text-xs text-muted-foreground">

@@ -99,6 +99,8 @@ type Props = {
   onDirty: (dirty: boolean) => void;
   error?: string;
   flushRef?: React.RefObject<Flush | null>;
+  onboarding?: boolean;
+  onBack?: () => void;
 };
 export function PlanForm({
   grade,
@@ -109,6 +111,8 @@ export function PlanForm({
   onDirty,
   error,
   flushRef,
+  onboarding = false,
+  onBack,
 }: Props) {
   const ref = useRef<HTMLFormElement>(null);
   const source = draft ?? config;
@@ -131,6 +135,18 @@ export function PlanForm({
     schedule: source.schedule ?? [],
     targets: source.targets ?? {},
   };
+  const [classStep, setClassStep] = useState(false);
+  const [classAttempted, setClassAttempted] = useState(false);
+  const schoolStep = onboarding && !draft && !classStep;
+  const heading = useRef<HTMLHeadingElement>(null);
+  function showClasses(next: boolean) {
+    setClassStep(next);
+    requestAnimationFrame(() => {
+      if (!next) void form.validate("change");
+      heading.current?.focus({ preventScroll: true });
+      heading.current?.scrollIntoView({ block: "start" });
+    });
+  }
   const schema = z
     .object({
       school: draft
@@ -160,6 +176,7 @@ export function PlanForm({
       targets: z.custom<Record<string, number>>(),
     })
     .superRefine((v, ctx) => {
+      if (schoolStep) return;
       const message = checkSchedule(v.schedule, v.targets);
       if (message)
         ctx.addIssue({ code: "custom", path: ["schedule"], message });
@@ -174,6 +191,7 @@ export function PlanForm({
           ?.focus(),
       ),
     onSubmit: async ({ value }) => {
+      if (schoolStep) return showClasses(true);
       const data = new FormData();
       data.set("schedule", JSON.stringify(value.schedule));
       if (draft) return;
@@ -265,7 +283,10 @@ export function PlanForm({
       onSubmit={(e) => {
         if (e.target !== e.currentTarget) return;
         e.preventDefault();
-        if (!busy && !draft) void form.handleSubmit();
+        if (!busy && !draft) {
+          if (onboarding && classStep) setClassAttempted(true);
+          void form.handleSubmit();
+        }
       }}
     >
       <Card className="min-w-0 gap-4 p-3 sm:p-5" inert={busy}>
@@ -341,8 +362,30 @@ export function PlanForm({
             </Dialog>
           </div>
         )}
+        {onboarding && !draft && (
+          <div className="grid gap-1">
+            <p className="text-sm font-semibold text-primary">
+              Bước {schoolStep ? 1 : 2} trên 3 · Năm học {year}–{year + 1}
+            </p>
+            <h2
+              ref={heading}
+              tabIndex={-1}
+              className="scroll-mt-24 text-xl font-semibold"
+            >
+              {schoolStep
+                ? "Thông tin trường và giáo viên"
+                : "Lớp học và thời khóa biểu"}
+            </h2>
+            {!schoolStep && (
+              <p className="text-sm text-muted-foreground">
+                {values.school} · {values.name} · Tuần 1 từ{" "}
+                {monday.split("-").reverse().join("/")}
+              </p>
+            )}
+          </div>
+        )}
         {!draft ? (
-          <>
+          <div className={onboarding && classStep ? "hidden" : "grid gap-4"}>
             <div className="grid gap-4 sm:grid-cols-2">
               {(["school", "name"] as const).map((name) => (
                 <form.Field key={name} name={name}>
@@ -412,9 +455,11 @@ export function PlanForm({
             <p className="text-muted-foreground">
               {config.year
                 ? "Tuần chưa lưu dùng lịch mới. Nếu đổi lớp hoặc số tiết, bạn có thể cập nhật từng khối trong lịch tuần đã lưu ở bước 3."
-                : "Tuần học được tính từ ngày này. Thêm lớp và xếp lịch dạy theo thời khóa biểu của trường."}
+                : schoolStep
+                  ? "Chọn ngày thứ Hai của tuần học đầu tiên theo lịch của trường. Thông tin sẽ được lưu sau khi bạn xếp lớp ở bước tiếp theo."
+                  : "Tuần học được tính từ ngày này. Thêm lớp và xếp lịch dạy theo thời khóa biểu của trường."}
             </p>
-          </>
+          </div>
         ) : (
           <form.Field name="monday">
             {(field) => {
@@ -474,138 +519,145 @@ export function PlanForm({
           </form.Field>
         )}
         <form.Field name="schedule">
-          {(slots) => (
-            <form.Field name="targets">
-              {(classes) => {
-                const rows = slots.state.value,
-                  targets = classes.state.value;
-                const problem = checkSchedule(rows, targets);
-                return (
-                  <>
-                    {!draft && (
-                      <Roster
-                        targets={targets}
-                        rows={rows}
-                        change={(next, list) => {
-                          classes.handleChange(next);
-                          slots.handleChange(list);
-                        }}
-                      />
-                    )}
-                    {!draft && (
-                      <form.Field name="reserves">
-                        {(field) => (
-                          <ReservePeriods
-                            targets={targets}
-                            values={field.state.value}
-                            change={field.handleChange}
-                          />
-                        )}
-                      </form.Field>
-                    )}
-                    {previews.map(([g, plan]) =>
-                      applied.includes(Number(g)) ? (
+          {(slots) =>
+            schoolStep ? null : (
+              <form.Field name="targets">
+                {(classes) => {
+                  const rows = slots.state.value,
+                    targets = classes.state.value;
+                  const problem = checkSchedule(rows, targets);
+                  return (
+                    <>
+                      {!draft && (
+                        <Roster
+                          targets={targets}
+                          rows={rows}
+                          change={(next, list) => {
+                            classes.handleChange(next);
+                            slots.handleChange(list);
+                          }}
+                        />
+                      )}
+                      {!draft && (
+                        <form.Field name="reserves">
+                          {(field) => (
+                            <ReservePeriods
+                              targets={targets}
+                              values={field.state.value}
+                              change={field.handleChange}
+                            />
+                          )}
+                        </form.Field>
+                      )}
+                      {previews.map(([g, plan]) =>
+                        applied.includes(Number(g)) ? (
+                          <Notice
+                            key={g}
+                            tone="info"
+                            title={"Đang xem lịch năm học của khối " + g}
+                          >
+                            Lịch mới sẽ tự lưu khi các tiết hợp lệ.
+                          </Notice>
+                        ) : (
+                          <Notice
+                            key={g}
+                            tone="warning"
+                            title={
+                              "Khối " + g + " có thay đổi trong lịch năm học"
+                            }
+                          >
+                            <p>
+                              {rosterChange(plan)} Để cập nhật, chọn “Dùng lịch
+                              năm cho khối {g}”. Ghi chú sẽ được giữ lại.
+                            </p>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              data-annual=""
+                              className="mt-2 text-foreground"
+                              disabled={busy}
+                              onClick={() => {
+                                const annual = plan.annual!;
+                                form.setFieldValue("annualGrades", [
+                                  ...applied,
+                                  Number(g),
+                                ]);
+                                if (sameTargets(plan.targets, annual.targets))
+                                  return;
+                                classes.handleChange({
+                                  ...Object.fromEntries(
+                                    Object.entries(targets).filter(
+                                      ([c]) => !c.startsWith(g),
+                                    ),
+                                  ),
+                                  ...annual.targets,
+                                });
+                                const revised = [
+                                  ...rows.filter((r) => !r[3].startsWith(g)),
+                                  ...annual.schedule,
+                                ];
+                                syncHolidays(revised);
+                                slots.handleChange(revised);
+                              }}
+                            >
+                              Dùng lịch năm cho khối {g}
+                            </Button>
+                          </Notice>
+                        ),
+                      )}
+                      {reserveGrades.length > 0 && (
                         <Notice
-                          key={g}
                           tone="info"
-                          title={"Đang xem lịch năm học của khối " + g}
-                        >
-                          Lịch mới sẽ tự lưu khi các tiết hợp lệ.
-                        </Notice>
-                      ) : (
-                        <Notice
-                          key={g}
-                          tone="warning"
                           title={
-                            "Khối " + g + " có thay đổi trong lịch năm học"
+                            "Tuần này có tiết dự phòng · Khối " +
+                            reserveGrades.join(", ")
                           }
                         >
-                          <p>
-                            {rosterChange(plan)} Để cập nhật, chọn “Dùng lịch
-                            năm cho khối {g}”. Ghi chú sẽ được giữ lại.
-                          </p>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            data-annual=""
-                            className="mt-2 text-foreground"
-                            disabled={busy}
-                            onClick={() => {
-                              const annual = plan.annual!;
-                              form.setFieldValue("annualGrades", [
-                                ...applied,
-                                Number(g),
-                              ]);
-                              if (sameTargets(plan.targets, annual.targets))
-                                return;
-                              classes.handleChange({
-                                ...Object.fromEntries(
-                                  Object.entries(targets).filter(
-                                    ([c]) => !c.startsWith(g),
-                                  ),
-                                ),
-                                ...annual.targets,
-                              });
-                              const revised = [
-                                ...rows.filter((r) => !r[3].startsWith(g)),
-                                ...annual.schedule,
-                              ];
-                              syncHolidays(revised);
-                              slots.handleChange(revised);
-                            }}
-                          >
-                            Dùng lịch năm cho khối {g}
-                          </Button>
+                          Tiết dự phòng đã nằm trong lịch của từng lớp. Không
+                          cần thêm tiết.
                         </Notice>
-                      ),
-                    )}
-                    {reserveGrades.length > 0 && (
-                      <Notice
-                        tone="info"
-                        title={
-                          "Tuần này có tiết dự phòng · Khối " +
-                          reserveGrades.join(", ")
-                        }
-                      >
-                        Tiết dự phòng đã nằm trong lịch của từng lớp. Không cần
-                        thêm tiết.
-                      </Notice>
-                    )}
-                    {problem &&
-                      (attempted || Object.keys(targets).length > 0) && (
-                        <FieldError tabIndex={-1} aria-invalid={true}>
-                          {problem}
-                        </FieldError>
                       )}
-                    {draft && (
-                      <HolidayPanel
-                        monday={monday}
-                        rows={rows}
-                        holidays={holidays}
-                        change={(next) => form.setFieldValue("holidays", next)}
-                      />
-                    )}
-                    <Schedule
-                      filesByGrade={config.filesByGrade}
-                      holidays={holidays}
-                      rows={rows}
-                      savedRows={source.schedule}
-                      lessonGrade={grade}
-                      plans={draft?.plans ? curricula : undefined}
-                      blocked={draft?.plans ? undefined : draft?.blocked}
-                      change={(next) => {
-                        syncHolidays(next);
-                        slots.handleChange(next);
-                      }}
-                      lessons={draft?.lessons}
-                      missing={draft?.missing}
-                      targets={targets}
-                    />
-                  </>
-                );
-              }}
-            </form.Field>
-          )}
+                      {problem &&
+                        ((attempted && (!onboarding || classAttempted)) ||
+                          Object.keys(targets).length > 0) && (
+                          <FieldError tabIndex={-1} aria-invalid={true}>
+                            {problem}
+                          </FieldError>
+                        )}
+                      {draft && (
+                        <HolidayPanel
+                          monday={monday}
+                          rows={rows}
+                          holidays={holidays}
+                          change={(next) =>
+                            form.setFieldValue("holidays", next)
+                          }
+                        />
+                      )}
+                      {(!onboarding || Object.keys(targets).length > 0) && (
+                        <Schedule
+                          filesByGrade={config.filesByGrade}
+                          holidays={holidays}
+                          rows={rows}
+                          savedRows={source.schedule}
+                          lessonGrade={grade}
+                          plans={draft?.plans ? curricula : undefined}
+                          blocked={draft?.plans ? undefined : draft?.blocked}
+                          change={(next) => {
+                            syncHolidays(next);
+                            slots.handleChange(next);
+                          }}
+                          lessons={draft?.lessons}
+                          missing={draft?.missing}
+                          targets={targets}
+                        />
+                      )}
+                    </>
+                  );
+                }}
+              </form.Field>
+            )
+          }
         </form.Field>
         {draft?.plans ? (
           <form.Field name="notesByGrade">
@@ -695,10 +747,28 @@ export function PlanForm({
         <div className="flex flex-wrap items-center gap-3">
           {!draft && (
             <Button type="submit" disabled={busy}>
-              {busy ? "Đang lưu…" : "Lưu thiết lập"}
+              {schoolStep
+                ? "Tiếp tục thiết lập lớp"
+                : busy
+                  ? "Đang lưu…"
+                  : "Lưu thiết lập"}
             </Button>
           )}
-          {dirty && !auto.saving && (
+          {schoolStep && onBack && (
+            <Button type="button" variant="outline" onClick={onBack}>
+              Quay lại
+            </Button>
+          )}
+          {!draft && onboarding && classStep && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => showClasses(false)}
+            >
+              Quay lại thông tin trường
+            </Button>
+          )}
+          {dirty && !auto.saving && !onboarding && (
             <Button
               type="button"
               variant="outline"

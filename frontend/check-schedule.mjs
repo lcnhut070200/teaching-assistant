@@ -370,8 +370,9 @@ try {
     await button("Sửa lớp 4C2").getByText("4/4").waitFor();
     configured = false;
     await page.reload();
-    await button("Lưu thiết lập").waitFor();
-    assert.equal(await step(1).getAttribute("aria-current"), "step");
+    const next = button("Tiếp tục thiết lập lớp");
+    await next.waitFor();
+    assert.equal(await step(1).count(), 0);
     async function sidebar(name) {
       if (width < 768) await button("Mở menu").click();
       await page
@@ -390,15 +391,15 @@ try {
         assert.equal(await button(action).count(), 0);
       await noOverflow();
     }
-    for (const n of [2, 3, 4]) assert(await step(n).isEnabled());
-    await button("Lưu thiết lập").click();
+    await next.click();
     await page.waitForFunction(() => document.activeElement.id === "school");
     const school = page.locator("#school");
     assert.equal(await school.getAttribute("aria-invalid"), "true");
     await school.fill("Trường giữ lại");
     const library = page.getByRole("heading", { name: "Thư viện tài liệu" });
-    await step(2).click();
+    await sidebar("Tài liệu");
     await library.waitFor();
+    for (const n of [2, 3, 4]) assert(await step(n).isEnabled());
     await step(3).click();
     await emptySchedule(3);
     await sidebar("Tài liệu");
@@ -408,12 +409,13 @@ try {
     await sidebar("Thiết lập");
     await school.waitFor();
     assert.equal(await school.inputValue(), "Trường giữ lại");
+    await sidebar("Tài liệu");
     await step(4).click();
     await emptySchedule(4);
     await button("Thiết lập năm học").last().click();
     await school.waitFor();
     assert.equal(await school.inputValue(), "Trường giữ lại");
-    await button("Lưu thiết lập").click();
+    await next.click();
     await page.waitForFunction(() => document.activeElement.id === "teacher");
     await page.close();
     console.log(width, "weekly timetable OK");

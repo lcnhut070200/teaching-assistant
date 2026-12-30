@@ -82,6 +82,47 @@
   --color-ring: oklch(0.86 0 0);
 }
 
+/* Bright, high-contrast palettes for primary-school classrooms. */
+:root[data-theme="teal"] {
+  --color-background: oklch(0.985 0.006 184);
+  --color-foreground: oklch(0.2 0.03 184);
+  --color-card: oklch(1 0 0);
+  --color-card-foreground: oklch(0.2 0.03 184);
+  --color-primary: oklch(0.46 0.08 184);
+  --color-primary-foreground: oklch(1 0 0);
+  --color-secondary: oklch(0.95 0.06 184);
+  --color-secondary-foreground: oklch(0.2 0.03 184);
+  --color-accent: oklch(0.94 0.06 184);
+  --color-accent-foreground: oklch(0.2 0.03 184);
+  --color-ring: oklch(0.46 0.08 184);
+}
+:root[data-theme="gold"] {
+  --color-background: oklch(0.985 0.006 92);
+  --color-foreground: oklch(0.2 0.03 92);
+  --color-card: oklch(1 0 0);
+  --color-card-foreground: oklch(0.2 0.03 92);
+  --color-primary: oklch(0.44 0.09 71);
+  --color-primary-foreground: white;
+  --color-secondary: oklch(0.95 0.06 92);
+  --color-secondary-foreground: oklch(0.2 0.03 92);
+  --color-accent: oklch(0.94 0.06 92);
+  --color-accent-foreground: oklch(0.2 0.03 92);
+  --color-ring: oklch(0.44 0.09 71);
+}
+:root[data-theme="violet"] {
+  --color-background: oklch(0.985 0.008 300);
+  --color-foreground: oklch(0.2 0.03 300);
+  --color-card: oklch(1 0 0);
+  --color-card-foreground: oklch(0.2 0.03 300);
+  --color-primary: oklch(0.5 0.16 300);
+  --color-primary-foreground: oklch(1 0 0);
+  --color-secondary: oklch(0.95 0.06 300);
+  --color-secondary-foreground: oklch(0.2 0.03 300);
+  --color-accent: oklch(0.94 0.06 300);
+  --color-accent-foreground: oklch(0.2 0.03 300);
+  --color-ring: oklch(0.5 0.16 300);
+}
+
 @theme inline {
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--color-foreground);
@@ -265,27 +306,115 @@
   }
 }
 
-#attendance-print { display: none; }
+#attendance-print {
+  display: none;
+}
 @media print {
-  body:has(#attendance-print) > :not(#attendance-print) { display: none !important; }
-  #attendance-print { display: block; color: black; background: white; }
-  #attendance-print * { color: black; overflow: visible; white-space: normal; overflow-wrap: anywhere; }
-  #attendance-print tr { break-inside: avoid; }
+  body:has(#attendance-print) > :not(#attendance-print) {
+    display: none !important;
+  }
+  #attendance-print {
+    display: block;
+    color: black;
+    background: white;
+  }
+  #attendance-print * {
+    color: black;
+    overflow: visible;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #attendance-print tr {
+    break-inside: avoid;
+  }
 }
 
-#paper-print { display: none; }
+#paper-print {
+  display: none;
+}
 @media print {
-  body:has(#paper-print) > :not(#paper-print) { display: none !important; }
+  body:has(#paper-print) > :not(#paper-print) {
+    display: none !important;
+  }
   #paper-print {
     display: block;
     color: black;
     background: white;
-    font: 12pt/1.45 Arial, sans-serif;
+    font:
+      12pt/1.45 Arial,
+      sans-serif;
     overflow-wrap: anywhere;
   }
-  #paper-print header { break-after: avoid; border-bottom: 2pt solid; padding-bottom: 3mm; }
-  #paper-print article { break-inside: avoid; padding: 4mm 0; border-bottom: 0.5pt solid #aaa; }
-  #paper-print .paper-option { display: flex; gap: 3mm; margin: 2mm 0; break-inside: avoid; }
-  #paper-print .paper-box { flex: none; height: 4mm; width: 4mm; margin-top: 1mm; border: 1pt solid; }
-  #paper-print .paper-lines { height: 10mm; margin-top: 10mm; border-block: 0.5pt dotted; }
+  #paper-print header {
+    break-after: avoid;
+    border-bottom: 2pt solid;
+    padding-bottom: 3mm;
+  }
+  #paper-print article {
+    break-inside: avoid;
+    padding: 4mm 0;
+    border-bottom: 0.5pt solid #aaa;
+  }
+  #paper-print .paper-option {
+    display: flex;
+    gap: 3mm;
+    margin: 2mm 0;
+    break-inside: avoid;
+  }
+  #paper-print .paper-box {
+    flex: none;
+    height: 4mm;
+    width: 4mm;
+    margin-top: 1mm;
+    border: 1pt solid;
+  }
+  #paper-print .paper-lines {
+    height: 10mm;
+    margin-top: 10mm;
+    border-block: 0.5pt dotted;
+  }
+}
+
+:root[data-theme="teal"],
+:root[data-theme="gold"],
+:root[data-theme="violet"] {
+  --sidebar: var(--color-background);
+  --sidebar-primary: var(--color-primary);
+  --color-border: color-mix(in srgb, var(--color-primary) 23%, white);
+  --color-muted: color-mix(in srgb, var(--color-primary) 7%, white);
+  --color-input: #667585;
+  --color-muted-foreground: #435467;
+  --color-card-foreground: var(--color-foreground);
+  --color-secondary: #ffedaa;
+  --color-secondary-foreground: #573700;
+  --radius: 0.875rem;
+  --art: #ffdf72;
+  --art-ink: #643800;
+  --classroom: #ede6ff;
+  --classroom-ink: #5730a4;
+}
+:root[data-theme="gold"] {
+  --color-accent: #ffe78a;
+  --classroom: #ccf7ed;
+  --classroom-ink: #095b51;
+}
+:root[data-theme="violet"] {
+  --art: #c3f5ec;
+  --art-ink: #07534f;
+  --classroom: #ffe5d9;
+  --classroom-ink: #922c15;
+}
+.school-symbol,
+.class-symbol {
+  display: grid;
+  place-items: center;
+  border-radius: 1rem;
+  width: 3.5rem;
+  height: 3.5rem;
+  background: var(--art, var(--color-secondary));
+  color: var(--art-ink, var(--color-secondary-foreground));
+}
+.class-symbol {
+  background: var(--classroom, var(--color-accent));
+  color: var(--classroom-ink, var(--color-accent-foreground));
 }

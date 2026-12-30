@@ -15,17 +15,27 @@ try {
     );
     const week = page.getByRole("combobox", { name: "Tuần học" });
     await page.goto(root);
+    const setupButton = (name) =>
+      page.getByRole("button", { name, exact: true });
+    await setupButton("Thiết lập năm học").click();
+    const next = setupButton("Tiếp tục thiết lập lớp");
+    await next.click();
+    await page.getByText("Nhập tên trường.").waitFor();
+    assert.equal(await setupButton("Thêm lớp").count(), 0);
+    await page.locator("#school").fill("Trường mẫu");
+    await page.locator("#teacher").fill("Giáo viên mẫu");
+    await page.locator("#firstMonday").fill("2026-09-08");
+    await next.click();
+    await page.getByText("Chọn thứ Hai trong năm học.").waitFor();
+    await page.locator("#firstMonday").fill("2026-09-07");
+    await next.click();
     await page.getByText("Lớp học · 0", { exact: true }).waitFor();
-    await page.getByText("Lịch dạy · 0 tiết", { exact: true }).waitFor();
-    assert.equal(
-      await week.locator("[data-slot=select-value]").textContent(),
-      "Tuần 1",
-    );
-    assert(
-      await page
-        .getByRole("button", { name: "Thêm tiết", exact: true })
-        .isDisabled(),
-    );
+    assert.equal(await setupButton("Thêm tiết").count(), 0);
+    await setupButton("Lưu thiết lập").click();
+    await page.getByText("Thêm ít nhất một lớp.").waitFor();
+    await setupButton("Quay lại thông tin trường").click();
+    assert.equal(await page.locator("#teacher").inputValue(), "Giáo viên mẫu");
+    await next.click();
     await page.getByRole("button", { name: "Thêm lớp", exact: true }).click();
     for (const id of ["class-name", "class-quota"])
       assert.equal(await page.locator("#" + id).inputValue(), "");
@@ -33,7 +43,7 @@ try {
       [2025, 1],
       [2027, 1],
     ]) {
-      await page.goto(root + "?year=" + year);
+      await page.goto(root + "?step=files&year=" + year);
       await week.waitFor();
       assert.equal(
         await week.locator("[data-slot=select-value]").textContent(),
@@ -73,6 +83,10 @@ try {
     let libraryReady = false;
     await page.route("**/api/years/**", (route) => {
       const { pathname, searchParams } = new URL(route.request().url());
+      if (pathname.endsWith("/activity/"))
+        return route.fulfill({ json: { events: [] } });
+      if (pathname.endsWith("/assessments/"))
+        return route.fulfill({ json: { students: [], assessments: [] } });
       if (pathname.endsWith("/overview/"))
         return route.fulfill({ json: { plans } });
       if (pathname.endsWith("/exports/")) {
@@ -131,6 +145,10 @@ try {
     await assertOverview();
     await page.clock.setFixedTime(new Date("2026-12-08T12:00:00Z"));
     await page.goto(root);
+    await page
+      .getByRole("heading", { name: "Trang chủ", exact: true })
+      .waitFor();
+    await page.getByRole("button", { name: /^Tiếp tục báo giảng/ }).click();
     await assertOverview();
     async function library() {
       if (width < 768)

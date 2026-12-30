@@ -1,12 +1,15 @@
 # Teaching Assistant User Guide
 
-This guide helps a teacher complete the full workflow without an onboarding session. Screenshots use sample data and contain no real account or student information.
+**First visit?** Follow the first link to get started. Screenshots use sample data.
 
 ## Table of contents
 
+- [Start here](#start-here)
 - [1. Register and sign in](#1-register-and-sign-in)
-- [1.1. Use the teacher home](#11-use-the-teacher-home)
-- [2. Configure the school year and timetable](#2-configure-the-school-year-and-timetable)
+- [2. Set up the school year](#2-set-up-the-school-year)
+- [2.1. Add classes and schedule periods](#21-add-classes-and-schedule-periods)
+- [2.2. Choose your first task](#22-choose-your-first-task)
+- [2.3. Use the teacher home](#23-use-the-teacher-home)
 - [3. Upload teaching materials](#3-upload-teaching-materials)
 - [4. Preview and export the weekly report](#4-preview-and-export-the-weekly-report)
 - [5. Manage students with Excel](#5-manage-students-with-excel)
@@ -29,6 +32,20 @@ This guide helps a teacher complete the full workflow without an onboarding sess
 - [16. Common issues](#16-common-issues)
 - [17. Minimum security rules](#17-minimum-security-rules)
 
+## Start here
+
+1. [Register or sign in](#1-register-and-sign-in). When the school year has no timetable, you will see **Bắt đầu sử dụng** (Get started).
+2. Have the school timetable and the Monday of week 1 ready. Choose **Thiết lập năm học** (Set up the school year).
+
+![Welcome screen](user-guide/screenshots/31-welcome.png)
+
+Open the palette menu **Giao diện** at the top to try **Xanh ngọc tươi** (teal), **Vàng năng động** (gold) or **Tím sáng tạo** (violet). Choose **Theo hệ thống** to follow the device’s light or dark setting.
+
+**What comes next?**
+
+- [Enter your school details](#2-set-up-the-school-year), then [add classes and schedule periods](#21-add-classes-and-schedule-periods).
+- After saving, [choose your first task](#22-choose-your-first-task). You can prepare reports without a roster or assign work without lesson plans.
+
 ## 1. Register and sign in
 
 ![Sign-in screen](user-guide/screenshots/01-login.png)
@@ -43,7 +60,38 @@ This guide helps a teacher complete the full workflow without an onboarding sess
 
 > **Note:** Invitation codes are single-use. Never share passwords or invitation codes in a group chat.
 
-## 1.1. Use the teacher home
+## 2. Set up the school year
+
+![Step 1, school and teacher details](user-guide/screenshots/32-school.png)
+
+1. Check the selected year. Enter your school and teacher names.
+2. Choose the Monday of week 1 from your school calendar. The app uses this date to calculate the current teaching week.
+3. Select **Tiếp tục thiết lập lớp** (Continue to classes). Correct any fields marked with a message before continuing.
+
+> Keep this page open. The app saves these details when you save the timetable in the next step.
+
+## 2.1. Add classes and schedule periods
+
+![Step 2, classes and timetable](user-guide/screenshots/33-class.png)
+
+1. Select **Thêm lớp** (Add class). Enter a class name and weekly period count, then select **Áp dụng** (Apply).
+2. Select empty timetable slots for the class. For example, if 4A meets twice each week, assign it to two slots. The first digit determines the grade.
+3. Repeat for other classes. Classes in the same grade share a weekly period count.
+4. Check highlighted slots if a class has too many or too few periods. Select **Lưu thiết lập** (Save setup).
+
+> To correct the school or start date, select **Quay lại thông tin trường** (Back to school details).
+
+## 2.2. Choose your first task
+
+![Step 3, choose a task](user-guide/screenshots/34-goals.png)
+
+When **Bạn muốn làm gì trước?** appears, choose a task for today.
+
+- **Chuẩn bị báo giảng** (Prepare a report) — [Upload the curriculum plan and lesson PDFs by grade](#3-upload-teaching-materials), then [preview and export Word](#4-preview-and-export-the-weekly-report). Classes 4A and 4B share grade 4 materials.
+- **Quản lý lớp và giao bài** (Manage a class and assign work) — [Import students](#5-manage-students-with-excel) from Excel or enter names manually. [Assign work](#6-create-assignments-and-receive-submissions) and send each student their own private link.
+- **Đến Trang chủ** (Go to Home) — [Review class activity](#23-use-the-teacher-home) and choose a task later.
+
+## 2.3. Use the teacher home
 
 ![Teacher home](user-guide/screenshots/27-home.png)
 
@@ -51,19 +99,6 @@ This guide helps a teacher complete the full workflow without an onboarding sess
 2. Open Students, Assessments, Homeroom or Results to continue with that class. Check the selected classes before publishing practice.
 
 After signing in with a saved school year, **Home** shows the active school year, current week, class count and lesson-material readiness. Use the quick actions to continue the weekly plan, manage students, create an assessment, create practice, open homeroom or change setup. Open **Check materials** when a grade is missing PPCT or lesson content.
-
-## 2. Configure the school year and timetable
-
-![School-year setup](user-guide/screenshots/02-setup.png)
-
-1. Open **Setup**.
-2. Select the school year and enter the school and teacher names.
-3. Choose the Monday of week 1. This date is used to calculate week numbers.
-4. Add each class and its English periods per week.
-5. Select empty timetable periods to place each class.
-6. Select **Save setup**.
-
-> **Note:** Classes in the same grade share lesson progress. Check the highlighted class and period when a class has too many or too few periods.
 
 ## 3. Upload teaching materials
 

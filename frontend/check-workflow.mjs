@@ -148,6 +148,7 @@ try {
     const tab = page.getByRole("tab", { name: "Khối 4" });
     await tab.click();
   };
+  await button("Thiết lập năm học").click();
   if (process.env.FILES_FIRST) {
     await button("Tài liệu").click();
     await selectGrade4();
@@ -169,6 +170,7 @@ try {
   await page.locator("#teacher").fill("Giáo viên thử nghiệm");
   await page.locator("#school").fill("Trường thử nghiệm");
   await audit();
+  await button("Tiếp tục thiết lập lớp").click();
   // Production starts with an empty roster. Build the fixture explicitly.
   for (const [name, quota] of [
     ["4C1", 4],
@@ -217,6 +219,11 @@ try {
     }
   }
   await button("Lưu thiết lập").click();
+  await page
+    .getByRole("button", { name: /^Quản lý lớp và giao bài/ })
+    .waitFor();
+  await button("Đến Trang chủ").waitFor();
+  await page.getByRole("button", { name: /^Chuẩn bị báo giảng/ }).click();
   await page.getByRole("heading", { name: "Thư viện tài liệu" }).waitFor();
   if (multi) {
     // Reproduce a saved one-period draft preceding the new annual roster.
