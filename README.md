@@ -23,8 +23,12 @@ Run `.venv/bin/python backend/manage.py test plans` with a local role allowed to
 
 Build the Linux image from the repository root with `docker buildx build --platform linux/amd64 --load -f Dockerfile.cloudrun -t teaching-assistant .`. The image serves the frontend and Django on port 8080. Use HTTPS, PostgreSQL with a trusted TLS certificate and a private S3-compatible bucket. Set SECRET_KEY, ALLOWED_HOSTS, POSTGRES_HOST, POSTGRES_PORT, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, S3_ENDPOINT, S3_BUCKET, AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY securely at runtime. Run migrations with a schema owner before serving requests.
 
-## License and privacy
+## User guides
 
 See the [English user guide](docs/USER-GUIDE.md) for step-by-step instructions and screenshots. Vietnamese users can use the [Markdown guide](docs/USER-GUIDE-VI.md) or the [print-ready PDF guide](docs/USER-GUIDE-VI.pdf).
+
+Update both guides and the Vietnamese PDF whenever you add or change a user-facing feature. Follow the [guide maintenance policy](docs/USER-GUIDE-MAINTENANCE.md).
+
+## License and privacy
 
 The application code is available under the [GNU Affero General Public License v3 or later](LICENSE). See [third-party notices](THIRD-PARTY-NOTICES.md), [Privacy Policy](PRIVACY.md) and [Terms of Use](TERMS.md). Review each report before submission. Keep teacher files and personal data out of public issues and commits.
