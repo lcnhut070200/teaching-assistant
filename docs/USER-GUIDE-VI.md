@@ -121,6 +121,27 @@ Chọn **Nhập thủ công**, nhập họ tên, mã học sinh và nhóm, sau �
 
 > **Lưu ý:** Liên kết riêng hoạt động như chìa khóa. Không đăng liên kết này vào nhóm chung.
 
+## 6.2. Tạo bài kiểm tra trực tuyến
+
+1. Mở **Kiểm tra** và chọn lớp.
+2. Nhập tên bài, hướng dẫn và thêm câu hỏi một đáp án, nhiều đáp án hoặc trả lời ngắn.
+3. Chọn **Lưu bản nháp**. Kiểm tra lại nội dung và đáp án trước khi chọn **Mở cho học sinh**.
+4. Gửi liên kết lớp để học sinh xem thông tin và gửi liên kết riêng cho từng học sinh làm bài.
+5. Học sinh chọn **Bắt đầu làm bài**, có thể chọn **Lưu bài làm**, sau đó chọn **Nộp bài kiểm tra** và **Xác nhận nộp**.
+6. Xem số bài đã nộp, điểm và trạng thái từng học sinh trong thẻ bài kiểm tra. Câu trả lời ngắn hiển thị trạng thái chờ chấm.
+7. Chọn **Đóng bài** khi không nhận thêm bài làm.
+
+> **Lưu ý:** Đề đã mở không thể sửa nội dung. Mỗi học sinh có một lượt làm bài và có thể tiếp tục bản nháp bằng liên kết riêng.
+
+## 6.3. Xem báo cáo và chấm câu trả lời ngắn
+
+![Báo cáo kết quả](user-guide/screenshots/13-report.png)
+
+1. Trong thẻ bài kiểm tra đã mở hoặc đã đóng, chọn **Báo cáo**.
+2. Xem tỷ lệ hoàn thành, điểm trung bình, độ chính xác theo câu hỏi và danh sách học sinh cần chú ý.
+3. Với câu trả lời ngắn, đọc nội dung, nhập điểm và nhận xét rồi chọn **Lưu điểm**.
+4. Chọn **Tải CSV** để lưu bảng điểm. File không chứa liên kết riêng hoặc token học sinh.
+
 ## 7. Lỗi thường gặp
 
 | Tình huống | Cách xử lý |

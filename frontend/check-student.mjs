@@ -16,6 +16,9 @@ try {
         headers: { "Set-Cookie": "csrftoken=test; Path=/" },
       }),
     );
+    await page.route("**/api/attempts/", (route) =>
+      route.fulfill({ json: { assessments: [] } }),
+    );
     await page.route("**/api/work/", async (route) => {
       const request = route.request();
       const form = await new Response(request.postDataBuffer(), {

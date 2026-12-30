@@ -1,0 +1,110 @@
+# Learning Workspace Implementation Plan
+
+This plan extends the stable teaching-report MVP while teacher acceptance testing continues. Each phase is delivered sequentially. A phase cannot be released until its migration, API, UI, tests, privacy checks, accessibility checks and user-guide updates pass.
+
+Follow the [roadmap](LEARNING-WORKSPACE-ROADMAP.md) and [assessment requirements](LEARNING-WORKSPACE-PRD.md). Record engineering verification and teacher acceptance separately. Continue independent local development while pilot feedback is pending. Keep production on the last accepted release.
+
+## Phase 2A — Assessment foundation
+
+**Status** Implemented locally. The phase is ready for review after the backend suite, frontend build, student-link checks and assessment browser flow pass. Production deployment remains deferred until teacher acceptance.
+
+**Goal** Create a short assessment for one class and let each student submit one private attempt.
+
+**Dependencies** Existing teacher authentication, class ownership, student roster and link-based access.
+
+**Deliverables** Draft, published and closed assessments, single-choice, multiple-choice and short-text questions, field-level validation, immutable published content, resumable attempts, idempotent submission, automatic choice grading and teacher completion overview.
+
+**Walkthrough** Import three synthetic students into class 4A. Create a separate class 4B. Publish two choice questions worth two points each and a one-point written question to 4A. Open the class link and verify it reveals only title and instructions. Resume through a private link, submit one correct answer, one partially correct multiple choice and a written response. Expect two automatic points and pending review. Retry submission, rotate the link, verify the old link fails, then close the assessment and verify new attempts are blocked.
+
+**Verification** Django model and API tests, publish validation tests, cross-class isolation tests, duplicate-submit retry tests, token privacy tests, keyboard/mobile UI tests and an end-to-end teacher-to-student browser flow.
+
+**Acceptance gate** A complete assessment publishes only to its selected class, an incomplete question cannot publish, each student has at most one active/submitted attempt, scores are deterministic and published content cannot change an existing attempt.
+
+## Phase 2B — Review, scoring and reporting
+
+**Status** Implemented locally. Automated review, score aggregation, CSV export and mixed browser flow passed. Production rollout remains pending.
+
+**Goal** Help the teacher identify learning gaps after submission.
+
+**Dependencies** Phase 2A attempt and answer records.
+
+**Deliverables** Completion count, average and distribution, question accuracy, students needing attention, short-text review with score/comment, CSV export.
+
+**Walkthrough** Award the written response one point. Confirm a total of 3/5, completion of 1/3 and a graded average of 3/5. Compare the CSV with the teacher view and check that spreadsheet formulas in student input cannot execute.
+
+**Verification** Aggregation fixtures, permission tests, export content tests, pagination tests, empty-state tests and visual/mobile accessibility checks.
+
+**Acceptance gate** Totals match submitted answers, private answers are visible only to authorized teachers, exports contain no bearer tokens and the report remains usable with zero, partial and complete submissions.
+
+## Phase 2C — Import, practice and assignment management
+
+**Goal** Make it fast to reuse existing materials and support repeated practice.
+
+**Dependencies** Published assessment lifecycle and roster ownership.
+
+**Deliverables** DOCX/PDF import with preview and correction, manual question editing, reusable question-bank items, practice mode with unlimited attempts and explanations, due dates, multi-class assignment, assignment status and a printable class summary.
+
+**Walkthrough** Import the same sample from DOCX and text PDF, repair a missing answer in preview, assign to 4A and 4B, and complete two practice attempts in 4A. Verify both attempts remain available and 4B has zero completions. Test an unreadable scan and confirm no draft is published.
+
+**Verification** Parser fixtures for supported formats, malformed-file tests, preview-to-publish tests, attempt-limit tests, deadline/time-zone tests, class-isolation tests and mobile student-flow tests.
+
+**Acceptance gate** Import never publishes without teacher confirmation, malformed files give actionable errors, practice attempts do not overwrite assessment results and assignment status is correct per class and student.
+
+## Phase 2D — Homeroom workspace
+
+**Goal** Give a homeroom teacher a private operational view of one class.
+
+**Dependencies** Student roster, teacher authorization and class ownership. This phase is independent of assessment scoring but reuses student identity records.
+
+**Deliverables** Homeroom class assignment, weekly/monthly dashboard, present/absent/late/excused attendance, private notes, class officers/groups, seating information, student history and attendance/report exports.
+
+**Walkthrough** Enable homeroom for 4A with no active tests. Record attendance on the last day of a month, correct a late arrival, and reconcile weekly and monthly exports. Check that 4B and student links cannot access 4A notes.
+
+**Verification** Authorization and cross-class privacy tests, date and timezone tests, duplicate attendance idempotency, edit history tests, export tests, keyboard/mobile accessibility tests and synthetic end-to-end attendance flow.
+
+**Acceptance gate** Only authorized homeroom teachers can read or edit private data, attendance summaries reconcile with daily records, public student links expose none of the private information and exports are reproducible.
+
+## Phase 2E — Classroom operations
+
+**Goal** Support recurring classroom coordination without adding school-wide administration.
+
+**Dependencies** Phase 2B reporting and Phase 2D homeroom permissions where applicable.
+
+**Deliverables** Announcements, retake workflows, activity timeline, optional paper-answer workflow, answer-key entry, printable classroom output and lightweight random-student/activity tools.
+
+**Walkthrough** Announce a retake to 4A, reopen one student's attempt as a new record and compare both results. Check the random selector with an empty roster. Require manual confirmation of ambiguous paper marks and retain manual entry if scanning fails.
+
+**Verification** Notification and visibility tests, retake permission tests, offline/error recovery tests for paper workflows, export tests and reduced-motion/accessibility checks.
+
+**Acceptance gate** Every action has a clear owner and audience, retakes preserve historical results, failed uploads are recoverable and optional tools cannot block the core teaching or assessment flows.
+
+## Phase 3 — Advanced capabilities
+
+**Goal** Add high-value features only after real teacher demand is demonstrated.
+
+**Candidates** Question-bank filters for tags, grade, unit and difficulty, PPCT/lesson mapping, configurable exam windows, score and answer publication, opt-in fullscreen/tab-leave warnings, richer homeroom reports, attendance integrations and class competition.
+
+**Verification** Each candidate requires a separate problem statement, threat/privacy review, cost review, accessibility review, browser support matrix and pilot acceptance test before implementation.
+
+**Acceptance gate** No candidate enters production without evidence from teacher pilots, a rollback path and confirmation that free or low-cost hosting remains sufficient.
+
+## Delivery rules for every phase
+
+- Work behind tested feature boundaries and keep the existing report workflow stable.
+- Use migrations that are reversible and run locally before any deployment.
+- Add backend tests, frontend tests and at least one browser journey for each user-visible slice.
+- Test authorization, cross-class isolation, duplicate requests, empty states and failure recovery.
+- Follow the [guide maintenance policy](USER-GUIDE-MAINTENANCE.md). Use synthetic data, inspect fully rendered screenshots and check page breaks. Update `docs/USER-GUIDE.md`, `docs/USER-GUIDE-VI.md`, relevant screenshots and the printable Vietnamese PDF whenever behavior changes.
+- Record the teacher journey and acceptance evidence in the phase pull request. Do not deploy unfinished phases to production.
+
+
+## Verification record
+
+Use an isolated local database. Run the following checks from the repository root, with the backend virtual environment activated. Start the app with `./dev` in a separate terminal before running browser checks.
+
+```sh
+(cd backend && python manage.py makemigrations --check --dry-run && python manage.py migrate && python manage.py test)
+(cd frontend && npm run build && npm run check && npm run check-student && npm run check-accessibility)
+```
+
+For each phase record the revision, environment, fixture, expected and observed results, failures, fixes, reruns and remaining risks. Attach sanitized evidence for the phase walkthrough. Record the pilot date and teacher feedback separately. A skipped check stays open until verified.

@@ -4,6 +4,16 @@
 
 A teacher can create a short practice test for one class, share it with students, see who completed it and identify questions that need reteaching. Students can read the test through a class link and submit through an individual link.
 
+## Reference-product decisions
+
+Ezthi demonstrates a broad, coherent teacher workspace. Teaching Assistant will incrementally support its relevant patterns: DOCX/PDF import with preview, manual authoring, draft/published/closed states, class assignment, repeatable practice, automatic choice grading, review of written answers, result exports and a small set of classroom utilities. These are product requirements for later slices, not a reason to expand the first database migration without a tested workflow.
+
+We will simplify the experience for primary English teachers. Student access remains link-based, class isolation is mandatory, and every feature must work on low-cost hosting. Anti-cheating controls, paper scanning, games and homeroom administration remain opt-in follow-up work because they require separate privacy, accessibility and reliability validation.
+
+## Homeroom scope
+
+The homeroom workspace is a first-class product area, separate from the weekly teaching report and assessment workspace. A homeroom teacher needs to select one class and review attendance, notes, student progress and class organization by week or month. The first homeroom slice should support attendance states, private teacher notes, class officers/groups, student history and printable/exportable summaries. Sensitive information must be scoped to authorized teachers and must never be exposed through public student assignment links.
+
 ## First release rules
 
 - A test has a title, instructions, class, status (`draft`, `published`, `closed`) and immutable published version.

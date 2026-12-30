@@ -6,6 +6,12 @@ This roadmap extends the weekly teaching-report MVP without blocking its accepta
 
 Teaching Assistant will help a teacher prepare reports, publish practice work, run lightweight tests and understand class progress in one workspace. The first student experience remains link-based and does not require a student account.
 
+## Product scope decision
+
+Ezthi is a useful reference for the learning workspace. We will cover most of its teacher-facing capabilities over time, while keeping the first release focused on Vietnamese primary English classes. The product will reuse our existing class, roster and link-based student model rather than copying Ezthi's branding or implementation.
+
+The feature set is grouped by teaching value and dependency. A feature is only promoted when it has a clear user journey, privacy rules and an affordable implementation path.
+
 ## Phase 2A — Practice and assessment foundation
 
 - Reuse the existing teacher, class and student roster ownership model.
@@ -23,11 +29,40 @@ Teaching Assistant will help a teacher prepare reports, publish practice work, r
 - Let a teacher review short-text answers and add a score or comment.
 - Export a CSV summary. Keep personal data out of logs and URLs.
 
-## Phase 2C — Learning loop
+## Phase 2C — Assignment and practice management
 
-- Add practice mode with explanations and unlimited attempts.
-- Add due dates, retake policy and basic class announcements.
-- Link a practice item to a PPCT unit or weekly lesson without making the report flow depend on it.
+- Import a question set from DOCX/PDF and provide a review screen before publishing.
+- Create questions manually with reusable question-bank items.
+- Support practice mode, unlimited attempts, explanations and a teacher-selected deadline.
+- Assign an assessment or practice set to one or more classes and show assignment status.
+- Provide completion, score distribution, question accuracy and students-needing-help views.
+- Export class results as CSV and a teacher-friendly printable report.
+
+## Phase 2D — Homeroom workspace
+
+Homeroom is a separate workflow from teaching English, assigning practice or running tests. A homeroom teacher needs a class-level operational view that remains useful even when no assessment is active.
+
+- Mark a class as a homeroom class and assign its homeroom teacher.
+- Show a weekly and monthly homeroom dashboard for attendance, notes and follow-up tasks.
+- Record attendance with present, absent, late and excused states, plus a short note.
+- Maintain class groups, class officers and seating information without exposing it to other classes.
+- Show a student profile with attendance history, teacher notes and assignment progress.
+- Export a class attendance summary and a printable homeroom report.
+- Keep all sensitive notes private to authorized teachers and out of student links.
+
+## Phase 2E — Classroom operations
+
+- Add announcements, retake rules and a simple activity timeline.
+- Add a paper-answer workflow with answer-key entry and scan/import support when browser reliability is proven.
+- Add lightweight class tools such as random student selection and in-class activity prompts.
+
+## Phase 3 — Optional advanced capabilities
+
+- Add a question bank with tags, grade, unit and difficulty filters.
+- Add PPCT/lesson mapping to practice and assessment items.
+- Add configurable exam windows, result publication and answer/explanation visibility.
+- Evaluate fullscreen and tab-leave warnings as opt-in classroom controls. They are never a security guarantee.
+- Add richer class competition features only after teacher demand is confirmed.
 
 ## Explicit non-goals for the first slice
 

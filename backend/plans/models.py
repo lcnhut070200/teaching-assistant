@@ -172,3 +172,89 @@ class StudentAnswer(models.Model):
                 fields=["assignment", "student"], name="unique_student_answer"
             )
         ]
+
+
+class Assessment(models.Model):
+    STATUS = [("draft", "Draft"), ("published", "Published"), ("closed", "Closed")]
+    roster = models.ForeignKey(StudentRoster, on_delete=models.CASCADE)
+    title = models.CharField(max_length=200)
+    instructions = models.TextField(max_length=10000, blank=True)
+    status = models.CharField(max_length=16, choices=STATUS, default="draft")
+    created = models.DateTimeField(auto_now_add=True)
+    published = models.DateTimeField(null=True, blank=True)
+    closed = models.DateTimeField(null=True, blank=True)
+
+
+class AssessmentQuestion(models.Model):
+    TYPES = [
+        ("single_choice", "Single choice"),
+        ("multiple_choice", "Multiple choice"),
+        ("short_text", "Short text"),
+    ]
+    assessment = models.ForeignKey(
+        Assessment, on_delete=models.CASCADE, related_name="questions"
+    )
+    position = models.PositiveSmallIntegerField()
+    prompt = models.TextField(max_length=10000)
+    kind = models.CharField(max_length=20, choices=TYPES)
+    points = models.PositiveSmallIntegerField(default=1)
+    explanation = models.TextField(max_length=5000, blank=True)
+
+    class Meta:
+        ordering = ["position"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["assessment", "position"],
+                name="unique_assessment_question_position",
+            )
+        ]
+
+
+class AssessmentOption(models.Model):
+    question = models.ForeignKey(
+        AssessmentQuestion, on_delete=models.CASCADE, related_name="options"
+    )
+    position = models.PositiveSmallIntegerField()
+    text = models.CharField(max_length=2000)
+    correct = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["position"]
+
+
+class AssessmentAttempt(models.Model):
+    assessment = models.ForeignKey(
+        Assessment, on_delete=models.CASCADE, related_name="attempts"
+    )
+    student = models.ForeignKey(Student, on_delete=models.CASCADE)
+    status = models.CharField(max_length=16, default="in_progress")
+    score = models.PositiveSmallIntegerField(default=0)
+    max_score = models.PositiveSmallIntegerField(default=0)
+    started = models.DateTimeField(auto_now_add=True)
+    submitted = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["assessment", "student"], name="unique_assessment_attempt"
+            )
+        ]
+
+
+class AssessmentAnswer(models.Model):
+    attempt = models.ForeignKey(
+        AssessmentAttempt, on_delete=models.CASCADE, related_name="answers"
+    )
+    question = models.ForeignKey(AssessmentQuestion, on_delete=models.CASCADE)
+    selected = models.JSONField(default=list)
+    response = models.TextField(max_length=10000, blank=True)
+    awarded = models.PositiveSmallIntegerField(default=0)
+    review = models.CharField(max_length=16, default="auto")
+    comment = models.TextField(max_length=1000, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["attempt", "question"], name="unique_assessment_answer"
+            )
+        ]

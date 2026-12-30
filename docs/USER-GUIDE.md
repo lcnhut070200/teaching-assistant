@@ -87,7 +87,28 @@ Students can read through the shared link without an account. A private link let
 
 > **Note:** A private link is a bearer credential. Never post it in the class group.
 
-## 7. Common issues
+## 7. Create an online assessment
+
+1. Open **Assessments** and select a class.
+2. Enter a title and instructions, then add single-choice, multiple-choice or short-text questions.
+3. Select **Save draft** and verify every prompt and answer before selecting **Open for students**.
+4. Share the class link for the assessment information and the matching private link with each student.
+5. A student selects **Start assessment**, can select **Save answers**, then selects **Submit assessment** and **Confirm submission**.
+6. Review submissions, scores and each student's status in the assessment card. Short-text answers remain pending teacher review.
+7. Select **Close assessment** when no more submissions should be accepted.
+
+> **Note:** Published content is locked. Each student has one attempt and can resume an unfinished attempt with the private link.
+
+## 8. Review results and score short answers
+
+![Assessment report](user-guide/screenshots/13-report.png)
+
+1. On an open or closed assessment card, select **Report**.
+2. Review completion, average score, question accuracy and students needing attention.
+3. For short-text answers, read the response, enter a score and comment, then select **Save score**.
+4. Select **Download CSV** to save the class results. The file contains no private links or student tokens.
+
+## 9. Common issues
 
 | Issue | Action |
 |---|---|
