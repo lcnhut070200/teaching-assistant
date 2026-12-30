@@ -343,6 +343,7 @@ function AssessmentCard({
   const [confirming, setConfirming] = useState(false);
   const [saved, setSaved] = useState(answers);
   const [saving, setSaving] = useState(false);
+  const [retrySubmit, setRetrySubmit] = useState(false);
   const pending = useRef(false);
   const dirty = saved !== answers;
   const started = Boolean(assessment.attempt);
@@ -355,6 +356,7 @@ function AssessmentCard({
   async function refresh(action: "start" | "save" | "submit") {
     if (pending.current) return;
     pending.current = true;
+    setRetrySubmit(false);
     if (action === "save") setSaving(true);
     else setBusy(true);
     setError("");
@@ -394,6 +396,7 @@ function AssessmentCard({
             : "Đã bắt đầu bài kiểm tra.",
       );
     } catch (e) {
+      setRetrySubmit(action === "submit");
       setError((e as Error).message);
     } finally {
       pending.current = false;
@@ -653,16 +656,20 @@ function AssessmentCard({
         {notice && !dirty && <Notice tone="success" title={notice} />}
         {error && (
           <Notice tone="error" title="Không thể cập nhật bài">
-            {error} Nếu mất kết nối khi nộp, hãy giữ trang này và nộp lại khi có
-            mạng.
-            <Button
-              className="mt-3"
-              variant="outline"
-              onClick={() => void refresh("submit")}
-              disabled={busy || submitted}
-            >
-              Thử nộp lại
-            </Button>
+            {error}
+            {retrySubmit && (
+              <>
+                <p>Giữ trang này và thử nộp lại khi có mạng.</p>
+                <Button
+                  className="mt-3"
+                  variant="outline"
+                  onClick={() => setConfirming(true)}
+                  disabled={busy || submitted || saving}
+                >
+                  Thử nộp lại
+                </Button>
+              </>
+            )}
           </Notice>
         )}
       </CardContent>

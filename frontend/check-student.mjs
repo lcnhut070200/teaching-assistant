@@ -65,14 +65,12 @@ try {
     assert.equal(await box.inputValue(), answer);
     if (width === 1280 && process.argv.includes("--screenshots")) {
       await page.evaluate(() => document.fonts.ready);
-      await page
-        .locator("main")
-        .screenshot({
-          path: new URL(
-            "../docs/user-guide/screenshots/04-student.png",
-            import.meta.url,
-          ).pathname,
-        });
+      await page.locator("main").screenshot({
+        path: new URL(
+          "../docs/user-guide/screenshots/04-student.png",
+          import.meta.url,
+        ).pathname,
+      });
     }
     await page.locator("#answer-2").fill("draft");
     await box.fill("hello");
@@ -92,6 +90,67 @@ try {
       .locator("..")
       .getByText("2")
       .waitFor();
+    let saves = 0;
+    const draft = {
+      id: 2,
+      title: "Test",
+      status: "published",
+      questions: [1, 2].map((id) => ({
+        id,
+        prompt: "Question " + id,
+        kind: "short_text",
+        points: 1,
+        options: [],
+      })),
+      attempt: { attemptNo: 1, status: "in_progress", answers: [] },
+    };
+    await page.route("**/api/attempts/", async (route) => {
+      const req = route.request();
+      const form = await new Response(req.postDataBuffer(), {
+        headers: { "content-type": req.headers()["content-type"] },
+      }).formData();
+      if (form.get("action") === "save") {
+        saves++;
+        draft.attempt.answers = JSON.parse(form.get("answers"));
+        await new Promise((resolve) => setTimeout(resolve, 300));
+      }
+      await route.fulfill({ json: { assessments: [draft] } });
+    });
+    await page.reload();
+    await page
+      .getByRole("heading", { name: "Đang làm bài kiểm tra" })
+      .waitFor();
+    await page.getByRole("button", { name: /Đến câu 2/ }).press("Enter");
+    assert.equal(
+      await page.evaluate(() => document.activeElement.id),
+      "question-2",
+    );
+    const response = page.getByRole("textbox", { name: "Câu 2" });
+    const warn = () =>
+      page.evaluate(
+        () =>
+          !window.dispatchEvent(
+            new Event("beforeunload", { cancelable: true }),
+          ),
+      );
+    await response.fill("Draft");
+    assert(await warn());
+    await page.getByText(/Đang lưu…/).waitFor();
+    await response.fill("Draft 2");
+    await page.getByText("Đã lưu bản nháp.").waitFor();
+    assert.equal(draft.attempt.answers[0].response, "Draft 2");
+    assert.equal(saves, 2);
+    assert.equal(await warn(), false);
+    await page.reload();
+    await response.waitFor();
+    assert.equal(await response.inputValue(), "Draft 2");
+    assert(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+    await page.waitForTimeout(1400);
+    assert.equal(saves, 2);
     await page.goto(root + "#join=fake-class&token=revoked");
     await page.getByText("Liên kết hết hạn").waitFor();
     assert.equal(await page.getByRole("textbox").count(), 0);
