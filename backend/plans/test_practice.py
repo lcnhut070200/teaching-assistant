@@ -75,6 +75,25 @@ class PracticeTest(TestCase):
             },
         )
 
+    def test_year_library(self):
+        url = self.url.split("?")[0]
+        self.assertEqual(self.visitor.get(url).status_code, 401)
+        self.assertEqual(
+            self.client.post(url, {"action": "create", "title": "No class"}).status_code,
+            400,
+        )
+        self.create(classes=json.dumps(["4A", "4B"]))
+        library = self.client.get(url).json()
+        self.assertEqual({s["classCode"] for s in library["sets"]}, {"4A", "4B"})
+        self.assertEqual(len(library["bank"]), 1)
+        self.client.force_login(get_user_model().objects.create_user("second"))
+        self.assertEqual(self.client.get(url).status_code, 400)
+        AcademicYear.objects.create(
+            teacher=get_user_model().objects.get(username="second"),
+            start=2026, targets={"4A": 1}, schedule=[]
+        )
+        self.assertEqual(self.client.get(url).json(), {"sets": [], "bank": []})
+
     def test_repeat_and_retry(self):
         self.publish()
         first = self.submit().json()["sets"][0]

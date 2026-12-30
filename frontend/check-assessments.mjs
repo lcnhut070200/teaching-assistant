@@ -220,6 +220,24 @@ try {
     await teacher.getByLabel("Nội dung câu 1").inputValue(),
     "Choose the colour.",
   );
+  django(`
+year = AcademicYear.objects.get(teacher__username=name)
+year.targets = {"4A": 1, "4B": 0}
+year.save()
+StudentRoster.objects.create(year=year, class_code="4B", join_code=token_urlsafe(24))
+`);
+  await teacher.goto(origin + "?year=2026&step=assessments");
+  await teacher.getByText("Tổng số đề", {exact:true}).waitFor();
+  await button(teacher, "Mở chi tiết").waitFor();
+  await teacher.getByLabel("Tìm đề thi").fill("no matches");
+  await teacher.getByText("Không có đề phù hợp với bộ lọc.").waitFor();
+  await teacher.getByLabel("Tìm đề thi").fill(title);
+  await button(teacher, "Mở chi tiết").click();
+  await teacher.locator("article").filter({hasText:title}).waitFor();
+  await button(teacher, "Quay lại thư viện đề thi").click();
+  await button(teacher, "Tạo đề thi").click();
+  await button(teacher, "Soạn đề thủ công").click();
+  await form.locator("#assessment-title").waitFor();
   if (process.argv.includes("--screenshots")) {
     const folder = resolve(root, "docs/user-guide/screenshots");
     writeFileSync(resolve(folder, "26-missing.png"), missing);

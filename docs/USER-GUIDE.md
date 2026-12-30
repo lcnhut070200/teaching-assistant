@@ -36,7 +36,7 @@
 ## Start here
 
 1. [Register or sign in](#1-register-and-sign-in).
-2. Open **Năm học** (School year), [enter school details](#2-set-up-the-school-year) and [create a class](#21-create-a-class). Use a class code such as `4C12`.
+2. Open **Lớp học** (Classes) and start school year setup, [enter school details](#2-set-up-the-school-year) and [create a class](#21-create-a-class). Use a class code such as `4C12`.
 
 ![Welcome screen](user-guide/screenshots/31-welcome.png)
 
@@ -44,7 +44,7 @@ Open the palette menu **Giao diện** at the top to try **Xanh ngọc tươi** (
 
 **After saving your class, choose a task.**
 
-- **Manage a class** — [Add students](#5-manage-students-with-excel) to [assign work](#6-create-assignments-and-receive-submissions), [run tests](#7-create-an-online-assessment), [publish practice](#9-import-a-question-set-and-create-practice) or [take attendance](#10-manage-a-homeroom-class). These tasks work before you have a timetable.
+- **Manage a class** — [Add students](#5-manage-classes-and-students-with-excel) to [assign work](#6-create-assignments-and-receive-submissions), [run tests](#7-create-an-online-assessment), [publish practice](#9-import-a-question-set-and-create-practice) or [take attendance](#10-manage-a-homeroom-class). These tasks work before you have a timetable.
 - **Prepare a weekly report** — [Upload grade materials](#3-upload-teaching-materials), [schedule periods](#31-schedule-periods) and [export Word](#4-preview-and-export-the-weekly-report). You can skip student entry.
 
 ## 1. Register and sign in
@@ -81,19 +81,23 @@ Each school year can have one **homeroom class** and multiple **subject classes*
 
 1. Select **Thêm lớp** (Add class). Enter a name such as `4C12`. The first digit identifies grade 4.
 2. Confirm the class name. Repeat for other classes, then save the school year.
-3. Select **Lưu lớp học** (Save class). Open **Class** or **Classes**, then choose the class before importing its roster.
+3. Select **Lưu lớp học** (Save class). Open **Lớp học**, then choose the class before importing its roster.
 
 > Check the curriculum plan (PPCT) for weekly periods when preparing the report timetable.
 
 ## 2.2. Choose your first task
 
-![Step 3, choose a task](user-guide/screenshots/34-goals.png)
+![Class list](user-guide/screenshots/34-goals.png)
 
-When **Bạn muốn làm gì trước?** appears, choose a task for today.
+1. Open **Lớp học** (Classes). Search by class code or filter by grade and teaching role. Check the active student count on each card.
+2. Select a class name. Use **Quay lại danh sách lớp** to switch back to the list.
 
-- **Chuẩn bị báo giảng** (Prepare a report) — [Upload the curriculum plan and lesson PDFs by grade](#3-upload-teaching-materials), [schedule periods](#31-schedule-periods), then [preview and export Word](#4-preview-and-export-the-weekly-report). Classes 4A and 4B share grade 4 materials.
-- **Quản lý lớp và giao bài** (Manage a class and assign work) — [Import students](#5-manage-students-with-excel) from Excel or enter names manually. [Assign work](#6-create-assignments-and-receive-submissions) and send each student their own private link.
-- **Đến Trang chủ** (Go to Home) — [Review class activity](#23-use-the-teacher-home) and choose a task later.
+![Inside a class](user-guide/screenshots/36-classes.png)
+
+3. Choose **Học sinh** to [add students](#5-manage-classes-and-students-with-excel), assign work or post announcements. No timetable is required.
+4. To prepare reports, choose **PPCT** for [grade materials](#3-upload-teaching-materials), then **Thời khóa biểu** for [scheduling](#31-schedule-periods). Open **Tiện ích** to [export Word](#4-preview-and-export-the-weekly-report).
+
+> Open **Đề thi**, **Ôn tập** or **Kết quả** inside a class to see its records. Open the same item from the sidebar to see all classes in the school year.
 
 ## 2.3. Use the teacher home
 
@@ -108,7 +112,7 @@ After signing in with a saved school year, **Home** shows the active school year
 
 ![Teaching materials](user-guide/screenshots/05-materials.png)
 
-1. Open **Materials** and select a grade.
+1. Open **Lớp học → class name → PPCT** and select a grade.
 2. Choose **Curriculum plan**, **Lesson plans** or **Word template**.
 3. Upload PDF curriculum and lesson files. Word templates use `.docx`.
 4. Wait for the saved confirmation.
@@ -131,7 +135,7 @@ This is a separate **weekly report** branch. It is not required to create classe
 
 ![Weekly preview](user-guide/screenshots/06-weekly-preview.png)
 
-1. Open **Teaching report** and select a week.
+1. Open **Tiện ích → Mở xuất báo giảng** and select a week.
 2. Review each grade, lesson, date and period.
 3. Update notes or holidays when needed.
 4. Select **Continue to preview**.
@@ -143,7 +147,7 @@ This is a separate **weekly report** branch. It is not required to create classe
 
 ![Student management](user-guide/screenshots/03-students.png)
 
-1. Open **Classes** and select a class.
+1. Open **Lớp học → class name → Học sinh**.
 2. Download the bilingual Excel template.
 3. Fill `student_code`, `display_name` and `group`. Only `display_name` is required. Format codes as **Text** to preserve leading zeroes.
 4. Upload one `.xlsx` file, up to 5 MB and 500 students.
@@ -162,7 +166,7 @@ This is a separate **weekly report** branch. It is not required to create classe
 
 The **Question bank** contains both practice sets and tests. Assigning from the bank shows the questions for review before the assignment is sent.
 
-1. In **Classes**, select **Choose from Question bank** to choose a published practice set or test, or enter a new written assignment.
+1. In **Lớp học → class name → Học sinh → Bài tập**, select **Choose from Question bank** to choose a published practice set or test, or enter a new written assignment.
 2. Select **Assign to class**.
 3. Copy the shared link for reading the prompt.
 4. Copy the private link for the matching student.
@@ -185,7 +189,7 @@ During an assessment, the draft saves automatically after an answer changes. Num
 
 ## 7. Create an online assessment
 
-1. Open **Assessments** and select a class.
+1. Open **Đề thi**. Check the total, open, draft and closed counts. Search by title, filter by class or status and sort the list. Choose **Mở chi tiết** for an existing exam or **Tạo đề thi** for a new one. Check the receiving class.
 2. Enter a title and instructions, then add single-choice, multiple-choice or short-text questions.
 3. Select **Save draft** and verify every prompt and answer before selecting **Open for students**.
 4. Share the class link for the assessment information and the matching private link with each student.
@@ -208,9 +212,9 @@ During an assessment, the draft saves automatically after an answer changes. Num
 
 ![Results](user-guide/screenshots/30-results.png)
 
-1. Open Results and choose a class, assessment, pupil name or code and date range. Apply the filters.
-2. Check online attempts in Vietnam time. The mean uses percentages across graded attempts including retakes.
-3. Download Excel for the applied filters or clear them to see the class again.
+1. Open **Kết quả**. Keep all classes or select one. Filter by exam, pupil name or code and date range. Apply the filters.
+2. Check submission times in Vietnam time, submission count and exams with submissions. Each graded attempt, including retakes, counts once toward the mean out of 10 and the share scoring at least 8/10. Pending grades are excluded.
+3. Download Excel to include all matching pages. Clear filters to restore all classes.
 
 ![Students still to submit](user-guide/screenshots/26-missing.png)
 
@@ -235,7 +239,7 @@ During an assessment, the draft saves automatically after an answer changes. Num
 
 ![Create a practice set](user-guide/screenshots/14-practice.png)
 
-1. Open **Question bank** and upload a DOCX or PDF with numbered questions, A/B/C/D options and an answer key.
+1. Open **Ôn tập**. Review total and open sets, participants and attempts. Each pupil counts once per set, including when they try again. Select **Tạo đề ôn tập** and upload a DOCX or PDF with numbered questions, A/B/C/D options and an answer key.
 2. Select **Preview imported questions**. The system reads the text only, stores no source file and never publishes automatically.
 3. Check prompts, answers, explanations and warnings, then correct any issue.
 4. Choose the set type, due date and classes.
@@ -264,7 +268,7 @@ During an assessment, the draft saves automatically after an answer changes. Num
 
 ![Random student picker](user-guide/screenshots/18-picker.png)
 
-1. In **Chủ nhiệm**, select the class and date. Mark students **Có mặt** (present) or **Muộn** (late). The picker stays disabled until someone qualifies.
+1. In **Chủ nhiệm → Nề nếp**, select the class and date. Mark students **Có mặt** (present) or **Muộn** (late). The picker stays disabled until someone qualifies.
 2. Select **Gọi ngẫu nhiên**. Check the name and code to distinguish students with the same name.
 3. Continue until everyone has had a turn. No student repeats within a round. Select **Bắt đầu lại** at any time to start over.
 
@@ -274,7 +278,7 @@ During an assessment, the draft saves automatically after an answer changes. Num
 
 ![Teacher announcement panel](user-guide/screenshots/19-announcements.png)
 
-1. Open **Học sinh** and select a class with a roster. Verify the class name in **Thông báo lớp**.
+1. Open **Lớp học → class name → Học sinh → Thông báo**. Verify the class name in **Thông báo lớp**.
 2. Enter a title (up to 200 characters) and message (up to 5,000 characters). Select **Đăng thông báo** and check the publication time.
 3. Students can reopen the class or individual link to read the notice. Save any work before reloading.
 4. Select **Thu hồi** beside the title to hide it on subsequent loads. Teachers retain the publication and withdrawal times.
@@ -287,7 +291,7 @@ During an assessment, the draft saves automatically after an answer changes. Num
 
 ![Teacher attempt history](user-guide/screenshots/21-retake.png)
 
-1. Open **Kiểm tra**, select the class and click **Cập nhật**. Check the name and student code on an open test. Finish grading any written answers first.
+1. Open **Đề thi**, select the class and click **Cập nhật**. Check the name and student code on an open test. Finish grading any written answers first.
 2. Use **Tùy chọn làm lại** for a private reason or optional start deadline in Vietnam time. The original assessment deadline still applies.
 3. Select **Cho làm lại** on the latest graded attempt. Look for **Đã cấp lượt làm lại**.
 4. Refresh after submission to compare attempts. Reports and CSV count the most recent submission per student, even if its score is lower. An unfinished retake leaves the existing submission in the report. New written answers need grading before the new score counts.
@@ -301,7 +305,7 @@ During an assessment, the draft saves automatically after an answer changes. Num
 
 ![Class activity timeline](user-guide/screenshots/23-activity.png)
 
-1. Open **Chủ nhiệm** and select a class. The timeline lists up to 50 recent events across all weeks and months.
+1. Open **Chủ nhiệm → Tổng quan** and select a class. The timeline lists up to 50 recent events across all weeks and months.
 2. Review notice publication or withdrawal, assessment opening or closure, submission totals, retake grants and daily attendance totals.
 3. Select **Làm mới nhật ký** to load current data. Tab to the list and use arrow keys to scroll it with the keyboard.
 
@@ -311,7 +315,7 @@ During an assessment, the draft saves automatically after an answer changes. Num
 
 ![Paper answer entry](user-guide/screenshots/24-paper-results.png)
 
-1. In **Kiểm tra**, open a published or closed assessment and select **Mở nhập bài giấy**.
+1. In **Đề thi**, open a published or closed assessment and select **Mở nhập bài giấy**.
 2. Enter every reference answer and select **Lưu đáp án**. Use **In phiếu trả lời** for blank student sheets or **In đáp án** for the teacher copy.
 3. Enter a score and comment for each student and select **Lưu điểm bài giấy**. Confirm a second save when replacing an existing result.
 4. Check the success message and reload to verify the saved result.

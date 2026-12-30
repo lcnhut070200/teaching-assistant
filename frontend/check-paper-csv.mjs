@@ -93,7 +93,7 @@ try {
     viewport: { width: 1360, height: 1100 },
   });
   teacher.setDefaultTimeout(10000);
-  await teacher.goto(origin + "?year=2026&step=assessments");
+  await teacher.goto(origin + "?year=2026&step=assessments&class=4A");
   await teacher.locator("#username").fill(username);
   await teacher.locator("#password").fill(password);
   await button(teacher, "Đăng nhập").click();

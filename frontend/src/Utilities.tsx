@@ -1,9 +1,14 @@
-import { FileDown, FileText, Gamepad2, Shuffle } from "lucide-react";
+import { FileDown, FileText, Shuffle } from "lucide-react";
 import { Button } from "./components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "./components/ui/card";
 
-type Props = { onNavigate: (page: string) => void };
-export function Utilities({ onNavigate }: Props) {
+type Props = {
+  room?: string;
+  grades: number[];
+  readiness: Record<number, string | undefined>;
+  onNavigate: (page: string) => void;
+};
+export function Utilities({ onNavigate, room, grades, readiness }: Props) {
   return (
     <section className="grid gap-5" aria-labelledby="utilities-heading">
       <div>
@@ -23,28 +28,39 @@ export function Utilities({ onNavigate }: Props) {
           </CardHeader>
           <CardContent className="grid gap-3">
             <p className="text-sm text-muted-foreground">
-              Chọn lớp, tuần và mẫu Word để tạo file báo giảng.
+              Chọn tuần ở trên. Mỗi khối có một tệp Word riêng. Có thể dùng mẫu
+              mặc định hoặc mẫu của trường.
             </p>
+            {grades.map((g) => (
+              <p key={g} className="text-sm">
+                Khối {g} · {readiness[g] || "Đủ tài liệu"}
+              </p>
+            ))}
+            <Button variant="outline" onClick={() => onNavigate("week")}>
+              Xem trước báo giảng
+            </Button>
             <Button onClick={() => onNavigate("export")}>
               Mở xuất báo giảng
             </Button>
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              <Shuffle aria-hidden /> Gọi học sinh
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground">
-              Công cụ chọn học sinh ngẫu nhiên theo lớp.
-            </p>
-            <Button variant="outline" onClick={() => onNavigate("homeroom")}>
-              Mở Chủ nhiệm
-            </Button>
-          </CardContent>
-        </Card>
+        {room && (
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                <Shuffle aria-hidden /> Gọi học sinh
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-muted-foreground">
+                Công cụ chọn học sinh ngẫu nhiên theo lớp.
+              </p>
+              <Button variant="outline" onClick={() => onNavigate("picker")}>
+                Mở lớp {room}
+              </Button>
+            </CardContent>
+          </Card>
+        )}
         <Card>
           <CardHeader>
             <CardTitle>

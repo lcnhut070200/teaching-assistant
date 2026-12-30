@@ -18,15 +18,23 @@ Checklist này dùng cho một giáo viên nghiệm thu trên dữ liệu mẫu.
 - [ ] Sửa và xóa học sinh, rồi tải lại trang để xác nhận dữ liệu được giữ.
 - [ ] Giao một bài tập sau khi có lớp và học sinh, không cần PPCT hoặc thời khóa biểu.
 
-## B.1. Nhánh báo giảng
+## B.1. Thư viện lớp học
 
-- [ ] Mở **Tài liệu**, chọn khối và tải PPCT, giáo án cùng mẫu Word nếu có.
-- [ ] Trong **Báo giảng**, khai báo số tiết theo PPCT và xếp lớp vào thời khóa biểu.
+- [ ] Mở **Lớp học** và thấy thẻ của tất cả lớp trong năm học.
+- [ ] Tìm theo mã lớp, lọc theo khối và lọc theo vai trò chủ nhiệm/bộ môn.
+- [ ] Mỗi thẻ hiển thị đúng số học sinh đang hoạt động.
+- [ ] Chọn thẻ để mở Học sinh, PPCT, TKB, Đề thi, Ôn tập và Kết quả.
+- [ ] Nhấn quay lại để trở về danh sách lớp.
+
+## B.2. Nhánh báo giảng
+
+- [ ] Mở **Lớp học → tên lớp → PPCT**, chọn khối và tải PPCT, giáo án cùng mẫu Word nếu có.
+- [ ] Trong **Thời khóa biểu**, khai báo số tiết theo PPCT và xếp lớp vào thời khóa biểu.
 - [ ] Chọn đúng **Thứ Hai của tuần 1**.
 - [ ] Lưu và tải lại trang, kiểm tra cảnh báo dư hoặc thiếu tiết chỉ rõ đúng lớp và tiết.
 - [ ] Xác nhận danh sách và bài đã giao của cả hai lớp vẫn còn sau khi xếp lịch.
 - [ ] Thử xuất báo giảng cho một khối chưa có học sinh.
-- [ ] Mở **Báo giảng**, chọn tuần, kiểm tra bài học và ngày dạy.
+- [ ] Mở **Tiện ích → Mở xuất báo giảng**, chọn tuần, kiểm tra bài học và ngày dạy.
 - [ ] Đánh dấu ngày nghỉ, kiểm tra tiết dự phòng và xem lại bản xem trước.
 - [ ] Xuất Word mặc định, xuất theo mẫu và mở từng file để kiểm tra bố cục.
 - [ ] Với nhiều khối, tải ZIP và kiểm tra đủ một file Word cho mỗi khối sẵn sàng.
@@ -64,6 +72,14 @@ Checklist này dùng cho một giáo viên nghiệm thu trên dữ liệu mẫu.
 - [ ] Ghi ngày, thiết bị, kết quả và lỗi gặp phải. Không chụp liên kết riêng.
 
 
+## D.2. Thống kê thư viện
+
+- [ ] **Đề thi** hiển thị tổng số, đang mở, bản nháp và đã đóng.
+- [ ] **Ôn tập** hiển thị tổng số, số người tham gia và số lượt hoàn thành.
+- [ ] **Kết quả** hiển thị lượt nộp, điểm trung bình, tỷ lệ đạt từ 8/10 và số đề có bài nộp.
+- [ ] Thử hai lượt đã chấm 1/5 và 8/10 cùng một bài chờ chấm. Kỳ vọng trung bình 5/10, tỷ lệ đạt từ 8/10 là 50%.
+- [ ] Lọc theo lớp và xác nhận các thẻ, bảng kết quả và file Excel chỉ chứa dữ liệu lớp đã chọn.
+
 ## E. Kết quả kiểm thử tự động
 
 Lệnh đã chạy trong phase này:
@@ -72,6 +88,9 @@ Lệnh đã chạy trong phase này:
 .venv/bin/python backend/manage.py test plans
 npm run build --prefix frontend
 cd frontend && node check-workflow.mjs
+cd frontend && node check-onboarding.mjs
+cd frontend && node check-assessments.mjs
+cd frontend && node check-practice.mjs
 cd frontend && node check-auth.mjs
 cd frontend && node check-schedule.mjs
 cd frontend && node check-lesson-types.mjs

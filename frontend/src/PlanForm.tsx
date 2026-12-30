@@ -37,6 +37,7 @@ export type Year = {
   firstMonday?: string | null;
   homeroomClass?: string;
   availableClasses?: string[];
+  studentCounts?: Record<string, number>;
 };
 export type Draft = {
   week: number;
@@ -382,7 +383,7 @@ export function PlanForm({
         {onboarding && !draft && (
           <div className="grid gap-1">
             <p className="text-sm font-semibold text-primary">
-              Bước {schoolStep ? 1 : 2} trên 3 · Năm học {year}–{year + 1}
+              Bước {schoolStep ? 1 : 2} trên 2 · Năm học {year}–{year + 1}
             </p>
             <h2
               ref={heading}

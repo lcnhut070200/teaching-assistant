@@ -41,6 +41,21 @@ class ClassroomTest(TestCase):
             self.path, dict(action="confirm", approved="yes", token=data["token"])
         )
 
+    def test_year_counts_active_students_in_current_classes_only(self):
+        url = "/api/years/2026/"
+        expected = {"4A": 0, "4B": 0}
+        for year in AcademicYear.objects.all():
+            for code in ["4B", "4C"]:
+                roster = StudentRoster.objects.create(year=year, class_code=code)
+                roster.students.create(student_code="old", display_name="Old", active=False)
+                if year.teacher.username == "other" or code == "4C":
+                    roster.students.create(student_code="extra", display_name="Extra")
+        self.assertEqual(self.client.get(url).json()["studentCounts"], expected)
+        self.confirm(self.preview(["001", "An"], ["002", "Minh"]))
+        self.assertEqual(self.client.get(url).json()["studentCounts"], {"4A": 2, "4B": 0})
+        self.confirm(self.preview(["001", "An"], mode="replace"))
+        self.assertEqual(self.client.get(url).json()["studentCounts"], {"4A": 1, "4B": 0})
+
     def test_import(self):
         for rows in [(["a", "An"], ["A", "Nam"]), (["001", "An"], ["002", "=1+1"])]:
             self.assertFalse(self.preview(*rows)["token"])

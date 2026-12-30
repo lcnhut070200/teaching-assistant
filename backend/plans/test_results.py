@@ -35,3 +35,34 @@ class ResultsTest(TestCase):
         self.assertEqual(len(parsed.json()["questions"]), 2)
         self.client.force_login(get_user_model().objects.create_user("other"))
         self.assertEqual(self.client.post(path, {"xlsx": 1}).status_code, 400)
+
+    def test_across_classes_and_filtered_export(self):
+        teacher = get_user_model().objects.create_user("owner")
+        self.client.force_login(teacher)
+        year = AcademicYear.objects.create(teacher=teacher, start=2026, targets={"4A": 0, "4B": 2}, schedule=[])
+        other = AcademicYear.objects.create(teacher=get_user_model().objects.create_user("peer"),
+                                            start=2026, targets={"4A": 2}, schedule=[])
+        for owner, code, score in [(other, "4A", 0), (year, "4C", 0), (year, "4A", 1), (year, "4B", 4)]:
+            roster = StudentRoster.objects.create(year=owner, class_code=code)
+            pupil = roster.students.create(student_code="001", display_name="Pupil " + code)
+            test = roster.assessment_set.create(title="Quiz", status="closed")
+            test.attempts.create(student=pupil, status="submitted", submitted=timezone.now(),
+                                 score=score, max_score=5)
+        test.attempts.create(student=pupil, status="pending", submitted=timezone.now(),
+                             max_score=5, attempt_no=2)
+        path = "/api/years/2026/results/?all=1"
+        data = self.client.post(path).json()
+        self.assertEqual(data["totalSubmissions"], 3)
+        self.assertEqual(data["participants"], 2)
+        self.assertEqual(data["graded"], 2)
+        self.assertEqual(data["average"], 50)
+        self.assertEqual(data["highScoreRate"], 50)
+        self.assertEqual(data["examCount"], 2)
+        self.assertEqual(len(data["exams"]), 2)
+        self.assertEqual({r["classCode"] for r in data["rows"]}, {"4A", "4B"})
+        self.assertEqual(self.client.post(path + "&class=4A").json()["average"], 20)
+        self.assertEqual(self.client.post(path + "&class=4C").status_code, 400)
+        self.assertEqual(self.client.post(path, {"to": "2000-01-01"}).json()["rows"], [])
+        self.assertEqual(self.client.post(path, {"exam": test.pk}).json()["totalSubmissions"], 2)
+        sheet = load_workbook(BytesIO(self.client.post(path, {"search": "4b", "xlsx": 1}).content)).active
+        self.assertEqual([cell.value for cell in sheet["A"]], ["Lớp", "4B", "4B"])

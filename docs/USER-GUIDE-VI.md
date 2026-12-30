@@ -43,7 +43,7 @@
 ## Bắt đầu tại đây
 
 1. [Đăng ký hoặc đăng nhập](#1-đăng-ký-và-đăng-nhập).
-2. Mở **Năm học**, [nhập thông tin trường](#2-thiết-lập-năm-học) rồi [tạo lớp](#21-tạo-lớp-học). Chỉ cần tên lớp, ví dụ `4C12`.
+2. Mở **Lớp học** để thiết lập năm học, [nhập thông tin trường](#2-thiết-lập-năm-học) rồi [tạo lớp](#21-tạo-lớp-học). Chỉ cần tên lớp, ví dụ `4C12`.
 
 ![Màn hình bắt đầu sử dụng](user-guide/screenshots/31-welcome.png)
 
@@ -97,20 +97,24 @@ Mỗi năm học có một **lớp chủ nhiệm** (nếu bạn là giáo viên 
 
 ## 2.2. Chọn việc cần làm
 
-![Bước 3, chọn công việc đầu tiên](user-guide/screenshots/34-goals.png)
+![Danh sách lớp](user-guide/screenshots/34-goals.png)
 
-Khi thấy **Bạn muốn làm gì trước?**, chọn một việc phù hợp với hôm nay.
+1. Mở **Lớp học**. Tìm theo mã lớp hoặc lọc theo khối và vai trò. Đối chiếu sĩ số trên thẻ với số học sinh đang học.
+2. Nhấn tên lớp. Bạn có thể chọn **Quay lại danh sách lớp** để đổi lớp.
 
-- **Chuẩn bị báo giảng** — [Tải PPCT và giáo án theo khối](#3-tải-tài-liệu), [xếp lịch](#31-xếp-thời-khóa-biểu), sau đó [xem trước và xuất Word](#4-xem-trước-và-xuất-báo-giảng). Lớp 4A và 4B dùng chung tài liệu khối 4.
-- **Quản lý lớp và giao bài** — [Nhập học sinh](#5-quản-lý-lớp-học-và-học-sinh-bằng-excel) bằng Excel hoặc [nhập thủ công](#nhập-thủ-công). [Giao bài](#6-giao-bài-và-nhận-bài-nộp) và gửi đúng liên kết riêng cho từng em.
-- **Đến Trang chủ** — [Xem công việc của từng lớp](#23-sử-dụng-trang-chủ-giáo-viên) và chọn việc khác khi cần.
+![Các công việc trong một lớp](user-guide/screenshots/36-classes.png)
+
+3. Chọn **Học sinh** để [nhập danh sách](#5-quản-lý-lớp-học-và-học-sinh-bằng-excel), giao bài hoặc đăng thông báo. Bạn chưa cần xếp thời khóa biểu.
+4. Nếu cần báo giảng, chọn **PPCT** để [tải tài liệu theo khối](#3-tải-tài-liệu), rồi chọn **Thời khóa biểu** để [xếp lịch](#31-xếp-thời-khóa-biểu). Vào **Tiện ích** để [xuất Word](#4-xem-trước-và-xuất-báo-giảng).
+
+> Mở **Đề thi**, **Ôn tập** hoặc **Kết quả** trong lớp để xem riêng lớp đó. Mở cùng mục ở thanh bên để xem tất cả lớp trong năm học.
 
 ## 2.3. Sử dụng Trang chủ giáo viên
 
 ![Trang chủ](user-guide/screenshots/27-home.png)
 
 1. Chọn lớp trong **Việc cần chú ý**. Kiểm tra số lượt chưa nộp và số bài chờ chấm.
-2. Mở **Lớp học**, **Kiểm tra**, **Chủ nhiệm** hoặc **Kết quả** để tiếp tục với lớp đã chọn. Khi tạo bộ ôn tập, kiểm tra lại danh sách lớp trước khi giao.
+2. Mở **Lớp học**, **Đề thi**, **Chủ nhiệm** hoặc **Kết quả** để tiếp tục với lớp đã chọn. Khi tạo bộ ôn tập, kiểm tra lại danh sách lớp trước khi giao.
 
 Sau khi đăng nhập vào năm học đã lưu, **Trang chủ** hiển thị năm học, tuần hiện tại, số lớp và tình trạng tài liệu. Dùng các nút nhanh để tiếp tục báo giảng, quản lý học sinh, tạo bài kiểm tra, tạo bộ ôn tập, mở lớp chủ nhiệm hoặc thay đổi thiết lập. Chọn **Kiểm tra tài liệu** khi một khối còn thiếu PPCT hoặc giáo án.
 
@@ -118,7 +122,7 @@ Sau khi đăng nhập vào năm học đã lưu, **Trang chủ** hiển thị n�
 
 ![Thư viện tài liệu](user-guide/screenshots/05-materials.png)
 
-1. Mở **Tài liệu** và chọn khối lớp.
+1. Mở **Lớp học → tên lớp → PPCT** và chọn khối lớp.
 2. Chọn **Phân phối chương trình**, **Giáo án** hoặc **Mẫu Word của trường**.
 3. Tải PPCT và giáo án dạng PDF. Mẫu Word dùng định dạng `.docx`.
 4. Đợi thông báo lưu thành công.
@@ -141,7 +145,7 @@ Sau khi đăng nhập vào năm học đã lưu, **Trang chủ** hiển thị n�
 
 ![Bản xem trước báo giảng](user-guide/screenshots/06-weekly-preview.png)
 
-1. Mở **Báo giảng** và chọn tuần.
+1. Mở **Tiện ích → Mở xuất báo giảng** và chọn tuần.
 2. Kiểm tra từng khối, bài học, ngày dạy và số tiết.
 3. Cập nhật ghi chú hoặc ngày nghỉ nếu cần.
 4. Chờ hệ thống lưu thay đổi trước khi chuyển bước.
@@ -164,7 +168,7 @@ Sau khi đăng nhập vào năm học đã lưu, **Trang chủ** hiển thị n�
 
 ![Quản lý học sinh](user-guide/screenshots/03-students.png)
 
-1. Mở **Lớp học** và chọn lớp.
+1. Mở **Lớp học → tên lớp → Học sinh**.
 2. Nhấn **Tải mẫu Excel**.
 3. Điền các cột `student_code`, `display_name` và `group`. Chỉ `display_name` bắt buộc.
 4. Định dạng cột mã học sinh là **Text** để giữ số 0 ở đầu mã.
@@ -195,11 +199,11 @@ Chọn **Nhập thủ công**, nhập họ tên, mã học sinh và nhóm, sau �
 
 ## 6. Giao bài và nhận bài nộp
 
-**Kho đề** chứa cả đề ôn tập và đề kiểm tra. Khi giao từ Kho đề, hệ thống hiển thị lại câu hỏi để giáo viên kiểm tra trước khi giao.
+**Đề thi và Ôn tập** chứa cả đề ôn tập và đề kiểm tra. Khi giao từ Đề thi và Ôn tập, hệ thống hiển thị lại câu hỏi để giáo viên kiểm tra trước khi giao.
 
 ![Giao bài và chia sẻ liên kết](user-guide/screenshots/09-links.png)
 
-1. Trong **Lớp học**, nhấn **Chọn từ Kho đề** để chọn đề ôn tập hoặc đề kiểm tra đã công bố, hoặc nhập một bài tự luận mới.
+1. Trong **Lớp học → tên lớp → Học sinh → Bài tập**, nhấn **Chọn từ Đề thi và Ôn tập** để chọn đề ôn tập hoặc đề kiểm tra đã công bố, hoặc nhập một bài tự luận mới.
 2. Nhấn **Giao bài cho lớp**.
 3. Mở **Liên kết làm bài**. Sao chép **liên kết chung** để học sinh đọc đề.
 4. Sao chép **liên kết riêng** tương ứng với từng học sinh.
@@ -228,7 +232,7 @@ Trong bài kiểm tra, hệ thống tự lưu bản nháp sau khi em thay đổi
 
 ![Theo dõi bài chưa nộp](user-guide/screenshots/26-missing.png)
 
-1. Mở **Kiểm tra** và chọn lớp.
+1. Mở **Đề thi**. Xem tổng số đề, số đề đang mở, bản nháp và đề đã đóng. Tìm theo tên, lọc lớp hoặc trạng thái và sắp xếp danh sách. Nhấn **Mở chi tiết** với đề đã có hoặc **Tạo đề thi** để soạn mới. Kiểm tra lớp nhận đề.
 2. Nhập tên bài, hướng dẫn và thêm câu hỏi một đáp án, nhiều đáp án hoặc trả lời ngắn.
 3. Chọn **Lưu bản nháp**. Kiểm tra lại nội dung và đáp án trước khi chọn **Mở cho học sinh**.
 4. Gửi liên kết lớp để học sinh xem thông tin và gửi liên kết riêng cho từng học sinh làm bài.
@@ -243,7 +247,7 @@ Trong bài kiểm tra, hệ thống tự lưu bản nháp sau khi em thay đổi
 
 ![Soạn đề](user-guide/screenshots/28-assessments.png)
 
-1. Mở **Kiểm tra**. Chọn **Soạn đề thủ công** hoặc **Nhập đề Word/PDF**.
+1. Mở **Đề thi → Tạo đề thi**. Chọn **Soạn đề thủ công** hoặc **Nhập đề Word/PDF**.
 2. Khi nhập, chọn **Tải mẫu** nếu cần. Tải DOCX hoặc PDF có văn bản, tối đa 5 MB. Chọn **Xem trước đề nhập** rồi kiểm tra câu hỏi và đáp án.
 3. Lưu nháp và mở bài. Chọn **Chia sẻ liên kết lớp** để đến mục Học sinh.
 4. Để dùng lại đề, tìm theo tên, lọc trạng thái hoặc sắp xếp. Chọn **Sao chép**, chỉnh nội dung rồi lưu thành bản mới.
@@ -252,9 +256,9 @@ Trong bài kiểm tra, hệ thống tự lưu bản nháp sau khi em thay đổi
 
 ![Lịch sử kết quả](user-guide/screenshots/30-results.png)
 
-1. Mở **Kết quả** và chọn lớp. Nhập mã hoặc tên học sinh, chọn đề và khoảng ngày rồi nhấn **Áp dụng bộ lọc**.
-2. Kiểm tra từng lần nộp trực tuyến theo giờ Việt Nam. Điểm trung bình tính theo phần trăm của từng lượt đã chấm, kể cả lần làm lại.
-3. Chọn **Tải Excel theo kết quả hiển thị**. Nhấn **Xóa bộ lọc** để xem lại cả lớp.
+1. Mở **Kết quả**. Giữ **Tất cả lớp** hoặc chọn một lớp. Nhập mã hoặc tên học sinh, chọn đề và khoảng ngày rồi nhấn **Áp dụng bộ lọc**.
+2. Xem giờ nộp theo giờ Việt Nam, số lượt nộp và số đề có bài nộp. Điểm trung bình và tỷ lệ đạt từ 8/10 tính trên từng lượt đã chấm sau khi quy đổi về thang 10, kể cả lần làm lại. Bài chờ chấm chưa tính vào hai chỉ số này.
+3. Chọn **Tải Excel toàn bộ kết quả đã lọc** để lấy cả các trang khác. Nhấn **Xóa bộ lọc** để xem lại tất cả lớp.
 
 ## 6.2.1. Tiếp tục và nộp bài kiểm tra
 
@@ -277,7 +281,7 @@ Trong bài kiểm tra, hệ thống tự lưu bản nháp sau khi em thay đổi
 
 ![Tạo bộ đề ôn tập](user-guide/screenshots/14-practice.png)
 
-1. Mở **Kho đề** và tải một file DOCX hoặc PDF có câu hỏi đánh số, lựa chọn A/B/C/D và đáp án.
+1. Mở **Ôn tập**. Xem tổng số đề ôn, số đề đang mở, lượt người tham gia và tổng lượt ôn. Mỗi em được tính một lần cho mỗi đề đã làm, dù ôn nhiều lượt. Nhấn **Tạo đề ôn tập** và tải một file DOCX hoặc PDF có câu hỏi đánh số, lựa chọn A/B/C/D và đáp án.
 2. Chọn **Xem trước đề nhập**. Hệ thống chỉ đọc văn bản, không lưu file và không tự công bố đề.
 3. Kiểm tra câu hỏi, đáp án, giải thích và các cảnh báo rồi sửa nếu cần.
 4. Chọn loại bộ đề, hạn làm bài và các lớp được giao.
@@ -306,7 +310,7 @@ Trong bài kiểm tra, hệ thống tự lưu bản nháp sau khi em thay đổi
 
 ![Gọi học sinh trong lớp](user-guide/screenshots/18-picker.png)
 
-1. Trong **Chủ nhiệm**, chọn lớp và ngày. Đánh dấu **Có mặt** hoặc **Muộn** cho các em đang ở lớp. Nếu chưa có em nào thuộc hai nhóm này, nút gọi sẽ bị khóa.
+1. Trong **Chủ nhiệm → Nề nếp**, chọn lớp và ngày. Đánh dấu **Có mặt** hoặc **Muộn** cho các em đang ở lớp. Nếu chưa có em nào thuộc hai nhóm này, nút gọi sẽ bị khóa.
 2. Chọn **Gọi ngẫu nhiên**. Kiểm tra tên và mã học sinh để phân biệt các em trùng tên.
 3. Tiếp tục gọi đến khi hết lượt. Mỗi em chỉ được gọi một lần trong vòng. Chọn **Bắt đầu lại** để mở vòng mới bất cứ lúc nào.
 
@@ -316,7 +320,7 @@ Trong bài kiểm tra, hệ thống tự lưu bản nháp sau khi em thay đổi
 
 ![Thông báo phía giáo viên](user-guide/screenshots/19-announcements.png)
 
-1. Mở **Lớp học**, chọn lớp đã nhập danh sách và tìm **Thông báo lớp**. Kiểm tra tên lớp trước khi đăng.
+1. Mở **Lớp học → tên lớp → Học sinh → Thông báo**. Kiểm tra tên lớp trước khi đăng.
 2. Nhập tiêu đề (tối đa 200 ký tự) và nội dung (tối đa 5.000 ký tự). Chọn **Đăng thông báo** và kiểm tra thời gian đăng bên dưới.
 
 > **Lưu ý:** Bất kỳ ai có liên kết lớp hoặc liên kết cá nhân hợp lệ đều có thể đọc thông báo. Không đăng điểm, ghi chú riêng hay đường dẫn cá nhân.
@@ -334,7 +338,7 @@ Trong bài kiểm tra, hệ thống tự lưu bản nháp sau khi em thay đổi
 
 ![So sánh hai lần nộp bài](user-guide/screenshots/21-retake.png)
 
-1. Mở **Kiểm tra**, chọn lớp và nhấn **Cập nhật**. Tìm bài đang mở, kiểm tra tên và mã học sinh. Nếu có câu trả lời ngắn, chấm xong trước khi cấp lượt.
+1. Mở **Đề thi**, chọn lớp và nhấn **Cập nhật**. Tìm bài đang mở, kiểm tra tên và mã học sinh. Nếu có câu trả lời ngắn, chấm xong trước khi cấp lượt.
 2. Mở **Tùy chọn làm lại** nếu muốn nhập lý do riêng hoặc hạn bắt đầu theo giờ Việt Nam. Để trống hạn nếu chỉ áp dụng thời hạn chung của bài.
 3. Nhấn **Cho làm lại** ở lần gần nhất. Kiểm tra dòng **Đã cấp lượt làm lại**.
 4. Sau khi học sinh nộp, nhấn **Cập nhật** để so sánh các lần làm. Báo cáo và CSV tính lần nộp mới nhất của từng học sinh, kể cả khi điểm thấp hơn.
@@ -355,7 +359,7 @@ Trong bài kiểm tra, hệ thống tự lưu bản nháp sau khi em thay đổi
 
 ![Nhật ký hoạt động lớp](user-guide/screenshots/23-activity.png)
 
-1. Mở **Chủ nhiệm** và chọn lớp. Nhật ký hiển thị tối đa 50 hoạt động mới nhất. Bộ lọc tuần hoặc tháng chỉ áp dụng cho báo cáo điểm danh.
+1. Mở **Chủ nhiệm → Tổng quan** và chọn lớp. Nhật ký hiển thị tối đa 50 hoạt động mới nhất. Bộ lọc tuần hoặc tháng chỉ áp dụng cho báo cáo điểm danh.
 2. Xem thời điểm đăng hoặc thu hồi thông báo, mở hoặc đóng bài kiểm tra, số lượt nộp, cấp lượt làm lại và tổng hợp điểm danh theo ngày.
 3. Chọn **Làm mới nhật ký** để tải dữ liệu mới nhất. Có thể dùng phím Tab để đưa tiêu điểm vào danh sách rồi dùng phím mũi tên để cuộn.
 
@@ -365,7 +369,7 @@ Trong bài kiểm tra, hệ thống tự lưu bản nháp sau khi em thay đổi
 
 ![Nhập kết quả bài giấy](user-guide/screenshots/24-paper-results.png)
 
-1. Trong **Kiểm tra**, chọn bài đã mở hoặc đã đóng rồi chọn **Mở nhập bài giấy**.
+1. Trong **Đề thi**, chọn bài đã mở hoặc đã đóng rồi chọn **Mở nhập bài giấy**.
 2. Nhập đủ đáp án tham khảo cho từng câu và chọn **Lưu đáp án**. Chọn **In phiếu trả lời** để in phiếu trống cho học sinh hoặc **In đáp án** để in bản dành cho giáo viên.
 3. Nhập điểm và nhận xét cho từng học sinh rồi chọn **Lưu điểm bài giấy**. Nếu thay đổi kết quả đã lưu, xác nhận lần lưu thứ hai.
 4. Kiểm tra thông báo thành công và tải lại trang để xác nhận dữ liệu đã được lưu.

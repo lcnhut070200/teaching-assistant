@@ -45,3 +45,11 @@ Align the teacher workspace with the verified Ezthi model while preserving exist
 ## Verification gate
 
 Every phase requires frontend build, UI component checks, backend tests, an end-to-end browser journey, keyboard/mobile checks, authorization checks, empty states, error recovery and updated English/Vietnamese guides plus the Vietnamese PDF. Production remains unchanged until teacher acceptance.
+
+## Implementation verification record
+
+- Frontend production build and shared UI checks pass.
+- Django `plans` suite passes 117 tests with one intentional skip.
+- Onboarding, schedule, workflow, assessment and practice browser checks pass on desktop and mobile fixtures. Multi-grade workflow also passes.
+- English and Vietnamese guides, screenshots and the Vietnamese PDF were refreshed for the class library, global assessment libraries and utility export flow.
+- Final teacher acceptance remains a manual check against real school materials. No production deployment was made in this phase.

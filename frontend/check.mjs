@@ -136,9 +136,9 @@ try {
       );
       assert.equal(
         await page
-          .getByRole("button", { name: "Bước 4 · Xem trước" })
+          .getByRole("button", { name: "Xem trước", exact:true })
           .getAttribute("aria-current"),
-        "step",
+        "page",
       );
     };
     await page.goto(root + "?year=2026&week=14&step=week&grade=2");
@@ -153,7 +153,7 @@ try {
     async function library() {
       if (width < 768)
         await page.getByRole("button", { name: "Mở menu" }).click();
-      await page.getByRole("button", { name: "Tài liệu", exact: true }).click();
+      await page.getByRole("button", { name: "Tiện ích", exact: true }).click(); await setupButton("Mở tài liệu").click();
       await page.getByText("Chọn tệp", { exact: true }).waitFor();
     }
     await library();
@@ -315,14 +315,15 @@ try {
     await page.getByRole("button", { name: /Phân phối/ }).click();
     await page.getByText("PPCT-2.pdf").waitFor();
     assert.equal(new URL(page.url()).searchParams.get("grade"), "2");
-    for (const n of [3, 4, 5, 1]) {
-      const step = page.getByRole("button", {
-        name: new RegExp("^Bước " + n + " ·"),
-      });
-      await step.click();
+    for (const n of [3,4,5,1]) {
+      if(n===1){
+        if(width<768)await setupButton("Mở menu").click();
+        await setupButton("Lớp học").click();await setupButton("Chỉnh sửa danh sách lớp").click(); await page.reload();break;
+      }
+      const step=setupButton(["","","","Thời khóa biểu","Xem trước","Xuất Word"][n]);
+      if(n===4)await setupButton("Xem trước báo giảng").click(); else await step.click();
       await page.reload();
-      await step.waitFor();
-      assert.equal(await step.getAttribute("aria-current"), "step");
+      assert.equal(await step.getAttribute("aria-current"),"page");
       assert.equal(new URL(page.url()).searchParams.has("grade"), false);
       if (n === 4) await assertOverview();
       if (n === 5) {

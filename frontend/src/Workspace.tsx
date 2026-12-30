@@ -44,7 +44,7 @@ import { Choice } from "./Schedule";
 import { Library } from "./Library";
 import { SubmissionOverview } from "./SubmissionOverview";
 import { StudentRosterManager } from "./StudentRosterManager";
-import { Assessments } from "./Assessments";
+import { ExamLibrary } from "./ExamLibrary";
 import { Practice } from "./Practice";
 import { Homeroom } from "./Homeroom";
 import { ClassHub } from "./ClassHub";
@@ -239,15 +239,17 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
   function chooseClass(code: string) {
     setAssessmentClass(code);
     const url = new URL(location.href);
-    url.searchParams.set("class", code);
+    if (code) url.searchParams.set("class", code);
+    else url.searchParams.delete("class");
     history.replaceState(history.state, "", url);
   }
   const assessmentClasses = Object.keys(config.data?.targets ?? {}).sort(
     (a, b) => a.localeCompare(b, "vi", { numeric: true }),
   );
-  const assessmentCode = assessmentClasses.includes(assessmentClass)
+  const filterCode = assessmentClasses.includes(assessmentClass)
     ? assessmentClass
-    : (assessmentClasses[0] ?? "");
+    : "";
+  const assessmentCode = filterCode || (assessmentClasses[0] ?? "");
   const loadWeek = async (body?: FormData) =>
     combine(await api<Overview>(path, body));
   const draft = useQuery({
@@ -301,17 +303,14 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
   const saveYear = useMutation({
     mutationFn: (body: FormData) => api<Year>(base, body),
     onSuccess: async (data) => {
-      const firstSetup = !saved;
+      if (active !== "timetable") chooseClass("");
       const nextWeek =
         chosenWeek ?? (data.firstMonday ? weekFromMonday(data.firstMonday) : 1);
       const nextGrades = gradeOptions(data, nextWeek);
       const nextGrade = resolveGrade(nextGrades, grade);
       setCategory(undefined);
       setSelectedGrade(nextGrade);
-      setPage(
-        firstSetup ? "goals" : active === "timetable" ? "week" : "settings",
-        nextGrade,
-      );
+      setPage(active === "timetable" ? "timetable" : "classes", nextGrade);
       client.setQueryData([base], data);
       await client.invalidateQueries({
         predicate: (q) => String(q.queryKey[0]).startsWith(base + "weeks/"),
@@ -356,15 +355,33 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
     setPage("files", next);
     window.scrollTo(0, 0);
   }
-  async function navigate(id: string) {
+  async function navigate(id: string, global = false) {
     if (!(await canLeave())) return;
+    if (
+      (id === "settings" && scheduleDirty) ||
+      (id === "timetable" && saved && classDirty)
+    ) {
+      setPage(classDirty ? "settings" : "timetable");
+      window.scrollTo(0, 0);
+      return;
+    }
     setCategory(undefined);
+    if (global || id === "classes") {
+      chooseClass("");
+    }
+    if (id === "picker") {
+      id = "homeroom";
+      const url = new URL(location.href);
+      url.searchParams.set("room", "discipline");
+      history.replaceState(history.state, "", url);
+    }
     if (id === "homeroom" && config.data?.homeroomClass)
       chooseClass(config.data.homeroomClass);
     setPage(id);
     window.scrollTo(0, 0);
   }
   function chooseGrade(next: number) {
+    if (filterCode && Number(filterCode[0]) !== next) chooseClass("");
     setSelectedGrade(next);
     remember(year, chosenWeek, "files", next);
   }
@@ -373,9 +390,15 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
   return (
     <AppLayout
       navigation={{
-        items,
-        active: active === "goals" ? "home" : active,
-        onSelect: navigate,
+        items: items.filter(
+          (i) => i.id !== "homeroom" || config.data?.homeroomClass,
+        ),
+        active: ["students", "files", "settings", "timetable"].includes(active)
+          ? "classes"
+          : ["week", "export"].includes(active)
+            ? "utilities"
+            : active,
+        onSelect: (id) => navigate(id, true),
       }}
       actions={
         <>
@@ -404,35 +427,36 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
             change={async (i) => {
               if (!(await canLeave())) return;
               setCategory(undefined);
+              chooseClass("");
+              setSelectedGrade(0);
+              setCurrentPage("home");
               setYear(years[i]);
               setWeek(undefined);
-              remember(years[i], undefined);
+              remember(years[i], undefined, "home");
               saveYear.reset();
               save.reset();
             }}
           />
-          {!studentPage &&
-            active !== "goals" &&
-            (saved || (active !== "home" && active !== "settings")) && (
-              <Choice
-                label="Tuần học"
-                disabled={busy || uploading}
-                options={weeks}
-                value={week - 1}
-                change={async (i) => {
-                  if (!(await canLeave())) return;
-                  const nextGrade = resolveGrade(
-                    gradeOptions(config.data, i + 1),
-                    grade,
-                  );
-                  setWeek(i + 1);
-                  setSelectedGrade(nextGrade);
-                  remember(year, i + 1, undefined, nextGrade);
-                  save.reset();
-                }}
-              />
-            )}
-          {saved && !studentPage && active !== "goals" && (
+          {["files", "week", "export", "utilities"].includes(active) && (
+            <Choice
+              label="Tuần học"
+              disabled={busy || uploading}
+              options={weeks}
+              value={week - 1}
+              change={async (i) => {
+                if (!(await canLeave())) return;
+                const nextGrade = resolveGrade(
+                  gradeOptions(config.data, i + 1),
+                  grade,
+                );
+                setWeek(i + 1);
+                setSelectedGrade(nextGrade);
+                remember(year, i + 1, undefined, nextGrade);
+                save.reset();
+              }}
+            />
+          )}
+          {scheduled && ["week", "export", "utilities"].includes(active) && (
             <SubmissionOverview
               base={base}
               year={year}
@@ -523,6 +547,17 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
           <Button onClick={() => config.refetch()}>Thử lại</Button>
         ) : (
           <>
+            {["students", "timetable", "files", "settings"].includes(
+              active,
+            ) && (
+              <Button
+                variant="link"
+                className="w-fit px-0"
+                onClick={() => navigate("classes")}
+              >
+                ← Danh sách lớp
+              </Button>
+            )}
             {active === "home" && !saved && (
               <FirstUseGuide start={() => navigate("settings")} />
             )}
@@ -560,7 +595,7 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
                         }
                       : undefined
                   }
-                  onBack={() => navigate("home")}
+                  onBack={() => navigate(saved ? "classes" : "home")}
                 />
               </div>
             )}
@@ -579,7 +614,7 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
                   onDirty={setScheduleDirty}
                   error={saveYear.error?.message}
                   classesOnly={false}
-                  onBack={() => navigate("home")}
+                  onBack={() => navigate(saved ? "classes" : "home")}
                 />
               </div>
             )}
@@ -587,13 +622,31 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
               <ClassHub
                 config={config.data}
                 year={year}
-                selectedClass={assessmentCode}
+                selectedClass={filterCode}
                 onClassChange={chooseClass}
-                onNavigate={navigate}
+                onNavigate={async (id, code) => {
+                  if (code) {
+                    if (!(await canLeave())) return;
+                    chooseClass(code);
+                    setSelectedGrade(Number(code[0]));
+                    setCategory(undefined);
+                    setPage(id, Number(code[0]));
+                    window.scrollTo(0, 0);
+                    return;
+                  }
+                  void navigate(id);
+                }}
                 onSetup={() => navigate("settings")}
               />
             )}
-            {active === "utilities" && <Utilities onNavigate={navigate} />}
+            {active === "utilities" && (
+              <Utilities
+                onNavigate={navigate}
+                room={config.data.homeroomClass}
+                grades={saved ? grades : []}
+                readiness={readiness}
+              />
+            )}
             {active === "students" && (
               <StudentRosterManager
                 key={base}
@@ -604,15 +657,19 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
                 classCode={assessmentCode}
                 onClassChange={chooseClass}
                 onSetup={() => navigate("settings")}
-                onOpenPractice={() => navigate("practice")}
+                onOpenPractice={() => {
+                  chooseClass(assessmentCode);
+                  void navigate("practice");
+                }}
               />
             )}
             {active === "practice" && (
               <Practice
-                key={base}
+                key={base+filterCode}
                 base={base}
                 classes={assessmentClasses}
-                initialClass={assessmentCode}
+                initialClass={filterCode || undefined}
+                onClassChange={chooseClass}
               />
             )}
             {active === "homeroom" && (
@@ -628,42 +685,54 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
               <section className="grid min-w-0 gap-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <h1 className="text-2xl font-semibold">
-                    {active === "results" ? "Kết quả" : "Kiểm tra"}
+                    {active === "results" ? "Kết quả" : "Đề thi"}
                   </h1>
-                  {assessmentCode && (
+                  {active === "assessments" && assessmentClasses.length > 0 && (
                     <Choice
-                      label="Lớp học"
-                      options={assessmentClasses.map((c) => "Lớp " + c)}
-                      value={assessmentClasses.indexOf(assessmentCode)}
-                      change={(i) => chooseClass(assessmentClasses[i])}
+                      label="Lọc theo lớp"
+                      options={[
+                        "Tất cả lớp",
+                        ...assessmentClasses.map((c) => "Lớp " + c),
+                      ]}
+                      value={
+                        filterCode
+                          ? assessmentClasses.indexOf(filterCode) + 1
+                          : 0
+                      }
+                      change={(i) =>
+                        chooseClass(i ? assessmentClasses[i - 1] : "")
+                      }
                     />
                   )}
                 </div>
-                {assessmentCode ? (
-                  active === "results" ? (
-                    <Results
-                      key={base + assessmentCode}
-                      base={base}
-                      classCode={assessmentCode}
-                    />
-                  ) : (
-                    <Assessments
-                      onShare={() => {
-                        const url = new URL(location.href);
-                        url.searchParams.set("section", "assign");
-                        history.replaceState(history.state, "", url);
-                        void navigate("students");
-                      }}
-                      key={base + assessmentCode}
-                      base={base}
-                      classCode={assessmentCode}
-                    />
-                  )
+                {active === "results" && saved ? (
+                  <Results
+                    key={base + filterCode}
+                    base={base}
+                    classCode={filterCode}
+                    classes={assessmentClasses}
+                    onClassChange={chooseClass}
+                  />
+                ) : assessmentClasses.length ? (
+                  <ExamLibrary
+                    key={base + filterCode}
+                    base={base}
+                    classCode={filterCode}
+                    classes={assessmentClasses}
+                    onClassChange={chooseClass}
+                    onShare={(code) => {
+                      chooseClass(code);
+                      const url = new URL(location.href);
+                      url.searchParams.set("section", "assign");
+                      history.replaceState(history.state, "", url);
+                      void navigate("students");
+                    }}
+                  />
                 ) : (
                   <Notice tone="info" title="Chưa có lớp học">
-                    Thêm lớp trong Năm học để tạo bài kiểm tra.
+                    Tạo lớp để quản lý đề thi và kết quả.
                     <Button variant="link" onClick={() => navigate("settings")}>
-                      Năm học
+                      Tạo lớp học
                     </Button>
                   </Notice>
                 )}
@@ -980,7 +1049,7 @@ function TeacherHome({
       icon: CalendarDays,
     },
     {
-      id: "students",
+      id: "classes",
       title: "Quản lý lớp học",
       detail: "Nhập Excel, giao bài và chia sẻ liên kết",
       icon: Users,
@@ -1078,30 +1147,32 @@ function TeacherHome({
         </CardContent>
       </Card>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {actions.map(({ id, title, detail: description, icon: Icon }) => (
-          <Button
-            key={id}
-            variant="outline"
-            className="h-auto min-h-24 justify-start gap-3 px-4 py-4 text-left whitespace-normal"
-            onClick={() => onNavigate(id)}
-          >
-            <span
-              className={
-                ["week", "assessments", "results"].includes(id)
-                  ? "school-symbol shrink-0"
-                  : "class-symbol shrink-0"
-              }
+        {actions
+          .filter((a) => a.id !== "homeroom" || config.homeroomClass)
+          .map(({ id, title, detail: description, icon: Icon }) => (
+            <Button
+              key={id}
+              variant="outline"
+              className="h-auto min-h-24 justify-start gap-3 px-4 py-4 text-left whitespace-normal"
+              onClick={() => onNavigate(id)}
             >
-              <Icon aria-hidden className="size-5" />
-            </span>
-            <span className="grid gap-1">
-              <span className="font-medium">{title}</span>
-              <span className="text-xs text-muted-foreground">
-                {description}
+              <span
+                className={
+                  ["week", "assessments", "results"].includes(id)
+                    ? "school-symbol shrink-0"
+                    : "class-symbol shrink-0"
+                }
+              >
+                <Icon aria-hidden className="size-5" />
               </span>
-            </span>
-          </Button>
-        ))}
+              <span className="grid gap-1">
+                <span className="font-medium">{title}</span>
+                <span className="text-xs text-muted-foreground">
+                  {description}
+                </span>
+              </span>
+            </Button>
+          ))}
       </div>
       <Card>
         <CardHeader>

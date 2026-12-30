@@ -135,6 +135,7 @@ try {
   await teacher.locator("#username").fill(username);
   await teacher.locator("#password").fill(password);
   await button(teacher, "Đăng nhập").click();
+  await button(teacher,"Tạo đề ôn tập").click();
   const form = teacher
     .locator("form")
     .filter({ has: teacher.locator("#practice-title") });
@@ -170,7 +171,7 @@ try {
     );
   }
   const api = origin + "api/years/2026/";
-  const overview = api + "practice/?class=4A";
+  const overview = api + "practice/";
   assert.deepEqual(
     (await (await teacher.request.get(overview)).json()).sets,
     [],
@@ -245,6 +246,14 @@ try {
     assert.equal(item.submitted, item.classCode === "4A" ? 1 : 0);
     assert.equal(item.attempts, item.classCode === "4A" ? 2 : 0);
   }
+  await teacher.getByText("Tổng lượt ôn",{exact:true}).locator("..").getByText("2",{exact:true}).waitFor();
+  const search = teacher.getByLabel("Tìm đề ôn");
+  await search.fill("unknown");
+  await teacher.getByText("Không tìm thấy đề phù hợp.").waitFor();
+  await search.clear();
+  await teacher.getByLabel("Lọc lớp ôn tập").click();
+  await teacher.getByRole("option",{name:"Lớp 4A"}).click();
+  await teacher.getByText("Tổng số đề ôn",{exact:true}).locator("..").getByText("1",{exact:true}).waitFor();
   await teacher.goto(origin+"?year=2026&step=students&class=4C");
   const tab=name=>teacher.getByRole("tab",{name,exact:true}).click();
   await teacher.getByRole("heading",{name:"Quản lý lớp học"}).waitFor();

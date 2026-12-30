@@ -324,6 +324,7 @@ class PlansTest(TestCase):
                 "year": None,
                 "homeroomClass": "",
                 "availableClasses": [],
+                "studentCounts": {},
                 "files": expected,
                 "filesByGrade": {"4": expected},
                 "draftGrades": {},

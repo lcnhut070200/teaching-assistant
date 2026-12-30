@@ -51,6 +51,7 @@ type Assessment = {
 type Props = {
   base?: string;
   classCode: string;
+  initialExam?: number;
   students?: readonly { code: string; name: string }[];
   onShare?: () => void;
 };
@@ -67,9 +68,11 @@ const blank = (): Question => ({
 export function Assessments({
   base = "",
   classCode,
+  initialExam,
   students = [],
   onShare,
 }: Props) {
+  const [focusId, setFocusId] = useState(initialExam);
   const [reportId, setReportId] = useState<number>();
   const [paperId, setPaperId] = useState<number>();
   const path = `${base}assessments/?class=${encodeURIComponent(classCode)}`;
@@ -167,6 +170,10 @@ export function Assessments({
         setInstructions("");
         setQuestions([blank()]);
       }
+      setFocusId(undefined);
+      void client.invalidateQueries({
+        queryKey: [base + "assessments/library"],
+      });
       setEditing(undefined);
       setFeedback("Đã cập nhật bài kiểm tra.");
       setEditor(undefined);
@@ -209,6 +216,7 @@ export function Assessments({
   const visible = (query.data?.assessments ?? [])
     .filter(
       (item) =>
+        (!focusId || item.id === focusId) &&
         (statusFilter === "all" || item.status === statusFilter) &&
         item.title
           .toLocaleLowerCase()
@@ -552,47 +560,55 @@ export function Assessments({
               <RefreshCw aria-hidden /> Cập nhật
             </Button>
           </div>
-          <div className="grid gap-2 sm:grid-cols-[1fr_180px]">
-            <Input
-              aria-label="Tìm bài kiểm tra"
-              placeholder="Tìm theo tên bài kiểm tra…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-            <Select
-              value={statusFilter}
-              onValueChange={(value) => setStatusFilter(value ?? "all")}
-            >
-              <SelectTrigger aria-label="Lọc trạng thái">
-                <SelectValue>
-                  {
-                    (
+          {focusId ? (
+            <Button variant="outline" onClick={() => setFocusId(undefined)}>
+              Tất cả đề của lớp
+            </Button>
+          ) : (
+            <>
+              <div className="grid gap-2 sm:grid-cols-[1fr_180px]">
+                <Input
+                  aria-label="Tìm bài kiểm tra"
+                  placeholder="Tìm theo tên bài kiểm tra…"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+                <Select
+                  value={statusFilter}
+                  onValueChange={(value) => setStatusFilter(value ?? "all")}
+                >
+                  <SelectTrigger aria-label="Lọc trạng thái">
+                    <SelectValue>
                       {
-                        all: "Tất cả trạng thái",
-                        draft: "Bản nháp",
-                        published: "Đang mở",
-                        closed: "Đã đóng",
-                        expired: "Đã hết hạn",
-                      } as Record<string, string>
-                    )[statusFilter]
-                  }
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Tất cả trạng thái</SelectItem>
-                <SelectItem value="draft">Bản nháp</SelectItem>
-                <SelectItem value="published">Đang mở</SelectItem>
-                <SelectItem value="closed">Đã đóng</SelectItem>
-                <SelectItem value="expired">Đã hết hạn</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <Choice
-            label="Sắp xếp đề"
-            options={["Mới nhất", "Cũ nhất", "Tên A–Z"]}
-            value={sort}
-            change={setSort}
-          />
+                        (
+                          {
+                            all: "Tất cả trạng thái",
+                            draft: "Bản nháp",
+                            published: "Đang mở",
+                            closed: "Đã đóng",
+                            expired: "Đã hết hạn",
+                          } as Record<string, string>
+                        )[statusFilter]
+                      }
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Tất cả trạng thái</SelectItem>
+                    <SelectItem value="draft">Bản nháp</SelectItem>
+                    <SelectItem value="published">Đang mở</SelectItem>
+                    <SelectItem value="closed">Đã đóng</SelectItem>
+                    <SelectItem value="expired">Đã hết hạn</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <Choice
+                label="Sắp xếp đề"
+                options={["Mới nhất", "Cũ nhất", "Tên A–Z"]}
+                value={sort}
+                change={setSort}
+              />
+            </>
+          )}
           {query.data && !visible.length && (
             <p>
               {query.data.assessments.length

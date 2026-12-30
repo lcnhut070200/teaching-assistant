@@ -149,7 +149,9 @@ def overview(items, mode, bank):
 @private
 @transaction.atomic
 def practice(request, year, start):
-    current = scope(request, year)["class_code"]
+    if not year:
+        return error("Chọn năm học đã thiết lập.")
+    current = scope(request, year)["class_code"] if "class" in request.GET else ""
     filters = {
         "roster__year": year,
         "roster__class_code__in": year.targets.keys(),

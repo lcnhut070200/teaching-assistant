@@ -186,6 +186,7 @@ function ClassRoster({
       }
       const updated = await api<Data>(path, b);
       client.setQueryData([path], updated);
+      void client.invalidateQueries({ queryKey: [base], exact: true });
       switchMode(false);
       setNotice(
         action === "remove"

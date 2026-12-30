@@ -159,8 +159,8 @@ try {
       name: "Các bước lập báo giảng",
     });
     const step = (n) =>
-      journey.getByRole("button", { name: new RegExp("^Bước " + n + " ") });
-    assert.equal(await step(4).getAttribute("aria-current"), "step");
+      journey.getByRole("button", { name:["","Năm học","PPCT và giáo án","Thời khóa biểu","Xem trước","Xuất Word"][n],exact:true });
+    assert.equal(await step(4).getAttribute("aria-current"), "page");
     await journey
       .getByRole("status")
       .filter({ hasText: /4\/5 khối đủ tài liệu/ })
@@ -346,7 +346,7 @@ try {
     await resolved;
     assert.equal(writes, 2);
     assert.deepEqual([...draft.schedule].sort(), expected.sort());
-    await step(1).click();
+    await sidebar("Lớp học"); await button("Chỉnh sửa danh sách lớp").click();
     await button("Thêm lớp").click();
     await page.locator("#class-name").fill("4C3");
     await button("Áp dụng").click();
@@ -354,7 +354,7 @@ try {
     assert.equal(await recovery.count(), 0);
     assert.equal(await page.getByText("Thiếu 4C3", { exact: true }).count(), 0);
     await button("Hủy thay đổi").click();
-    await step(3).click();
+    await sidebar("Tiện ích");await button("Mở tài liệu").click();await step(3).click();
     await button("Sửa lớp 4C1").click();
     await page.locator("#class-quota").fill("3");
     await button("Áp dụng").click();
@@ -369,7 +369,7 @@ try {
       .waitFor();
     await button("Hủy thay đổi").click();
     await button("Sửa lớp 4C2").getByText("4/4").waitFor();
-    await step(1).click();
+    await sidebar("Lớp học"); await button("Chỉnh sửa danh sách lớp").click();
     await button("Thêm lớp").waitFor();
     configured = false;
     await page.reload();
@@ -388,7 +388,7 @@ try {
       await page
         .getByRole("heading", { name: "Chưa có thời khóa biểu" })
         .waitFor();
-      assert.equal(await step(n).getAttribute("aria-current"), "step");
+      assert.equal(await step(n).getAttribute("aria-current"), "page");
       await button("Thiết lập năm học").first().waitFor();
       for (const action of ["Lưu nháp", "Xuất Word mặc định", "Xuất theo mẫu"])
         assert.equal(await button(action).count(), 0);
@@ -400,20 +400,20 @@ try {
     assert.equal(await school.getAttribute("aria-invalid"), "true");
     await school.fill("Trường giữ lại");
     const library = page.getByRole("heading", { name: "Thư viện tài liệu" });
-    await sidebar("Tài liệu");
+    await sidebar("Tiện ích");await button("Mở tài liệu").click();
     await library.waitFor();
-    for (const n of [2, 3, 4, 5]) assert(await step(n).isEnabled());
+    for (const n of [2,3]) assert(await step(n).isEnabled());
     await step(3).click();
     await emptySchedule(3);
-    await sidebar("Tài liệu");
+    await sidebar("Tiện ích");await button("Mở tài liệu").click();
     await library.waitFor();
-    await sidebar("Báo giảng");
+    await sidebar("Tiện ích");await button("Xem trước báo giảng").click();
     await emptySchedule(4);
-    await sidebar("Năm học");
+    await sidebar("Lớp học");await button("Tạo lớp học").click();
     await school.waitFor();
     assert.equal(await school.inputValue(), "Trường giữ lại");
-    await sidebar("Tài liệu");
-    await step(5).click();
+    await sidebar("Tiện ích");await button("Mở tài liệu").click();
+    await sidebar("Tiện ích");await button("Mở xuất báo giảng").click();
     await emptySchedule(5);
     await button("Thiết lập năm học").last().click();
     await school.waitFor();

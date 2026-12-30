@@ -97,7 +97,7 @@ export function ExportPanel({
       ? "Có tiết trùng giờ với khối khác."
       : issue ||
         (needsUpdate
-          ? rosterChange(plan) + " Áp dụng lịch năm học ở bước 3."
+          ? rosterChange(plan) + " Áp dụng lịch năm học trong Xem trước."
           : "");
     const items = query.data?.items ?? [];
     const latest = errors[g] ? undefined : items.find((j) => j.current);
@@ -271,7 +271,7 @@ export function ExportPanel({
               {exporting && !reason && rosterChange(plan) && (
                 <p>
                   {rosterChange(plan)} Word dùng lịch tuần đã lưu. Để cập nhật,
-                  quay lại bước 3.
+                  quay lại Xem trước.
                 </p>
               )}
               {plan.lessons.some((lesson) => lesson[6]) && (

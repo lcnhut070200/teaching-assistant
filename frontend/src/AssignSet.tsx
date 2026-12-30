@@ -48,7 +48,7 @@ export function AssignSet({
       setOpen(false);
       void client.invalidateQueries({
         predicate: (q) =>
-          ["practice/?", "assessments/?", "assignments/?"].some((s) =>
+          ["practice/", "assessments/", "assignments/?"].some((s) =>
             String(q.queryKey[0]).startsWith(base + s),
           ),
       });

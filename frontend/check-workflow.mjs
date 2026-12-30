@@ -150,16 +150,16 @@ try {
   };
   await button("Thiết lập năm học").click();
   if (process.env.FILES_FIRST) {
-    await button("Tài liệu").click();
+    await button("Tiện ích").click(); await page.getByRole("region",{name:"Tiện ích"}).getByRole("button",{name:"Mở tài liệu"}).click();
     await selectGrade4();
     await assertCategory("Phân phối chương trình");
     await upload("PPCT", ppct);
     await page.reload();
-    await button("Tài liệu").click();
+    await button("Tiện ích").click(); await page.getByRole("region",{name:"Tiện ích"}).getByRole("button",{name:"Mở tài liệu"}).click();
     await openCategory(/Phân phối/);
     await selectGrade4();
     await ppct.waitFor();
-    await button("Báo giảng").click();
+    await button("Tiện ích").click(); await button("Mở xuất báo giảng").click();
     await page
       .getByRole("heading", { name: "Chưa có thời khóa biểu" })
       .waitFor();
@@ -178,13 +178,9 @@ try {
     await button("Áp dụng").click();
   }
   await button("Lưu lớp học").click();
-  await page
-    .getByRole("button", { name: /^Quản lý lớp và giao bài/ })
-    .waitFor();
-  await button("Đến Trang chủ").waitFor();
-  await page.getByRole("button", { name: /^Chuẩn bị báo giảng/ }).click();
-  await page.getByRole("heading", { name: "Thư viện tài liệu" }).waitFor();
-  await page.getByRole("button", { name: /^Bước 3 · Thời khóa biểu/ }).click();
+  await button("Lớp 4C1").click();
+  await page.getByRole("button",{name:/^PPCT Tải/}).click();
+  await button("Thời khóa biểu").click();
   async function setQuota(name, quota) {
     await button("Sửa lớp " + name).click();
     await page.locator("#class-quota").fill(String(quota));
@@ -225,9 +221,9 @@ try {
       await button("Thứ hai, Sáng, tiết " + period + ", lớp 1A").waitFor();
     }
   }
-  await button("Lưu thời khóa biểu").click();
+  await button("Lưu thời khóa biểu").click(); await button("Xem trước báo giảng").click();
   await page.locator(notes4).waitFor();
-  await button("Tài liệu").click();
+  await button("Tiện ích").click(); await page.getByRole("region",{name:"Tiện ích"}).getByRole("button",{name:"Mở tài liệu"}).click();
   if (multi) {
     // Reproduce a saved one-period draft preceding the new annual roster.
     django(
@@ -258,7 +254,7 @@ WeeklyDraft.objects.create(year=year, grade=1, week=14, monday="2026-12-07",
   await toDraft.click();
   await page.locator(notes4).fill("Giữ ghi chú");
   if (multi) await page.locator("#notes").fill("Khối một");
-  await button("Tài liệu").click();
+  await button("Tiện ích").click(); await page.getByRole("region",{name:"Tiện ích"}).getByRole("button",{name:"Mở tài liệu"}).click();
   await selectGrade4();
   await assertCategory("Giáo án");
   await openCategory(/Mẫu Word/);
@@ -355,7 +351,7 @@ WeeklyDraft.objects.create(year=year, grade=1, week=14, monday="2026-12-07",
   await wordLinks()
     .nth(grades.length - 1)
     .waitFor();
-  await page.getByRole("button", { name: /^Bước 4 / }).click();
+  await button("Xem trước").click();
   await page.getByRole("combobox", { name: "Tuần học" }).click();
   await page.getByRole("option", { name: "Tuần 15", exact: true }).click();
   await page
@@ -399,14 +395,14 @@ print(WeeklyDraft.objects.filter(year__teacher__username='${user}',week=15).coun
   if (multi)
     assert.equal(await page.locator("#notes").inputValue(), "Khối một");
   await audit();
-  await button("Đến tệp Word").click();
+  await button("Xuất Word").click();
   await wordLinks()
     .nth(grades.length - 1)
     .waitFor();
   await downloadFrom(wordLinks().first());
   await audit();
   if (multi) {
-    await page.getByRole("button", { name: /^Bước 3 / }).click();
+    await button("Mở menu").click(); await button("Tiện ích").click(); await page.getByRole("region",{name:"Tiện ích"}).getByRole("button",{name:"Mở tài liệu"}).click(); await button("Thời khóa biểu").click();
     const toggle = button("Thay đổi tuần dự phòng");
     assert.equal(await toggle.getAttribute("aria-expanded"), "false");
     await page.getByText("Đã bố trí cả hai tiết vào tuần 35").waitFor();
@@ -417,7 +413,7 @@ print(WeeklyDraft.objects.filter(year__teacher__username='${user}',week=15).coun
     await page
       .getByRole("option", { name: "Tuần 14 · tiết 1", exact: true })
       .click();
-    await button("Lưu thời khóa biểu").click();
+    await button("Lưu thời khóa biểu").click(); await button("Xem trước báo giảng").click();
     const slot = button("Thứ hai, Sáng, tiết 1, lớp 1A");
     assert.match(await slot.getAttribute("data-lesson"), /Unit 7/);
     const reminder = page.getByText("Tuần này có tiết dự phòng · Khối 1");

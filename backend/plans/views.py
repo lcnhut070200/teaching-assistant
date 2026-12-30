@@ -9,7 +9,7 @@ from zipfile import ZipFile
 
 from django.conf import settings as django_settings
 from django.db import transaction
-from django.db.models import Max, Q
+from django.db.models import Count, Max, Q
 from django.http import FileResponse, JsonResponse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
@@ -114,6 +114,7 @@ def settings(request, year, start):
     result = {
         "year": None,
         "homeroomClass": "",
+        "studentCounts": {},
         "availableClasses": sorted({
             code for targets in other_years.values_list("targets", flat=True)
             for code in targets
@@ -138,6 +139,11 @@ def settings(request, year, start):
                 roster__year=year, roster__class_code__in=year.targets.keys(),
                 teacher=request.user, enabled=True,
             ).order_by("pk").values_list("roster__class_code", flat=True).first() or ""
+            active_counts = StudentRoster.objects.filter(
+                year=year, class_code__in=year.targets.keys()
+            ).annotate(total=Count("students", filter=Q(students__active=True)))
+            result["studentCounts"] = dict.fromkeys(year.targets, 0)
+            result["studentCounts"].update(active_counts.values_list("class_code", "total"))
             result.update(
                 year=start,
                 school=year.school,

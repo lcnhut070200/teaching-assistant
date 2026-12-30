@@ -5,7 +5,7 @@ from datetime import datetime
 from uuid import UUID
 
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Count, F, Q
 from django.http import JsonResponse
 from django.utils import timezone
 from django.utils.crypto import constant_time_compare
@@ -192,6 +192,22 @@ def grant_state(grant, now):
 @private
 @transaction.atomic
 def assessments(request, year, start):
+    if request.method == "GET" and request.GET.get("all") == "1":
+        if not year:
+            return JsonResponse({"items": []})
+        tests = Assessment.objects.filter(
+            roster__year=year, roster__class_code__in=year.targets,
+        ).select_related("roster").annotate(
+            question_count=Count("questions", distinct=True),
+            submitted_count=Count("attempts", distinct=True, filter=Q(
+                attempts__submitted__isnull=False, attempts__student__active=True,
+                attempts__student__roster_id=F("roster_id"),
+            )),
+        ).order_by("-pk")
+        return JsonResponse({"items": [dict(
+            **summary(test), classCode=test.roster.class_code,
+            questions=test.question_count, submissions=test.submitted_count,
+        ) for test in tests]})
     roster = (
         StudentRoster.objects.select_for_update().filter(**scope(request, year)).first()
     )
