@@ -171,6 +171,16 @@ Chọn **Nhập thủ công**, nhập họ tên, mã học sinh và nhóm, sau �
 
 > **Lưu ý:** Ghi chú chủ nhiệm chỉ giáo viên được phân quyền xem. Liên kết học sinh công khai không hiển thị dữ liệu này.
 
+## 6.6. Gọi học sinh ngẫu nhiên
+
+![Gọi học sinh trong lớp](user-guide/screenshots/18-picker.png)
+
+1. Trong **Chủ nhiệm**, chọn lớp và ngày. Đánh dấu **Có mặt** hoặc **Muộn** cho các em đang ở lớp. Nếu chưa có em nào thuộc hai nhóm này, nút gọi sẽ bị khóa.
+2. Chọn **Gọi ngẫu nhiên**. Kiểm tra tên và mã học sinh để phân biệt các em trùng tên.
+3. Tiếp tục gọi đến khi hết lượt. Mỗi em chỉ được gọi một lần trong vòng. Chọn **Bắt đầu lại** để mở vòng mới bất cứ lúc nào.
+
+> **Lưu ý:** Công cụ dùng cả thay đổi điểm danh chưa lưu. Vòng gọi bắt đầu lại khi đổi lớp, ngày, khoảng báo cáo, danh sách đủ điều kiện hoặc tải lại trang. Kết quả gọi không được lưu và không làm thay đổi điểm danh.
+
 ## 7. Lỗi thường gặp
 
 | Tình huống | Cách xử lý |

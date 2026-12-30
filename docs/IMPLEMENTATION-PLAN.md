@@ -70,6 +70,14 @@ Follow the [roadmap](LEARNING-WORKSPACE-ROADMAP.md) and [assessment requirements
 
 ## Phase 2E — Classroom operations
 
+**Status** In progress locally. The homeroom picker uses the current attendance selection and keeps draws in browser memory only. It requires no new endpoint or migration.
+
+**Next steps**
+
+1. Publish and withdraw announcements per class. Verify visibility through student links and record the events in a class timeline.
+2. Allow a teacher to grant an individual retake. Keep both submissions, compare scores and test concurrent requests.
+3. Add printable answer sheets, answer keys and manual entry before optional scanning. Test ambiguous marks, upload failure and recovery.
+
 **Goal** Support recurring classroom coordination without adding school-wide administration.
 
 **Dependencies** Phase 2B reporting and Phase 2D homeroom permissions where applicable.

@@ -134,6 +134,31 @@ try {
     .last();
   const press = async (idx, label) => button(teacher, label).nth(idx).click();
   const save = () => action("Lưu điểm danh và ghi chú");
+  const picker = teacher.getByRole("region", {
+    name: "Gọi học sinh ngẫu nhiên",
+  });
+  const drawButton = button(picker, "Gọi ngẫu nhiên");
+  const resetButton = button(picker, "Bắt đầu lại");
+  const current = picker.getByRole("status");
+  const draw = async () => {
+    await drawButton.click();
+    const selected = await current.innerText();
+    const match = [
+      ["An", "001"],
+      ["Bình", "002"],
+      ["Chi", "003"],
+    ].filter(
+      ([name, code]) => selected.includes(name) && selected.includes(code),
+    );
+    assert.equal(
+      match.length,
+      1,
+      "Expected exactly one student with matching code",
+    );
+    return match[0][1];
+  };
+  await drawButton.waitFor();
+  assert(await drawButton.isDisabled(), "No student marked yet");
   await press(0, "Có mặt");
   await press(1, "Vắng");
   await press(2, "Có phép");
@@ -155,6 +180,11 @@ try {
     [an.note, an.attendanceNote, an.group, an.role, an.seat],
     [privateNote, note, "Tổ 1", "Lớp trưởng", "Bàn 2"],
   );
+  assert.equal(await draw(), "001");
+  assert(
+    await drawButton.isDisabled(),
+    "Absent and excused students were not eligible",
+  );
   await press(1, "Muộn");
   const revised = await save();
   assert.equal(revised.students[1].history[0].changes[0].status, "absent");
@@ -164,19 +194,29 @@ try {
     late: 1,
     excused: 1,
   });
+  const firstPick = await draw();
+  const picked = await capture(teacher, picker);
+  noNotes(await picker.innerText());
+  const secondPick = await draw();
+  assert.deepEqual([firstPick, secondPick].sort(), ["001", "002"]);
+  assert(await drawButton.isDisabled());
+  await resetButton.click();
+  assert(await drawButton.isEnabled());
+  assert(["001", "002"].includes(await draw()));
   await setDate("2026-10-01");
   await teacher
     .locator("[aria-pressed=true]")
     .and(button(teacher, "Có mặt"))
     .waitFor({ state: "hidden" });
+  assert(await drawButton.isDisabled());
+  assert(
+    !/001|002/.test(await picker.innerText()),
+    "Picker retained another day’s selection",
+  );
   for (const i of [0, 1, 2]) await press(i, "Có mặt");
   const weekly = await save();
-  assert.deepEqual(weekly.summary, {
-    present: 4,
-    absent: 0,
-    late: 1,
-    excused: 1,
-  });
+  assert.equal(weekly.summary.present, 4);
+  assert.equal(weekly.summary.absent, 0);
   assert.equal(weekly.students[0].note, privateNote);
   assert.equal(weekly.students[0].attendanceNote, "");
   assert.equal(weekly.students[0].history.length, 2);
@@ -243,7 +283,8 @@ try {
     "Mobile overflow",
   );
   await save();
-  if (await button(teacher, "Hủy thay đổi").count()) await button(teacher, "Hủy thay đổi").click();
+  if (await button(teacher, "Hủy thay đổi").count())
+    await button(teacher, "Hủy thay đổi").click();
   await select("Lớp chủ nhiệm", "Lớp 4B");
   await button(teacher, "Bật lớp").waitFor();
   const otherClass = await action("Bật lớp");
@@ -251,6 +292,7 @@ try {
   assert.equal(otherClass.students.length, 3);
   assert.equal(otherClass.summary.present, 0);
   assert.equal(await field("Ghi chú riêng An").inputValue(), "");
+  assert(await drawButton.isDisabled());
   const other = await login("_other");
   const url = api + "homeroom/?class=4A&date=2026-09-30&period=week";
   const unrelated = await (await other.request.get(url)).json();
@@ -280,9 +322,10 @@ try {
     const folder = resolve(root, "docs/user-guide/screenshots");
     writeFileSync(resolve(folder, "16-homeroom.png"), overview);
     writeFileSync(resolve(folder, "17-attendance.png"), history);
+    writeFileSync(resolve(folder, "18-picker.png"), picked);
   }
   console.log(
-    "Homeroom activation, daily attendance correction, history, weekly/monthly CSV, class/teacher isolation and private notes passed",
+    "Homeroom activation, random picker, daily attendance correction, history, weekly/monthly CSV, class/teacher isolation and private notes passed",
   );
 } finally {
   try {

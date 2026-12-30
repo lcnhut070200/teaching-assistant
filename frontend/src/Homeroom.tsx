@@ -65,6 +65,9 @@ export function Homeroom({
   });
   const [draft, setRows] = useState<Pupil[]>();
   const rows = draft ?? query.data?.students ?? [];
+  const eligible = rows.filter(
+    (p) => p.status === "present" || p.status === "late",
+  );
   const changed = rows.filter((p, i) => p !== query.data?.students[i]);
   const dirty = changed.length > 0;
   useEffect(() => {
@@ -240,6 +243,11 @@ export function Homeroom({
                   ),
                 )}
               </div>
+              <RandomPicker
+                key={JSON.stringify([path, eligible.map((p) => p.code)])}
+                eligible={eligible}
+                busy={busy}
+              />
               <Card>
                 <CardHeader>
                   <CardTitle>
@@ -405,3 +413,74 @@ export function Homeroom({
   );
 }
 export default Homeroom;
+
+function RandomPicker({
+  eligible,
+  busy,
+}: {
+  eligible: Pupil[];
+  busy: boolean;
+}) {
+  const [drawnCodes, setDrawnCodes] = useState<string[]>([]);
+  const picked = new Set(drawnCodes);
+  const remainingCodes = eligible
+    .map((p) => p.code)
+    .filter((code) => !picked.has(code));
+  const drawnCode = drawnCodes.at(-1);
+  const drawn = eligible.find((p) => p.code === drawnCode);
+  const draw = () => {
+    if (!remainingCodes.length) return;
+    const code =
+      remainingCodes[Math.floor(Math.random() * remainingCodes.length)];
+    setDrawnCodes([...drawnCodes, code]);
+  };
+  const resetDraw = () => setDrawnCodes([]);
+  return (
+    <Card role="region" aria-label="Gọi học sinh ngẫu nhiên">
+      <CardHeader>
+        <CardTitle>Gọi học sinh ngẫu nhiên</CardTitle>
+      </CardHeader>
+      <CardContent className="grid gap-3 sm:flex sm:items-center sm:justify-between">
+        <div role="status" className="min-w-0 wrap-anywhere">
+          {drawn ? (
+            <>
+              <p className="text-lg font-semibold">{drawn.name}</p>
+              <p className="text-sm text-muted-foreground">
+                {drawn.code} · {drawn.status === "late" ? "Muộn" : "Có mặt"}
+              </p>
+            </>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              {eligible.length
+                ? "Mỗi học sinh được gọi một lần trong vòng."
+                : "Đánh dấu Có mặt hoặc Muộn để bắt đầu."}
+            </p>
+          )}
+          {eligible.length > 0 && (
+            <p className="text-sm text-muted-foreground">
+              {remainingCodes.length
+                ? `Còn ${remainingCodes.length}/${eligible.length} học sinh chưa được gọi`
+                : "Đã gọi hết. Chọn Bắt đầu lại để mở vòng mới."}
+            </p>
+          )}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            onClick={draw}
+            disabled={busy || !remainingCodes.length}
+            aria-label="Gọi ngẫu nhiên"
+          >
+            Gọi ngẫu nhiên
+          </Button>
+          <Button
+            variant="outline"
+            onClick={resetDraw}
+            disabled={busy || !drawnCode}
+          >
+            Bắt đầu lại
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}

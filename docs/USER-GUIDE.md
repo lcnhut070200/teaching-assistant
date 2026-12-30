@@ -137,6 +137,16 @@ Students can read through the shared link without an account. A private link let
 
 > **Note:** Homeroom notes are restricted to authorized teachers. Public student links never expose them.
 
+### Call on a random student
+
+![Random student picker](user-guide/screenshots/18-picker.png)
+
+1. In **Chủ nhiệm**, select the class and date. Mark students **Có mặt** (present) or **Muộn** (late). The picker stays disabled until someone qualifies.
+2. Select **Gọi ngẫu nhiên**. Check the name and code to distinguish students with the same name.
+3. Continue until everyone has had a turn. No student repeats within a round. Select **Bắt đầu lại** at any time to start over.
+
+> The picker includes unsaved attendance edits. Changing the class, date, report period or eligible group, or reloading the page, resets the round. Draws are temporary and do not change attendance.
+
 ## 11. Common issues
 
 | Issue | Action |
