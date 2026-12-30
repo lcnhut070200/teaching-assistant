@@ -12,6 +12,7 @@ from django.utils import timezone
 from .accounts import error
 from .classroom import scope
 from .models import (
+    AcademicYear,
     AttendanceChange,
     Homeroom,
     HomeroomAttendance,
@@ -179,6 +180,9 @@ def export(data):
 @private
 @transaction.atomic
 def homeroom(request, year, start):
+    action = request.POST.get("action") if request.method == "POST" else "read"
+    if year and action in ("enable", "disable"):
+        year = AcademicYear.objects.select_for_update().get(pk=year.pk)
     key = scope(request, year)
     raw = request.GET.get("date", request.POST.get("date", ""))
     try:
@@ -204,8 +208,12 @@ def homeroom(request, year, start):
     room = Homeroom.objects.filter(roster=roster).first()
     if room and room.teacher_id != request.user.pk:
         return error("Không có quyền truy cập lớp chủ nhiệm.", 403)
-    action = request.POST.get("action") if request.method == "POST" else "read"
     if action in ("enable", "disable"):
+        if action == "enable" and Homeroom.objects.filter(
+            roster__year=year, roster__class_code__in=year.targets.keys(),
+            teacher=request.user, enabled=True,
+        ).exclude(roster=roster).exists():
+            return error("Đã có lớp chủ nhiệm. Hãy đổi lớp trong Năm học.", 409)
         if not room and action == "enable":
             room = Homeroom.objects.create(roster=roster, teacher=request.user)
         elif room and room.enabled != (action == "enable"):

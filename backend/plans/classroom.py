@@ -151,6 +151,17 @@ def preview(request, key, roster):
     return JsonResponse(dict(rows=rows, token=token))
 
 
+def discard_previous(roster):
+    # Only a spreadsheet replacement schedules permanent deletion. A student
+    # removed individually stays archived when subsequent imports are saved.
+    previous = roster.studentimport_set.last()
+    if previous and previous.mode == "replace":
+        roster.students.filter(
+            active=False, student_code__in=[r["code"] for r in previous.before_rows]
+        ).delete()
+    roster.studentimport_set.update(before_rows=[])
+
+
 def apply_rows(roster, items, replace):
     records = {s.student_code: s for s in roster.students.all()}
     if replace:
@@ -206,8 +217,7 @@ def students(request, year, start):
                 roster = StudentRoster.objects.create(
                     **key, join_code=token_urlsafe(24)
                 )
-            roster.studentimport_set.update(before_rows=[])
-            roster.students.filter(active=False).delete()
+            discard_previous(roster)
             StudentImport.objects.create(
                 roster=roster,
                 token=digest,
@@ -218,7 +228,28 @@ def students(request, year, start):
             )
             apply_rows(roster, data["items"], data["mode"] == "replace")
         elif roster and str(roster.version) == request.POST.get("version"):
-            if action == "clear":
+            if action == "remove":
+                code = request.POST.get("student_code", "").strip().upper()
+                student = roster.students.filter(student_code=code, active=True).first()
+                if not student:
+                    raise ValueError("Không tìm thấy học sinh đang học trong lớp.")
+                if request.POST.get("approved") != "yes":
+                    raise ValueError("Xác nhận học sinh cần xóa khỏi lớp.")
+                discard_previous(roster)
+                before = list(members(roster).values())
+                student.active = False
+                student.save(update_fields=["active"])
+                StudentImport.objects.create(
+                    roster=roster,
+                    token=token_urlsafe(32),
+                    before_rows=before,
+                    mode="remove",
+                    filename="manual-remove",
+                    counts={"removed": 1},
+                )
+                roster.version += 1
+                roster.save(update_fields=["version", "updated"])
+            elif action == "clear":
                 roster.students.all().delete()
                 roster.studentimport_set.all().delete()
                 roster.studentassignment_set.all().delete()
@@ -227,9 +258,10 @@ def students(request, year, start):
                 roster.version += 1
                 roster.save()
             elif action == "undo" and (previous := roster.studentimport_set.last()):
+                active = list(members(roster))
                 apply_rows(roster, previous.before_rows, True)
                 roster.studentimport_set.all().delete()
-                roster.students.filter(active=False).delete()
+                roster.students.filter(active=False, student_code__in=active).delete()
                 roster.join_code = token_urlsafe(24)
                 roster.save()
             else:

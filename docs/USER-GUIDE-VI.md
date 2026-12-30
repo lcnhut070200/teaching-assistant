@@ -8,10 +8,11 @@
 - [1. Đăng ký và đăng nhập](#1-đăng-ký-và-đăng-nhập)
 - [1.1. Tạo tài khoản giáo viên](#11-tạo-tài-khoản-giáo-viên)
 - [2. Thiết lập năm học](#2-thiết-lập-năm-học)
-- [2.1. Thêm lớp và xếp lịch](#21-thêm-lớp-và-xếp-lịch)
+- [2.1. Tạo lớp học](#21-tạo-lớp-học)
 - [2.2. Chọn việc cần làm](#22-chọn-việc-cần-làm)
 - [2.3. Sử dụng Trang chủ giáo viên](#23-sử-dụng-trang-chủ-giáo-viên)
 - [3. Tải tài liệu](#3-tải-tài-liệu)
+- [3.1. Xếp thời khóa biểu](#31-xếp-thời-khóa-biểu)
 - [4. Xem trước và xuất báo giảng](#4-xem-trước-và-xuất-báo-giảng)
 - [4.1. Tải báo giảng và ghi nhận đã nộp](#41-tải-báo-giảng-và-ghi-nhận-đã-nộp)
 - [5. Quản lý học sinh bằng Excel](#5-quản-lý-học-sinh-bằng-excel)
@@ -41,17 +42,17 @@
 
 ## Bắt đầu tại đây
 
-1. [Đăng ký hoặc đăng nhập](#1-đăng-ký-và-đăng-nhập). Nếu năm học chưa có lịch dạy, bạn sẽ thấy **Bắt đầu sử dụng**.
-2. Chuẩn bị thời khóa biểu và ngày bắt đầu tuần 1 của trường. Chọn **Thiết lập năm học**.
+1. [Đăng ký hoặc đăng nhập](#1-đăng-ký-và-đăng-nhập).
+2. Mở **Năm học**, [nhập thông tin trường](#2-thiết-lập-năm-học) rồi [tạo lớp](#21-tạo-lớp-học). Chỉ cần tên lớp, ví dụ `4C12`.
 
 ![Màn hình bắt đầu sử dụng](user-guide/screenshots/31-welcome.png)
 
 Dùng nút bảng màu **Giao diện** ở đầu trang để thử **Xanh ngọc tươi**, **Vàng năng động** hoặc **Tím sáng tạo**. Chọn **Theo hệ thống** để dùng lại chế độ sáng hoặc tối của thiết bị.
 
-**Bạn sẽ làm gì tiếp theo?**
+**Sau khi lưu lớp, chọn việc bạn cần làm hôm nay.**
 
-- [Điền thông tin trường](#2-thiết-lập-năm-học), sau đó [thêm lớp và xếp lịch](#21-thêm-lớp-và-xếp-lịch).
-- Khi đã lưu, [chọn việc cần làm](#22-chọn-việc-cần-làm). Bạn có thể lập báo giảng mà chưa nhập học sinh, hoặc giao bài mà chưa có giáo án.
+- **Quản lý lớp** — [Nhập học sinh](#5-quản-lý-học-sinh-bằng-excel) để [giao bài](#6-giao-bài-và-nhận-bài-nộp), [kiểm tra](#62-tạo-bài-kiểm-tra-trực-tuyến), [ôn tập](#64-nhập-đề-và-tạo-bộ-ôn-tập) hoặc [điểm danh](#65-quản-lý-lớp-chủ-nhiệm). Có thể bắt đầu ngay khi chưa có lịch dạy.
+- **Lập báo giảng** — [Tải tài liệu theo khối](#3-tải-tài-liệu), [xếp thời khóa biểu](#31-xếp-thời-khóa-biểu) rồi [xuất Word](#4-xem-trước-và-xuất-báo-giảng). Bạn có thể bỏ qua phần nhập học sinh.
 
 ## 1. Đăng ký và đăng nhập
 
@@ -75,21 +76,24 @@ Dùng nút bảng màu **Giao diện** ở đầu trang để thử **Xanh ngọ
 ![Bước 1, thông tin trường và giáo viên](user-guide/screenshots/32-school.png)
 
 1. Kiểm tra năm học đang chọn. Nhập tên trường và tên giáo viên.
-2. Chọn **Thứ Hai của tuần 1** theo lịch của trường. Hệ thống tính tuần học từ ngày này.
-3. Nhấn **Tiếp tục thiết lập lớp**. Nếu có thông báo dưới ô nhập, sửa thông tin rồi thử lại.
+2. Kiểm tra ngày bắt đầu tuần 1 theo lịch của trường. Chuyển sang bước thêm lớp.
 
-> **Lưu ý** — Thông tin chỉ được lưu sau khi bạn xếp lịch ở bước kế tiếp. Giữ trang mở đến khi lưu xong.
+## 2.1. Tạo lớp học
 
-## 2.1. Thêm lớp và xếp lịch
+Mỗi năm học có một **lớp chủ nhiệm** (nếu bạn là giáo viên chủ nhiệm) và có thể có nhiều **lớp bộ môn**. Lớp chủ nhiệm được chọn một lần trong năm học. Lớp bộ môn dùng cho các lớp bạn giảng dạy.
 
-![Bước 2, lớp học và thời khóa biểu](user-guide/screenshots/33-class.png)
+- Chọn **Chọn lớp có sẵn** để dùng lại mã lớp từ năm học trước. Hệ thống chỉ lấy tên lớp, không tự chép danh sách học sinh.
+- Chọn **Thêm lớp** để tạo lớp mới. Việc tạo lớp không yêu cầu số tiết hoặc thời khóa biểu.
+- Trong thẻ **Lớp học**, mở từng lớp để thêm, sửa hoặc **Xóa khỏi lớp** từng học sinh. Thao tác xóa có thể hoàn tác và lịch sử học tập của học sinh vẫn được giữ.
 
-1. Nhấn **Thêm lớp**. Nhập **Tên lớp** và **Số tiết mỗi tuần**, rồi nhấn **Áp dụng**.
-2. Chọn các ô trống theo lịch dạy. Ví dụ, nếu 4A học hai tiết mỗi tuần, xếp 4A vào hai ô. Chữ số đầu của tên lớp xác định khối.
-3. Lặp lại cho các lớp khác. Các lớp cùng khối có cùng số tiết mỗi tuần.
-4. Kiểm tra các ô được đánh dấu nếu thừa hoặc thiếu tiết. Nhấn **Lưu thiết lập** để chuyển sang bước 3.
 
-> **Cần sửa tên trường hoặc ngày đầu tuần?** Nhấn **Quay lại thông tin trường** rồi tiếp tục xếp lịch.
+![Bước 2, danh sách lớp](user-guide/screenshots/33-class.png)
+
+1. Nhấn **Thêm lớp**. Nhập tên lớp, ví dụ `4C12`. Chữ số đầu xác định khối 4.
+2. Xác nhận tên lớp. Lặp lại cho các lớp khác rồi lưu năm học.
+3. Nhấn **Lưu lớp học**. Kiểm tra lớp vừa tạo trong **Lớp học** hoặc **Học sinh**, rồi chọn đúng lớp trước khi nhập danh sách.
+
+> Số tiết mỗi tuần do phân phối chương trình (PPCT) quy định. Bạn sẽ đối chiếu số tiết khi xếp lịch báo giảng.
 
 ## 2.2. Chọn việc cần làm
 
@@ -97,7 +101,7 @@ Dùng nút bảng màu **Giao diện** ở đầu trang để thử **Xanh ngọ
 
 Khi thấy **Bạn muốn làm gì trước?**, chọn một việc phù hợp với hôm nay.
 
-- **Chuẩn bị báo giảng** — [Tải PPCT và giáo án theo khối](#3-tải-tài-liệu), sau đó [xem trước và xuất Word](#4-xem-trước-và-xuất-báo-giảng). Lớp 4A và 4B dùng chung tài liệu khối 4.
+- **Chuẩn bị báo giảng** — [Tải PPCT và giáo án theo khối](#3-tải-tài-liệu), [xếp lịch](#31-xếp-thời-khóa-biểu), sau đó [xem trước và xuất Word](#4-xem-trước-và-xuất-báo-giảng). Lớp 4A và 4B dùng chung tài liệu khối 4.
 - **Quản lý lớp và giao bài** — [Nhập học sinh](#5-quản-lý-học-sinh-bằng-excel) bằng Excel hoặc [nhập thủ công](#nhập-thủ-công). [Giao bài](#6-giao-bài-và-nhận-bài-nộp) và gửi đúng liên kết riêng cho từng em.
 - **Đến Trang chủ** — [Xem công việc của từng lớp](#23-sử-dụng-trang-chủ-giáo-viên) và chọn việc khác khi cần.
 
@@ -121,6 +125,17 @@ Sau khi đăng nhập vào năm học đã lưu, **Trang chủ** hiển thị n�
 5. Nếu nhiều lớp cùng khối học một bài, chỉ cần tải giáo án một lần.
 
 > **Lưu ý:** Mẫu Word là tùy chọn. Khi không có mẫu, hệ thống dùng mẫu mặc định. Hãy luôn mở file Word xuất ra để kiểm tra trước khi gửi.
+
+## 3.1. Xếp thời khóa biểu
+
+Đây là nhánh riêng cho **Báo giảng**, không phải bước bắt buộc để tạo lớp hoặc quản lý học sinh.
+
+1. Mở **Thời khóa biểu** sau khi kiểm tra PPCT của khối.
+2. Đối chiếu số tiết mỗi tuần. Nếu khối 4 học hai tiết mỗi tuần, mỗi lớp 4A và 4B cần hai ô riêng trên lịch.
+3. Chọn ô trống theo thứ, buổi và tiết dạy. Chọn lớp rồi nhấn **Áp dụng**.
+4. Kiểm tra các lớp còn thiếu hoặc thừa tiết, sửa lịch và lưu. Chuyển sang xem trước tuần cần báo giảng.
+
+> Khi đổi lịch, kiểm tra lại lớp, tuần và tài liệu trước khi xuất. Danh sách học sinh vẫn thuộc từng lớp.
 
 ## 4. Xem trước và xuất báo giảng
 
@@ -374,7 +389,7 @@ Trong bài kiểm tra, hệ thống tự lưu bản nháp sau khi em thay đổi
 | Tình huống | Cách xử lý |
 |---|---|
 | Không đăng ký được | Kiểm tra mã mời, xác nhận mật khẩu và ô đồng ý pháp lý. |
-| Tuần không đúng | Kiểm tra **Thứ Hai của tuần 1** trong **Thiết lập**. |
+| Tuần không đúng | Kiểm tra **Thứ Hai của tuần 1** trong **Năm học**. |
 | Không xuất được Word | Xử lý cảnh báo thiếu PPCT, giáo án hoặc lỗi mẫu Word. |
 | Excel bị từ chối | Lưu lại dạng `.xlsx`, bỏ macro và các cột dữ liệu cá nhân. |
 | Bản xem trước hết hạn | Tải danh sách và xem trước lại. |

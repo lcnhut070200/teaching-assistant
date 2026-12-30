@@ -1,7 +1,15 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, Pencil, Undo2 } from "lucide-react";
+import { Download, Pencil, Trash2, Undo2 } from "lucide-react";
 import { api } from "./lib/api";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "./components/ui/dialog";
 import { Button } from "./components/ui/button";
 import { Input } from "./components/ui/input";
 import { Label } from "./components/ui/label";
@@ -69,9 +77,9 @@ export function StudentRosterManager({
         <ClassRoster key={classCode} base={base} classCode={classCode} />
       ) : (
         <Notice tone="info" title="Chưa có lớp học">
-          Thêm lớp và lưu thời khóa biểu trước khi nhập danh sách.
+          Tạo lớp trước khi thêm học sinh hoặc nhập danh sách Excel.
           <Button variant="link" onClick={onSetup}>
-            Thiết lập năm học
+            Năm học
           </Button>
         </Notice>
       )}
@@ -98,6 +106,10 @@ function ClassRoster({ base, classCode }: { base: string; classCode: string }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [pending, setPending] = useState<"undo" | "clear">();
+  const [removal, setRemoval] = useState<{
+    student: Student;
+    version: number;
+  }>();
   const data = query.data;
   if (!data)
     return query.error ? (
@@ -114,6 +126,7 @@ function ClassRoster({ base, classCode }: { base: string; classCode: string }) {
     setError("");
     setNotice("");
     setPending(undefined);
+    setRemoval(undefined);
   }
   function switchMode(next: boolean, item?: Student) {
     reset();
@@ -123,7 +136,9 @@ function ClassRoster({ base, classCode }: { base: string; classCode: string }) {
     setReplace(false);
     setFiles([]);
   }
-  async function submit(action: "preview" | "confirm" | "undo" | "clear") {
+  async function submit(
+    action: "preview" | "confirm" | "undo" | "clear" | "remove",
+  ) {
     if (!data || busy) return;
     setBusy(true);
     setNotice("");
@@ -148,15 +163,22 @@ function ClassRoster({ base, classCode }: { base: string; classCode: string }) {
         b.set("token", preview.token);
         b.set("approved", "yes");
       }
+      if (action === "remove" && removal) {
+        b.set("version", String(removal.version));
+        b.set("student_code", removal.student.code);
+        b.set("approved", "yes");
+      }
       const updated = await api<Data>(path, b);
       client.setQueryData([path], updated);
       switchMode(false);
       setNotice(
-        action === "undo"
-          ? "Đã khôi phục danh sách trước đó."
-          : action === "clear"
-            ? "Đã xóa danh sách."
-            : "Đã cập nhật danh sách lớp " + classCode + ".",
+        action === "remove"
+          ? "Đã xóa học sinh khỏi lớp. Bạn có thể hoàn tác trước lần thay đổi danh sách tiếp theo."
+          : action === "undo"
+            ? "Đã khôi phục danh sách trước đó."
+            : action === "clear"
+              ? "Đã xóa danh sách."
+              : "Đã cập nhật danh sách lớp " + classCode + ".",
       );
     } catch (e) {
       setError((e as Error).message);
@@ -170,7 +192,45 @@ function ClassRoster({ base, classCode }: { base: string; classCode: string }) {
     preview?.rows.filter((r) => r.status === "removed").length ?? 0;
   return (
     <>
-      {error && (
+      <Dialog
+        open={!!removal}
+        onOpenChange={(open) => {
+          if (!open && !busy) setRemoval(undefined);
+        }}
+      >
+        <DialogContent showCloseButton={!busy}>
+          <DialogHeader>
+            <DialogTitle>Xóa học sinh khỏi lớp {classCode}?</DialogTitle>
+            <DialogDescription className="wrap-anywhere">
+              {removal?.student.name} ({removal?.student.code}) sẽ mất quyền
+              truy cập qua liên kết riêng. Bài nộp của em vẫn được lưu. Các học
+              sinh khác giữ nguyên liên kết.
+            </DialogDescription>
+          </DialogHeader>
+          {error && (
+            <Notice tone="error" title="Chưa thể xóa">
+              {error}
+            </Notice>
+          )}
+          <DialogFooter>
+            <Button
+              variant="outline"
+              disabled={busy}
+              onClick={() => setRemoval(undefined)}
+            >
+              Hủy
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={busy}
+              onClick={() => submit("remove")}
+            >
+              Xóa khỏi lớp
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      {error && !removal && (
         <Notice tone="error" title="Không thể cập nhật danh sách">
           {error}
         </Notice>
@@ -424,7 +484,7 @@ function ClassRoster({ base, classCode }: { base: string; classCode: string }) {
               tone="warning"
               title={
                 pending === "undo"
-                  ? "Hoàn tác lần nhập cuối? Liên kết sẽ đổi và bài nộp của học sinh mới thêm sẽ bị xóa."
+                  ? "Hoàn tác thay đổi danh sách gần nhất? Liên kết sẽ đổi và bài nộp của học sinh mới thêm sẽ bị xóa."
                   : "Xóa vĩnh viễn danh sách, bài tập và mọi bài nộp của lớp " +
                     classCode +
                     "?"
@@ -458,18 +518,31 @@ function ClassRoster({ base, classCode }: { base: string; classCode: string }) {
                       {s.group ? " · " + s.group : ""}
                     </p>
                   </div>
-                  <Button
-                    variant="ghost"
-                    disabled={busy || !!preview}
-                    aria-label={"Sửa " + s.name}
-                    onClick={() => {
-                      switchMode(true, s);
-                      window.scrollTo(0, 0);
-                    }}
-                  >
-                    <Pencil />
-                    Sửa
-                  </Button>
+                  <div className="flex shrink-0 gap-1">
+                    <Button
+                      variant="ghost"
+                      disabled={busy || !!preview}
+                      aria-label={"Sửa " + s.name}
+                      onClick={() => {
+                        switchMode(true, s);
+                        window.scrollTo(0, 0);
+                      }}
+                    >
+                      <Pencil />
+                      Sửa
+                    </Button>
+                    <Button
+                      variant="destructive"
+                      disabled={busy || !!preview || !!pending}
+                      aria-label={"Xóa " + s.name + " (" + s.code + ")"}
+                      onClick={() => {
+                        setError("");
+                        setRemoval({ student: s, version: data.version });
+                      }}
+                    >
+                      <Trash2 aria-hidden /> Xóa
+                    </Button>
+                  </div>
                 </li>
               ))}
             </ul>

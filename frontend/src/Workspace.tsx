@@ -57,8 +57,9 @@ type Job = {
 const items = [
   { id: "home", label: "Trang chủ", icon: LayoutDashboard },
   { id: "week", label: "Báo giảng", icon: BookOpen },
+  { id: "timetable", label: "Thời khóa biểu", icon: CalendarDays },
   { id: "files", label: "Tài liệu", icon: Files },
-  { id: "settings", label: "Thiết lập", icon: Settings },
+  { id: "settings", label: "Năm học", icon: Settings },
   { id: "students", label: "Học sinh", icon: Users },
   { id: "assessments", label: "Kiểm tra", icon: ClipboardCheck },
   { id: "results", label: "Kết quả", icon: ChartColumn },
@@ -194,7 +195,8 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
     params.get("step") === "students" ||
     params.get("step") === "assessments" ||
     params.get("step") === "practice" ||
-    params.get("step") === "homeroom"
+    params.get("step") === "homeroom" ||
+    params.get("step") === "timetable"
       ? params.get("step")!
       : steps.find(({ page }) => page === params.get("step"))?.page,
   );
@@ -218,6 +220,10 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
       ? "home"
       : (page ?? (config.data?.year && chosenWeek ? "week" : "home"));
   const saved = !!config.data?.year;
+  const scheduled =
+    saved &&
+    (Object.values(config.data?.targets ?? {}).some(Boolean) ||
+      !!config.data?.draftGrades?.[week]?.length);
   const studentPage =
     active === "students" ||
     active === "results" ||
@@ -244,17 +250,24 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
   const draft = useQuery({
     queryKey: [path],
     queryFn: () => loadWeek(),
-    enabled: saved && !studentPage && active !== "goals",
+    enabled: scheduled && !studentPage && active !== "goals",
   });
-  const plan = saved ? draft.data : undefined;
+  const plan = scheduled ? draft.data : undefined;
   const plans = plan?.plans ?? {};
   const [edits, setEdits] = useState(false);
-  const [setup, setSetup] = useState(false);
+  const [classDirty, setClassDirty] = useState(false);
+  const [scheduleDirty, setScheduleDirty] = useState(false);
+  const setup = classDirty || scheduleDirty;
   const readiness = Object.fromEntries(
     grades.map((g) => [
       g,
       saved
-        ? documentStatus(g, filesByGrade[g]?.ppct, libraryPlan(plans[g]))
+        ? !plans[g] &&
+          !Object.entries(config.data?.targets ?? {}).some(
+            ([c, n]) => Number(c[0]) === g && n,
+          )
+          ? "Chưa xếp lịch khối " + g + "."
+          : documentStatus(g, filesByGrade[g]?.ppct, libraryPlan(plans[g]))
         : undefined,
     ]),
   );
@@ -291,18 +304,17 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
       const nextGrades = gradeOptions(data, nextWeek);
       const nextGrade = resolveGrade(nextGrades, grade);
       setCategory(undefined);
-      const hasMaterials =
-        nextWeek === week && nextGrades.every((g) => complete.includes(g));
       setSelectedGrade(nextGrade);
       setPage(
-        firstSetup ? "goals" : hasMaterials ? "week" : "files",
+        firstSetup ? "goals" : active === "timetable" ? "week" : "settings",
         nextGrade,
       );
       client.setQueryData([base], data);
       await client.invalidateQueries({
         predicate: (q) => String(q.queryKey[0]).startsWith(base + "weeks/"),
       });
-      setSetup(false);
+      setClassDirty(false);
+      setScheduleDirty(false);
       window.scrollTo(0, 0);
     },
   });
@@ -344,6 +356,8 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
   async function navigate(id: string) {
     if (!(await canLeave())) return;
     setCategory(undefined);
+    if (id === "homeroom" && config.data?.homeroomClass)
+      chooseClass(config.data.homeroomClass);
     setPage(id);
     window.scrollTo(0, 0);
   }
@@ -468,7 +482,9 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
               navigate={navigate}
               year={year}
               week={week}
-              configured={saved && !setup}
+              configured={saved && !classDirty}
+              scheduled={scheduled && !scheduleDirty}
+              hasPPCT={grades.some((g) => !!filesByGrade[g]?.ppct)}
               grades={grades}
               complete={complete}
               failed={currentJobs.filter((j) => j?.error).length}
@@ -477,7 +493,7 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
               }
               exported={currentJobs.filter((j) => j?.ready).length}
               singleIssue={
-                saved && !plan
+                scheduled && !plan
                   ? draft.error
                     ? "Chưa tải được lịch tuần."
                     : "Đang kiểm tra lịch…"
@@ -513,26 +529,52 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
                 year={year}
                 week={week}
                 grades={grades}
-                ready={plan ? complete.length : undefined}
+                ready={plan || !scheduled ? complete.length : undefined}
                 exported={currentJobs.filter((j) => j?.ready).length}
                 classCode={assessmentCode}
                 chooseClass={chooseClass}
                 onNavigate={navigate}
               />
             )}
-            {(active === "settings" || setup) && (
+            {(active === "settings" || classDirty) && (
               <div hidden={active !== "settings"} className="min-w-0">
-                <h1 className="mb-4 text-2xl font-semibold">
-                  Thiết lập năm học
-                </h1>
+                <h1 className="mb-4 text-2xl font-semibold">Năm học</h1>
                 <PlanForm
                   key={base}
                   year={year}
                   config={config.data}
                   submit={saveYear.mutateAsync}
-                  onDirty={setSetup}
+                  onDirty={setClassDirty}
                   error={saveYear.error?.message}
                   onboarding={!saved}
+                  classesOnly
+                  manage={
+                    saved
+                      ? (code) => {
+                          chooseClass(code);
+                          void navigate("students");
+                        }
+                      : undefined
+                  }
+                  onBack={() => navigate("home")}
+                />
+              </div>
+            )}
+            {(active === "timetable" || scheduleDirty) && saved && (
+              <div hidden={active !== "timetable"} className="min-w-0">
+                <h1 className="mb-2 text-2xl font-semibold">Thời khóa biểu</h1>
+                <p className="mb-4 text-muted-foreground">
+                  Nhập số tiết theo PPCT và xếp lịch dạy cho các lớp đã tạo.
+                  Việc này không thay đổi danh sách lớp hay học sinh.
+                </p>
+                <PlanForm
+                  key={base + "timetable"}
+                  year={year}
+                  config={config.data}
+                  submit={saveYear.mutateAsync}
+                  onDirty={setScheduleDirty}
+                  error={saveYear.error?.message}
+                  classesOnly={false}
                   onBack={() => navigate("home")}
                 />
               </div>
@@ -598,9 +640,9 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
                   )
                 ) : (
                   <Notice tone="info" title="Chưa có lớp học">
-                    Thêm lớp và lưu thời khóa biểu trước khi tạo bài kiểm tra.
+                    Thêm lớp trong Năm học để tạo bài kiểm tra.
                     <Button variant="link" onClick={() => navigate("settings")}>
-                      Thiết lập năm học
+                      Năm học
                     </Button>
                   </Notice>
                 )}
@@ -621,13 +663,18 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
                   category ??
                   (files.ppct &&
                   (libraryPlan(plans[grade])?.missing.length ||
-                    (saved && !plan))
+                    (scheduled && !plan))
                     ? 1
                     : 0)
                 }
                 plan={plans[grade]}
-                onSettings={() => navigate("settings")}
-                onDraft={saved && !setup ? () => navigate("week") : undefined}
+                onSettings={() => navigate("timetable")}
+                scheduled={scheduled && !!plans[grade]}
+                onDraft={
+                  saved && !setup
+                    ? () => navigate(plans[grade] ? "week" : "timetable")
+                    : undefined
+                }
                 busy={uploading}
                 setBusy={setUploading}
                 refresh={async () => {
@@ -642,31 +689,36 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
                 }}
               />
             )}
-            {!saved && (active === "week" || active === "export") && (
-              <Empty className="border">
-                <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <CalendarDays aria-hidden />
-                  </EmptyMedia>
-                  <EmptyTitle>
-                    <h1 className="text-xl">Chưa có thời khóa biểu</h1>
-                  </EmptyTitle>
-                  <EmptyDescription>
-                    Thêm lớp và lưu lịch dạy để xem trước báo giảng. Khi đủ tài
-                    liệu, bạn có thể xuất Word.
-                  </EmptyDescription>
-                </EmptyHeader>
-                <EmptyContent>
-                  <Button onClick={() => navigate("settings")}>
-                    Thiết lập năm học
-                  </Button>
-                  <Button variant="link" onClick={() => navigate("files")}>
-                    Mở thư viện tài liệu
-                  </Button>
-                </EmptyContent>
-              </Empty>
-            )}
-            {!studentPage && active !== "goals" && saved && !plan && (
+            {!scheduled &&
+              (active === "week" ||
+                active === "export" ||
+                (!saved && active === "timetable")) && (
+                <Empty className="border">
+                  <EmptyHeader>
+                    <EmptyMedia variant="icon">
+                      <CalendarDays aria-hidden />
+                    </EmptyMedia>
+                    <EmptyTitle>
+                      <h1 className="text-xl">Chưa có thời khóa biểu</h1>
+                    </EmptyTitle>
+                    <EmptyDescription>
+                      Thêm lớp và lưu lịch dạy để xem trước báo giảng. Khi đủ
+                      tài liệu, bạn có thể xuất Word.
+                    </EmptyDescription>
+                  </EmptyHeader>
+                  <EmptyContent>
+                    <Button
+                      onClick={() => navigate(saved ? "timetable" : "settings")}
+                    >
+                      {saved ? "Xếp lịch dạy" : "Thiết lập năm học"}
+                    </Button>
+                    <Button variant="link" onClick={() => navigate("files")}>
+                      Mở thư viện tài liệu
+                    </Button>
+                  </EmptyContent>
+                </Empty>
+              )}
+            {!studentPage && active !== "goals" && scheduled && !plan && (
               <p role="status">
                 {draft.error ? (
                   <Button onClick={() => draft.refetch()}>Thử lại</Button>
@@ -719,9 +771,7 @@ function FirstUseGuide({ start }: { start: () => void }) {
         <h1 className="text-3xl font-semibold tracking-tight">
           Bắt đầu sử dụng
         </h1>
-        <p>
-          Thầy cô hãy chuẩn bị thời khóa biểu và ngày bắt đầu tuần 1 của trường.
-        </p>
+        <p>Thầy cô hãy chuẩn bị tên lớp và ngày bắt đầu tuần 1 của trường.</p>
       </div>
       <Card>
         <CardContent className="grid gap-6">
@@ -735,8 +785,8 @@ function FirstUseGuide({ start }: { start: () => void }) {
                 "Nhập tên trường, tên giáo viên và ngày đầu tuần 1.",
               ],
               [
-                "Lớp và thời khóa biểu",
-                "Thêm lớp, chọn số tiết mỗi tuần và xếp lịch dạy.",
+                "Lớp học",
+                "Chọn lớp chủ nhiệm hoặc lớp bộ môn. Bạn có thể xếp lịch sau.",
               ],
               [
                 "Chọn việc tiếp theo",
@@ -775,8 +825,7 @@ function Goals({ onNavigate }: { onNavigate: (id: string) => void }) {
   return (
     <section className="mx-auto grid w-full max-w-3xl gap-5 py-4">
       <p className="flex items-center gap-2 font-medium text-success">
-        <CircleCheck aria-hidden /> Bước 3 trên 3 · Đã lưu trường, lớp và lịch
-        dạy
+        <CircleCheck aria-hidden /> Bước 3 trên 3 · Đã lưu trường và lớp
       </p>
       <h1 className="text-3xl font-semibold tracking-tight">
         Bạn muốn làm gì trước?
@@ -789,8 +838,8 @@ function Goals({ onNavigate }: { onNavigate: (id: string) => void }) {
             </span>
             <h2 className="text-xl font-semibold">Báo giảng tuần</h2>
             <p className="grow">
-              Tải phân phối chương trình và giáo án theo khối, xem trước rồi
-              xuất Word. Chưa cần nhập học sinh.
+              Tải phân phối chương trình và giáo án theo khối, xếp lịch, xem
+              trước rồi xuất Word. Chưa cần nhập học sinh.
             </p>
             <Button className="min-h-11" onClick={() => onNavigate("files")}>
               Chuẩn bị báo giảng
@@ -889,18 +938,25 @@ function TeacherHome({
   if (!classes.length)
     return (
       <Notice tone="info" title="Bắt đầu năm học">
-        <p>Thêm lớp, xếp lịch và lưu thiết lập để bắt đầu giao bài.</p>
-        <Button onClick={() => onNavigate("settings")}>
-          Thiết lập năm học
-        </Button>
+        <p>
+          Thêm lớp để bắt đầu quản lý học sinh và giao bài. Thời khóa biểu sẽ
+          được thiết lập khi bạn chuẩn bị báo giảng.
+        </p>
+        <Button onClick={() => onNavigate("settings")}>Năm học</Button>
       </Notice>
     );
   const actions = [
     {
-      id: "week",
+      id: Object.values(config.targets ?? {}).some(Boolean) ? "week" : "files",
       title: "Tiếp tục báo giảng",
       detail: "Kiểm tra lịch tuần và xuất Word",
       icon: BookOpen,
+    },
+    {
+      id: "timetable",
+      title: "Thiết lập thời khóa biểu",
+      detail: "Nhập số tiết PPCT và xếp lịch dạy",
+      icon: CalendarDays,
     },
     {
       id: "students",
@@ -934,8 +990,8 @@ function TeacherHome({
     },
     {
       id: "settings",
-      title: "Thiết lập năm học",
-      detail: "Cập nhật lớp và thời khóa biểu",
+      title: "Năm học",
+      detail: "Cập nhật trường, lớp và vai trò",
       icon: Settings,
     },
   ];

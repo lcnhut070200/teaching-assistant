@@ -6,6 +6,10 @@ This roadmap extends the weekly teaching-report MVP without blocking its accepta
 
 Teaching Assistant will help a teacher prepare reports, publish practice work, run lightweight tests and understand class progress in one workspace. The first student experience remains link-based and does not require a student account.
 
+## Canonical first-use flow
+
+The first-use experience is organized around independent outcomes. A teacher creates the school year, creates class codes and manages student rosters first. This is enough to assign work and review submissions. Curriculum files and weekly periods belong to the separate report branch. The report branch starts with grade materials, then asks for PPCT-based weekly periods, timetable placement, weekly preview and Word export. Missing report data must not block class or student management.
+
 ## Current position
 
 Phases 2A–2G are implemented and available in an isolated staging environment for teacher acceptance. See the [live reference review](EZTHI-BEHAVIOR-AUDIT.md) for observed differences. Production rollout is pending acceptance.

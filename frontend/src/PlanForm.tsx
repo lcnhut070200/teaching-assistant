@@ -35,6 +35,8 @@ export type Year = {
   targets?: Record<string, number>;
   reserves?: Record<string, number[]>;
   firstMonday?: string | null;
+  homeroomClass?: string;
+  availableClasses?: string[];
 };
 export type Draft = {
   week: number;
@@ -57,9 +59,16 @@ export type Draft = {
   plans?: Record<string, Draft>;
 };
 
-function checkSchedule(rows: Slot[], targets: Record<string, number>) {
+function checkSchedule(
+  rows: Slot[],
+  targets: Record<string, number>,
+  classesOnly = false,
+) {
   const totals = Object.entries(targets);
   if (!totals.length) return "Thêm ít nhất một lớp.";
+  if (classesOnly) return "";
+  if (totals.every(([, v]) => !v))
+    return "Chọn lớp để nhập số tiết theo phân phối chương trình.";
   if (totals.reduce((n, [, v]) => n + v, 0) > 60)
     return "Lịch chỉ có 60 khung giờ. Kiểm tra số tiết của các khối.";
   const used = new Set<string>();
@@ -99,6 +108,8 @@ type Props = {
   onDirty: (dirty: boolean) => void;
   error?: string;
   flushRef?: React.RefObject<Flush | null>;
+  manage?: (code: string) => void;
+  classesOnly?: boolean;
   onboarding?: boolean;
   onBack?: () => void;
 };
@@ -111,6 +122,8 @@ export function PlanForm({
   onDirty,
   error,
   flushRef,
+  classesOnly = false,
+  manage,
   onboarding = false,
   onBack,
 }: Props) {
@@ -134,6 +147,7 @@ export function PlanForm({
     annualGrades: [] as number[],
     schedule: source.schedule ?? [],
     targets: source.targets ?? {},
+    homeroomClass: config.homeroomClass ?? "",
   };
   const [classStep, setClassStep] = useState(false);
   const [classAttempted, setClassAttempted] = useState(false);
@@ -174,10 +188,11 @@ export function PlanForm({
       annualGrades: z.array(z.number()),
       schedule: z.custom<Slot[]>(),
       targets: z.custom<Record<string, number>>(),
+      homeroomClass: z.string(),
     })
     .superRefine((v, ctx) => {
       if (schoolStep) return;
-      const message = checkSchedule(v.schedule, v.targets);
+      const message = checkSchedule(v.schedule, v.targets, classesOnly);
       if (message)
         ctx.addIssue({ code: "custom", path: ["schedule"], message });
     });
@@ -197,8 +212,10 @@ export function PlanForm({
       if (draft) return;
       data.set("firstMonday", value.monday);
       for (const key of ["school", "name"] as const) data.set(key, value[key]);
-      data.set("reserves", JSON.stringify(value.reserves));
+      if (classesOnly) data.set("mode", "classes");
+      else data.set("reserves", JSON.stringify(value.reserves));
       data.set("targets", JSON.stringify(value.targets));
+      if (classesOnly) data.set("homeroomClass", value.homeroomClass);
       try {
         await submit(data);
         form.reset(value);
@@ -372,9 +389,7 @@ export function PlanForm({
               tabIndex={-1}
               className="scroll-mt-24 text-xl font-semibold"
             >
-              {schoolStep
-                ? "Thông tin trường và giáo viên"
-                : "Lớp học và thời khóa biểu"}
+              {schoolStep ? "Thông tin trường và giáo viên" : "Thêm lớp học"}
             </h2>
             {!schoolStep && (
               <p className="text-sm text-muted-foreground">
@@ -385,7 +400,13 @@ export function PlanForm({
           </div>
         )}
         {!draft ? (
-          <div className={onboarding && classStep ? "hidden" : "grid gap-4"}>
+          <div
+            className={
+              (onboarding && classStep) || (!classesOnly && config.firstMonday)
+                ? "hidden"
+                : "grid gap-4"
+            }
+          >
             <div className="grid gap-4 sm:grid-cols-2">
               {(["school", "name"] as const).map((name) => (
                 <form.Field key={name} name={name}>
@@ -453,11 +474,13 @@ export function PlanForm({
               </form.Field>
             </div>
             <p className="text-muted-foreground">
-              {config.year
-                ? "Tuần chưa lưu dùng lịch mới. Nếu đổi lớp hoặc số tiết, bạn có thể cập nhật từng khối trong lịch tuần đã lưu ở bước 3."
-                : schoolStep
-                  ? "Chọn ngày thứ Hai của tuần học đầu tiên theo lịch của trường. Thông tin sẽ được lưu sau khi bạn xếp lớp ở bước tiếp theo."
-                  : "Tuần học được tính từ ngày này. Thêm lớp và xếp lịch dạy theo thời khóa biểu của trường."}
+              {classesOnly && config.year
+                ? "Thêm lớp để quản lý học sinh ngay. Bạn có thể xếp lịch sau khi tải tài liệu."
+                : config.year
+                  ? "Tuần chưa lưu dùng lịch mới. Nếu đổi lớp hoặc số tiết, bạn có thể cập nhật từng khối trong lịch tuần đã lưu ở bước Xem trước."
+                  : schoolStep
+                    ? "Chọn ngày thứ Hai của tuần học đầu tiên theo lịch của trường. Thông tin sẽ được lưu sau khi bạn thêm lớp ở bước tiếp theo."
+                    : "Tuần học được tính từ ngày này. Thêm lớp và xếp lịch dạy theo thời khóa biểu của trường."}
             </p>
           </div>
         ) : (
@@ -525,11 +548,18 @@ export function PlanForm({
                 {(classes) => {
                   const rows = slots.state.value,
                     targets = classes.state.value;
-                  const problem = checkSchedule(rows, targets);
+                  const problem = checkSchedule(rows, targets, classesOnly);
                   return (
                     <>
                       {!draft && (
                         <Roster
+                          classesOnly={classesOnly}
+                          manage={!dirty ? manage : undefined}
+                          available={config.availableClasses}
+                          homeroom={values.homeroomClass}
+                          setRoom={(code) =>
+                            form.setFieldValue("homeroomClass", code)
+                          }
                           targets={targets}
                           rows={rows}
                           change={(next, list) => {
@@ -538,7 +568,7 @@ export function PlanForm({
                           }}
                         />
                       )}
-                      {!draft && (
+                      {!draft && !classesOnly && (
                         <form.Field name="reserves">
                           {(field) => (
                             <ReservePeriods
@@ -634,7 +664,7 @@ export function PlanForm({
                           }
                         />
                       )}
-                      {(!onboarding || Object.keys(targets).length > 0) && (
+                      {!classesOnly && (
                         <Schedule
                           filesByGrade={config.filesByGrade}
                           holidays={holidays}
@@ -751,7 +781,9 @@ export function PlanForm({
                 ? "Tiếp tục thiết lập lớp"
                 : busy
                   ? "Đang lưu…"
-                  : "Lưu thiết lập"}
+                  : classesOnly
+                    ? "Lưu lớp học"
+                    : "Lưu thời khóa biểu"}
             </Button>
           )}
           {schoolStep && onBack && (

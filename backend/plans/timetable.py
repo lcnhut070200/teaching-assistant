@@ -12,7 +12,7 @@ def decode(value):
         raise ValueError("Lịch học chưa hợp lệ.") from None
 
 
-def timetable(data, expected=None):
+def timetable(data, expected=None, *, allow_unscheduled=False):
     rows = decode(data.get("schedule", ""))
     if not isinstance(rows, list) or len(rows) > 60:
         raise ValueError("Lịch học chưa hợp lệ.")
@@ -56,10 +56,11 @@ def timetable(data, expected=None):
         if (
             not re.fullmatch(r"[1-5][\w.-]{1,15}", cls)
             or type(total) is not int
-            or not 1 <= total <= 60
+            or not 0 <= total <= 60
+            or (not total and not allow_unscheduled)
         ):
             raise ValueError("Kiểm tra tên lớp và số tiết mỗi tuần.")
-        if grades.setdefault(cls[0], total) != total:
+        if total and grades.setdefault(cls[0], total) != total:
             raise ValueError(f"Các lớp khối {cls[0]} phải cùng số tiết.")
     if counts.keys() - targets.keys():
         raise ValueError("Lịch có lớp ngoài danh sách đã thiết lập.")

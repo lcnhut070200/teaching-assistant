@@ -7,10 +7,11 @@
 - [Start here](#start-here)
 - [1. Register and sign in](#1-register-and-sign-in)
 - [2. Set up the school year](#2-set-up-the-school-year)
-- [2.1. Add classes and schedule periods](#21-add-classes-and-schedule-periods)
+- [2.1. Create a class](#21-create-a-class)
 - [2.2. Choose your first task](#22-choose-your-first-task)
 - [2.3. Use the teacher home](#23-use-the-teacher-home)
 - [3. Upload teaching materials](#3-upload-teaching-materials)
+- [3.1. Schedule periods](#31-schedule-periods)
 - [4. Preview and export the weekly report](#4-preview-and-export-the-weekly-report)
 - [5. Manage students with Excel](#5-manage-students-with-excel)
   - [Undo and clear](#undo-and-clear)
@@ -34,17 +35,17 @@
 
 ## Start here
 
-1. [Register or sign in](#1-register-and-sign-in). When the school year has no timetable, you will see **Bắt đầu sử dụng** (Get started).
-2. Have the school timetable and the Monday of week 1 ready. Choose **Thiết lập năm học** (Set up the school year).
+1. [Register or sign in](#1-register-and-sign-in).
+2. Open **Năm học** (School year), [enter school details](#2-set-up-the-school-year) and [create a class](#21-create-a-class). Use a class code such as `4C12`.
 
 ![Welcome screen](user-guide/screenshots/31-welcome.png)
 
 Open the palette menu **Giao diện** at the top to try **Xanh ngọc tươi** (teal), **Vàng năng động** (gold) or **Tím sáng tạo** (violet). Choose **Theo hệ thống** to follow the device’s light or dark setting.
 
-**What comes next?**
+**After saving your class, choose a task.**
 
-- [Enter your school details](#2-set-up-the-school-year), then [add classes and schedule periods](#21-add-classes-and-schedule-periods).
-- After saving, [choose your first task](#22-choose-your-first-task). You can prepare reports without a roster or assign work without lesson plans.
+- **Manage a class** — [Add students](#5-manage-students-with-excel) to [assign work](#6-create-assignments-and-receive-submissions), [run tests](#7-create-an-online-assessment), [publish practice](#9-import-a-question-set-and-create-practice) or [take attendance](#10-manage-a-homeroom-class). These tasks work before you have a timetable.
+- **Prepare a weekly report** — [Upload grade materials](#3-upload-teaching-materials), [schedule periods](#31-schedule-periods) and [export Word](#4-preview-and-export-the-weekly-report). You can skip student entry.
 
 ## 1. Register and sign in
 
@@ -65,21 +66,24 @@ Open the palette menu **Giao diện** at the top to try **Xanh ngọc tươi** (
 ![Step 1, school and teacher details](user-guide/screenshots/32-school.png)
 
 1. Check the selected year. Enter your school and teacher names.
-2. Choose the Monday of week 1 from your school calendar. The app uses this date to calculate the current teaching week.
-3. Select **Tiếp tục thiết lập lớp** (Continue to classes). Correct any fields marked with a message before continuing.
+2. Check the first week of the school calendar and continue to classes.
 
-> Keep this page open. The app saves these details when you save the timetable in the next step.
+## 2.1. Create a class
 
-## 2.1. Add classes and schedule periods
+Each school year can have one **homeroom class** and multiple **subject classes**. Choose the homeroom once for that school year.
 
-![Step 2, classes and timetable](user-guide/screenshots/33-class.png)
+- Select **Chọn lớp có sẵn** (Choose an existing class) to reuse a class code from another year. Only the name is reused, not the student roster.
+- Select **Thêm lớp** (Add class) for a new class. Creating a class does not require weekly periods or a timetable.
+- In each **Class** card, add, edit or **Remove from class** individual students. Undo is available, and the student history is preserved.
 
-1. Select **Thêm lớp** (Add class). Enter a class name and weekly period count, then select **Áp dụng** (Apply).
-2. Select empty timetable slots for the class. For example, if 4A meets twice each week, assign it to two slots. The first digit determines the grade.
-3. Repeat for other classes. Classes in the same grade share a weekly period count.
-4. Check highlighted slots if a class has too many or too few periods. Select **Lưu thiết lập** (Save setup).
 
-> To correct the school or start date, select **Quay lại thông tin trường** (Back to school details).
+![Step 2, class list](user-guide/screenshots/33-class.png)
+
+1. Select **Thêm lớp** (Add class). Enter a name such as `4C12`. The first digit identifies grade 4.
+2. Confirm the class name. Repeat for other classes, then save the school year.
+3. Select **Lưu lớp học** (Save class). Open **Class** or **Students**, then choose the class before importing its roster.
+
+> Check the curriculum plan (PPCT) for weekly periods when preparing the report timetable.
 
 ## 2.2. Choose your first task
 
@@ -87,7 +91,7 @@ Open the palette menu **Giao diện** at the top to try **Xanh ngọc tươi** (
 
 When **Bạn muốn làm gì trước?** appears, choose a task for today.
 
-- **Chuẩn bị báo giảng** (Prepare a report) — [Upload the curriculum plan and lesson PDFs by grade](#3-upload-teaching-materials), then [preview and export Word](#4-preview-and-export-the-weekly-report). Classes 4A and 4B share grade 4 materials.
+- **Chuẩn bị báo giảng** (Prepare a report) — [Upload the curriculum plan and lesson PDFs by grade](#3-upload-teaching-materials), [schedule periods](#31-schedule-periods), then [preview and export Word](#4-preview-and-export-the-weekly-report). Classes 4A and 4B share grade 4 materials.
 - **Quản lý lớp và giao bài** (Manage a class and assign work) — [Import students](#5-manage-students-with-excel) from Excel or enter names manually. [Assign work](#6-create-assignments-and-receive-submissions) and send each student their own private link.
 - **Đến Trang chủ** (Go to Home) — [Review class activity](#23-use-the-teacher-home) and choose a task later.
 
@@ -111,6 +115,17 @@ After signing in with a saved school year, **Home** shows the active school year
 5. Use one lesson file for multiple classes in the same grade when appropriate.
 
 > **Note:** A Word template is optional. The default layout is used when no template is uploaded. Always inspect the generated Word file before sending it.
+
+## 3.1. Schedule periods
+
+This is a separate **weekly report** branch. It is not required to create classes or manage students.
+
+1. Open **Thời khóa biểu** (Timetable) after reviewing the grade curriculum plan.
+2. Check the weekly period count. If grade 4 has two periods each week, schedule two slots each for 4A and 4B.
+3. Select an empty slot for the day, session and period. Choose a class and select **Apply**.
+4. Resolve any missing or excess periods, save the timetable and preview the target week.
+
+> After changing the timetable, check the class, week and materials before exporting. Each class keeps its own student roster.
 
 ## 4. Preview and export the weekly report
 

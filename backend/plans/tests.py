@@ -322,6 +322,8 @@ class PlansTest(TestCase):
             self.client.get(self.base).json(),
             {
                 "year": None,
+                "homeroomClass": "",
+                "availableClasses": [],
                 "files": expected,
                 "filesByGrade": {"4": expected},
                 "draftGrades": {},

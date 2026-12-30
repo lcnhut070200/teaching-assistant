@@ -31,14 +31,14 @@ try {
     await next.click();
     await page.getByText("Lớp học · 0", { exact: true }).waitFor();
     assert.equal(await setupButton("Thêm tiết").count(), 0);
-    await setupButton("Lưu thiết lập").click();
+    await setupButton("Lưu lớp học").click();
     await page.getByText("Thêm ít nhất một lớp.").waitFor();
     await setupButton("Quay lại thông tin trường").click();
     assert.equal(await page.locator("#teacher").inputValue(), "Giáo viên mẫu");
     await next.click();
     await page.getByRole("button", { name: "Thêm lớp", exact: true }).click();
-    for (const id of ["class-name", "class-quota"])
-      assert.equal(await page.locator("#" + id).inputValue(), "");
+    assert.equal(await page.locator("#class-name").inputValue(), "");
+    assert.equal(await page.locator("#class-quota").count(), 0);
     for (const [year, expected] of [
       [2025, 1],
       [2027, 1],
@@ -136,7 +136,7 @@ try {
       );
       assert.equal(
         await page
-          .getByRole("button", { name: "Bước 3 · Xem trước" })
+          .getByRole("button", { name: "Bước 4 · Xem trước" })
           .getAttribute("aria-current"),
         "step",
       );
@@ -315,7 +315,7 @@ try {
     await page.getByRole("button", { name: /Phân phối/ }).click();
     await page.getByText("PPCT-2.pdf").waitFor();
     assert.equal(new URL(page.url()).searchParams.get("grade"), "2");
-    for (const n of [3, 4, 1]) {
+    for (const n of [3, 4, 5, 1]) {
       const step = page.getByRole("button", {
         name: new RegExp("^Bước " + n + " ·"),
       });
@@ -324,13 +324,13 @@ try {
       await step.waitFor();
       assert.equal(await step.getAttribute("aria-current"), "step");
       assert.equal(new URL(page.url()).searchParams.has("grade"), false);
-      if (n === 3) await assertOverview();
-      if (n === 4) {
+      if (n === 4) await assertOverview();
+      if (n === 5) {
         await checkbox(5).waitFor();
         assert(await checkbox(5).isDisabled());
       }
     }
-    await page.getByRole("heading", { name: "Thiết lập năm học" }).waitFor();
+    await page.getByRole("heading", { name: "Năm học" }).waitFor();
     console.log("OK", width);
   }
 } finally {

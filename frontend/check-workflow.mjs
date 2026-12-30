@@ -39,7 +39,7 @@ async function audit() {
           values: ["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"],
         },
       })
-    ).violations.map((v) => [v.id, v.nodes[0].html]),
+    ).violations.map((v) => [v.id, v.nodes[0].target, v.nodes[0].failureSummary]),
   );
   console.log("axe", issues);
   assert.deepEqual(
@@ -171,16 +171,26 @@ try {
   await page.locator("#school").fill("Trường thử nghiệm");
   await audit();
   await button("Tiếp tục thiết lập lớp").click();
-  // Production starts with an empty roster. Build the fixture explicitly.
-  for (const [name, quota] of [
-    ["4C1", 4],
-    ["4C2", 4],
-  ]) {
+  for (const name of multi ? ["4C1", "4C2", "1A"] : ["4C1", "4C2"]) {
     await button("Thêm lớp").click();
     await page.locator("#class-name").fill(name);
+    assert.equal(await page.locator("#class-quota").count(), 0);
+    await button("Áp dụng").click();
+  }
+  await button("Lưu lớp học").click();
+  await page
+    .getByRole("button", { name: /^Quản lý lớp và giao bài/ })
+    .waitFor();
+  await button("Đến Trang chủ").waitFor();
+  await page.getByRole("button", { name: /^Chuẩn bị báo giảng/ }).click();
+  await page.getByRole("heading", { name: "Thư viện tài liệu" }).waitFor();
+  await page.getByRole("button", { name: /^Bước 3 · Thời khóa biểu/ }).click();
+  async function setQuota(name, quota) {
+    await button("Sửa lớp " + name).click();
     await page.locator("#class-quota").fill(String(quota));
     await button("Áp dụng").click();
   }
+  await setQuota("4C1", 4);
   for (const [name, times] of [
     [
       "4C1",
@@ -208,23 +218,16 @@ try {
     }
   }
   if (multi) {
-    await button("Thêm lớp").click();
-    await page.locator("#class-name").fill("1A");
-    await page.locator("#class-quota").fill("2");
-    await button("Áp dụng").click();
+    await setQuota("1A", 2);
     for (const period of [1, 2]) {
       await button("Thứ hai, Sáng, tiết " + period + ", trống").click();
       await button("Áp dụng").click();
       await button("Thứ hai, Sáng, tiết " + period + ", lớp 1A").waitFor();
     }
   }
-  await button("Lưu thiết lập").click();
-  await page
-    .getByRole("button", { name: /^Quản lý lớp và giao bài/ })
-    .waitFor();
-  await button("Đến Trang chủ").waitFor();
-  await page.getByRole("button", { name: /^Chuẩn bị báo giảng/ }).click();
-  await page.getByRole("heading", { name: "Thư viện tài liệu" }).waitFor();
+  await button("Lưu thời khóa biểu").click();
+  await page.locator(notes4).waitFor();
+  await button("Tài liệu").click();
   if (multi) {
     // Reproduce a saved one-period draft preceding the new annual roster.
     django(
@@ -352,7 +355,7 @@ WeeklyDraft.objects.create(year=year, grade=1, week=14, monday="2026-12-07",
   await wordLinks()
     .nth(grades.length - 1)
     .waitFor();
-  await page.getByRole("button", { name: /^Bước 3 / }).click();
+  await page.getByRole("button", { name: /^Bước 4 / }).click();
   await page.getByRole("combobox", { name: "Tuần học" }).click();
   await page.getByRole("option", { name: "Tuần 15", exact: true }).click();
   await page
@@ -403,7 +406,7 @@ print(WeeklyDraft.objects.filter(year__teacher__username='${user}',week=15).coun
   await downloadFrom(wordLinks().first());
   await audit();
   if (multi) {
-    await page.getByRole("button", { name: /^Bước 1 / }).click();
+    await page.getByRole("button", { name: /^Bước 3 / }).click();
     const toggle = button("Thay đổi tuần dự phòng");
     assert.equal(await toggle.getAttribute("aria-expanded"), "false");
     await page.getByText("Đã bố trí cả hai tiết vào tuần 35").waitFor();
@@ -414,7 +417,7 @@ print(WeeklyDraft.objects.filter(year__teacher__username='${user}',week=15).coun
     await page
       .getByRole("option", { name: "Tuần 14 · tiết 1", exact: true })
       .click();
-    await button("Lưu thiết lập").click();
+    await button("Lưu thời khóa biểu").click();
     const slot = button("Thứ hai, Sáng, tiết 1, lớp 1A");
     assert.match(await slot.getAttribute("data-lesson"), /Unit 7/);
     const reminder = page.getByText("Tuần này có tiết dự phòng · Khối 1");

@@ -55,6 +55,7 @@ export function Library({
   initialCategory,
   plan,
   onSettings,
+  scheduled,
   onDraft,
 }: {
   base: string;
@@ -71,6 +72,7 @@ export function Library({
   initialCategory: 0 | 1 | 2;
   plan?: Draft;
   onSettings?: () => void;
+  scheduled?: boolean;
   onDraft?: () => void;
 }) {
   const [error, setError] = useState("");
@@ -135,8 +137,8 @@ export function Library({
           tone="info"
           title={"Tài liệu khối " + grade + " theo lịch năm học"}
         >
-          {rosterChange(plan)} Tải tài liệu ngay tại đây. Ở bước 3, bạn có thể
-          áp dụng lịch mới cho tuần này.
+          {rosterChange(plan)} Tải tài liệu ngay tại đây. Ở bước Xem trước, bạn
+          có thể áp dụng lịch mới cho tuần này.
         </Notice>
       )}
       {index !== 2 && mismatch && (
@@ -230,7 +232,7 @@ export function Library({
           disabled={busy}
           onClick={onDraft}
         >
-          Tiếp tục xem trước
+          {scheduled ? "Tiếp tục xem trước" : "Tiếp tục xếp lịch"}
           <ArrowRight aria-hidden />
         </Button>
       )}

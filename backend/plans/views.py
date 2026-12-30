@@ -4,6 +4,7 @@ from json import dumps, loads
 from shutil import copyfileobj
 from tempfile import SpooledTemporaryFile
 from uuid import uuid4
+from secrets import token_urlsafe
 from zipfile import ZipFile
 
 from django.conf import settings as django_settings
@@ -22,7 +23,7 @@ from .calendar_rules import (
     validate_reserves,
     week_lessons,
 )
-from .models import AcademicYear, Export, Material, Submission, WeeklyDraft
+from .models import AcademicYear, Export, Homeroom, Material, StudentRoster, Submission, WeeklyDraft
 from .report import identify
 from .timetable import timetable
 
@@ -48,6 +49,7 @@ def private(view):
 
 
 @private
+@transaction.atomic
 def settings(request, year, start):
     if request.method == "POST":
         fields = {k: request.POST.get(k, "").strip() for k in ("school", "name")}
@@ -57,7 +59,27 @@ def settings(request, year, start):
             fields["reserves"] = validate_reserves(
                 read_json(request.POST["reserves"], "Kiểm tra tiết dự phòng.")
             )
-        rows, targets = timetable(request.POST)
+        class_mode = request.POST.get("mode") == "classes"
+        if class_mode:
+            # Only names are edited here. Keep any existing timetable for retained classes.
+            names = read_json(request.POST.get("targets", ""), "Kiểm tra danh sách lớp.")
+            if not isinstance(names, dict):
+                return error("Kiểm tra danh sách lớp.")
+            current = AcademicYear.objects.select_for_update().filter(
+                teacher=request.user, start=start
+            ).first()
+            prior = current.targets if current else {}
+            targets = {code: prior.get(code, 0) for code in names}
+            rows = [r for r in (current.schedule if current else []) if r[3] in names]
+            timetable({"schedule": dumps(rows)}, targets, allow_unscheduled=True)
+            fields.pop("reserves", None)
+            homeroom_class = request.POST.get("homeroomClass", "").strip()
+            if homeroom_class and homeroom_class not in targets:
+                return error("Chọn lớp chủ nhiệm trong danh sách lớp.")
+        else:
+            rows, targets = timetable(request.POST, allow_unscheduled=True)
+            if not rows:
+                return error("Xếp lịch cho ít nhất một lớp trước khi lưu thời khóa biểu.")
         if "firstMonday" in request.POST:
             raw_first = request.POST["firstMonday"]
             first = parse_monday(raw_first, start) if raw_first else None
@@ -69,8 +91,33 @@ def settings(request, year, start):
             start=start,
             defaults=dict(**fields, schedule=rows, targets=targets),
         )
+        # update_or_create holds the year lock until the homeroom choice is saved.
+        rooms = Homeroom.objects.filter(roster__year=year, teacher=request.user, enabled=True)
+        if class_mode and "homeroomClass" in request.POST:
+            rooms.exclude(roster__class_code=homeroom_class).update(enabled=False)
+            if homeroom_class:
+                roster, _ = StudentRoster.objects.get_or_create(
+                    year=year, class_code=homeroom_class,
+                    defaults={"join_code": token_urlsafe(24)},
+                )
+                room, _ = Homeroom.objects.get_or_create(
+                    roster=roster, defaults={"teacher": request.user},
+                )
+                if room.teacher_id != request.user.pk:
+                    raise ValueError("Không có quyền truy cập lớp chủ nhiệm.")
+                if not room.enabled:
+                    room.enabled = True
+                    room.save(update_fields=["enabled"])
+        else:
+            rooms.exclude(roster__class_code__in=targets.keys()).update(enabled=False)
+    other_years = AcademicYear.objects.filter(teacher=request.user).exclude(start=start)
     result = {
         "year": None,
+        "homeroomClass": "",
+        "availableClasses": sorted({
+            code for targets in other_years.values_list("targets", flat=True)
+            for code in targets
+        }),
         "files": {},
         "filesByGrade": {},
         "draftGrades": {},
@@ -86,7 +133,11 @@ def settings(request, year, start):
                 result["files"][key] = name  # Older clients read Grade 4 here.
         if year.reserves:
             result["reserves"] = year.reserves
-        if year.schedule:
+        if year.targets or year.schedule:
+            result["homeroomClass"] = Homeroom.objects.filter(
+                roster__year=year, roster__class_code__in=year.targets.keys(),
+                teacher=request.user, enabled=True,
+            ).order_by("pk").values_list("roster__class_code", flat=True).first() or ""
             result.update(
                 year=start,
                 school=year.school,
@@ -115,8 +166,12 @@ def week_drafts(year, week):
     return {d.grade: d for d in year.weeklydraft_set.filter(week=week)}
 
 
+def scheduled_targets(source):
+    return {cls: n for cls, n in source.targets.items() if n}
+
+
 def grade_targets(source, grade):
-    return {cls: n for cls, n in source.targets.items() if cls.startswith(str(grade))}
+    return {cls: n for cls, n in scheduled_targets(source).items() if cls.startswith(str(grade))}
 
 
 def annual_monday(start, week, first_monday=None):
@@ -165,7 +220,7 @@ def state(year, week, grade=4, legacy=False, *, drafts=None, materials_by_grade=
     if legacy:
         # Clients without a grade selector edit the original whole-week form.
         source = draft or year
-        targets, rows, blocked = source.targets, source.schedule, []
+        targets, rows, blocked = scheduled_targets(source), source.schedule, []
     units = sorted(required_units(grade_slots(rows, grade), lessons, holidays))
     base_date = annual_monday(year.start, week, year.first_monday)
     # Months with a school break may use a different Monday. Follow the same
@@ -271,7 +326,7 @@ def overview(request, year, start, week):
     if request.method == "POST":
         year = AcademicYear.objects.select_for_update().get(pk=year.pk)
     drafts = week_drafts(year, week)
-    active = {int(cls[0]) for cls in year.targets}
+    active = {int(cls[0]) for cls in scheduled_targets(year)}
     grades = sorted(active | drafts.keys())
     if request.method == "POST":
         data = request.POST
@@ -391,7 +446,7 @@ def weekly(request, year, start, week):
             year, grade, week_drafts(year, week)
         )
         if legacy:
-            expected = (previous or year).targets
+            expected = scheduled_targets(previous or year)
         rows, targets = timetable(request.POST, expected)
         check_conflicts(grade_slots(rows, grade), blocked)
         WeeklyDraft.objects.update_or_create(
@@ -670,7 +725,7 @@ def exports(request, year, start, week):
     if grade not in drafts:
         # A new week freezes one coherent timetable, even if some grades have
         # no PDFs yet. A legacy partial week only needs the requested grade.
-        grades = {grade} if drafts else {int(cls[0]) for cls in year.targets}
+        grades = {grade} if drafts else {int(cls[0]) for cls in scheduled_targets(year)}
         for g in sorted(grades):
             drafts[g] = WeeklyDraft.objects.create(
                 year=year,

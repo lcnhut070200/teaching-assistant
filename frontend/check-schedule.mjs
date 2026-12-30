@@ -160,7 +160,7 @@ try {
     });
     const step = (n) =>
       journey.getByRole("button", { name: new RegExp("^Bước " + n + " ") });
-    assert.equal(await step(3).getAttribute("aria-current"), "step");
+    assert.equal(await step(4).getAttribute("aria-current"), "step");
     await journey
       .getByRole("status")
       .filter({ hasText: /4\/5 khối đủ tài liệu/ })
@@ -354,6 +354,7 @@ try {
     assert.equal(await recovery.count(), 0);
     assert.equal(await page.getByText("Thiếu 4C3", { exact: true }).count(), 0);
     await button("Hủy thay đổi").click();
+    await step(3).click();
     await button("Sửa lớp 4C1").click();
     await page.locator("#class-quota").fill("3");
     await button("Áp dụng").click();
@@ -368,6 +369,8 @@ try {
       .waitFor();
     await button("Hủy thay đổi").click();
     await button("Sửa lớp 4C2").getByText("4/4").waitFor();
+    await step(1).click();
+    await button("Thêm lớp").waitFor();
     configured = false;
     await page.reload();
     const next = button("Tiếp tục thiết lập lớp");
@@ -399,19 +402,19 @@ try {
     const library = page.getByRole("heading", { name: "Thư viện tài liệu" });
     await sidebar("Tài liệu");
     await library.waitFor();
-    for (const n of [2, 3, 4]) assert(await step(n).isEnabled());
+    for (const n of [2, 3, 4, 5]) assert(await step(n).isEnabled());
     await step(3).click();
     await emptySchedule(3);
     await sidebar("Tài liệu");
     await library.waitFor();
     await sidebar("Báo giảng");
-    await emptySchedule(3);
-    await sidebar("Thiết lập");
+    await emptySchedule(4);
+    await sidebar("Năm học");
     await school.waitFor();
     assert.equal(await school.inputValue(), "Trường giữ lại");
     await sidebar("Tài liệu");
-    await step(4).click();
-    await emptySchedule(4);
+    await step(5).click();
+    await emptySchedule(5);
     await button("Thiết lập năm học").last().click();
     await school.waitFor();
     assert.equal(await school.inputValue(), "Trường giữ lại");

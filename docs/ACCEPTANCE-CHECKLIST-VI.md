@@ -10,14 +10,22 @@ Checklist này dùng cho một giáo viên nghiệm thu trên dữ liệu mẫu.
 - [ ] Đăng xuất, sau đó đăng nhập lại.
 - [ ] Xác nhận truy cập trái phép không xem được dữ liệu của tài khoản khác.
 
-## B. Thiết lập và báo giảng
+## B. Tạo năm học, lớp và học sinh
 
-- [ ] Tạo năm học, nhập tên trường và giáo viên.
+- [ ] Tạo năm học, nhập tên trường và giáo viên. Việc này không yêu cầu thời khóa biểu.
+- [ ] Tạo ít nhất hai mã lớp, ví dụ `4C1` và `4C2`.
+- [ ] Mở **Học sinh** từ từng lớp và nhập danh sách bằng Excel hoặc thủ công.
+- [ ] Sửa và xóa học sinh, rồi tải lại trang để xác nhận dữ liệu được giữ.
+- [ ] Giao một bài tập sau khi có lớp và học sinh, không cần PPCT hoặc thời khóa biểu.
+
+## B.1. Nhánh báo giảng
+
+- [ ] Mở **Tài liệu**, chọn khối và tải PPCT, giáo án cùng mẫu Word nếu có.
+- [ ] Trong **Báo giảng**, khai báo số tiết theo PPCT và xếp lớp vào thời khóa biểu.
 - [ ] Chọn đúng **Thứ Hai của tuần 1**.
-- [ ] Thêm ít nhất hai lớp cùng khối, đặt số tiết mỗi tuần.
-- [ ] Xếp tiết vào thời khóa biểu, lưu và tải lại trang.
-- [ ] Kiểm tra cảnh báo dư hoặc thiếu tiết chỉ rõ đúng lớp và tiết.
-- [ ] Tải PPCT, giáo án và mẫu Word.
+- [ ] Lưu và tải lại trang, kiểm tra cảnh báo dư hoặc thiếu tiết chỉ rõ đúng lớp và tiết.
+- [ ] Xác nhận danh sách và bài đã giao của cả hai lớp vẫn còn sau khi xếp lịch.
+- [ ] Thử xuất báo giảng cho một khối chưa có học sinh.
 - [ ] Mở **Báo giảng**, chọn tuần, kiểm tra bài học và ngày dạy.
 - [ ] Đánh dấu ngày nghỉ, kiểm tra tiết dự phòng và xem lại bản xem trước.
 - [ ] Xuất Word mặc định, xuất theo mẫu và mở từng file để kiểm tra bố cục.

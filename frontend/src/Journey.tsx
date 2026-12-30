@@ -14,6 +14,8 @@ type Props = {
   navigate: (page: string) => void;
   week: number;
   year: number;
+  scheduled: boolean;
+  hasPPCT: boolean;
   configured: boolean;
   dirty: boolean;
   saved: boolean;
@@ -21,8 +23,9 @@ type Props = {
 };
 
 export const steps = [
-  { page: "settings", title: "Thiết lập" },
+  { page: "settings", title: "Năm học" },
   { page: "files", title: "Tài liệu" },
+  { page: "timetable", title: "Thời khóa biểu" },
   { page: "week", title: "Xem trước" },
   { page: "export", title: "Xuất Word" },
 ];
@@ -47,6 +50,8 @@ export function Journey({
   navigate,
   week,
   year,
+  scheduled,
+  hasPPCT,
   configured,
   dirty,
   saved,
@@ -64,18 +69,31 @@ export function Journey({
   const done = [
     configured,
     configured && !documents,
+    scheduled,
     draftReady,
     canExport && exported === grades.length && output === "ready",
   ];
-  const next = !configured ? 0 : !complete.length ? 1 : !draftReady ? 2 : 3;
+  const next = !configured
+    ? 0
+    : !scheduled && hasPPCT
+      ? 2
+      : !complete.length
+        ? 1
+        : !draftReady
+          ? 3
+          : 4;
   const [message, action] = [
     [
       active === "files"
         ? "Bạn có thể tải tài liệu trước khi có lịch dạy."
-        : "Lưu thông tin trường, lớp và lịch dạy để xem trước báo giảng.",
-      "Thiết lập năm học",
+        : "Lưu thông tin trường và lớp trước khi tiếp tục.",
+      "Năm học",
     ],
     [documents, "Kiểm tra tài liệu"],
+    [
+      "Nhập số tiết theo PPCT và xếp các tiết vào thời khóa biểu.",
+      "Thiết lập thời khóa biểu",
+    ],
     [
       dirty
         ? "Thay đổi hợp lệ sẽ tự động lưu trước khi xuất Word."
@@ -92,11 +110,11 @@ export function Journey({
       aria-label="Các bước lập báo giảng"
       className="@container grid min-w-0 gap-2"
     >
-      <ol className="grid grid-cols-2 gap-2 @2xl:grid-cols-4">
+      <ol className="grid grid-cols-2 gap-2 @2xl:grid-cols-5">
         {steps.map(({ page, title }, i) => {
           const current = active === page;
-          const waiting = canExport && i === 3 && output === "pending";
-          const failed = canExport && i === 3 && output === "failed";
+          const waiting = canExport && i === 4 && output === "pending";
+          const failed = canExport && i === 4 && output === "failed";
           const status = done[i]
             ? "Đã hoàn tất"
             : waiting
