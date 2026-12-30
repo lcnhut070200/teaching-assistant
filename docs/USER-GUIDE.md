@@ -8,6 +8,8 @@ This guide helps a teacher complete the full workflow without an onboarding sess
 
 1. Open the application address provided by the administrator.
 2. Choose **Register with invitation code**.
+
+![Registration screen](user-guide/screenshots/07-register.png)
 3. Enter a username, password, password confirmation and invitation code.
 4. Read the Terms and Privacy Policy, then accept them.
 5. Select **Register**. Use **Sign in** for later visits.
