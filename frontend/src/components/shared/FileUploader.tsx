@@ -10,7 +10,7 @@ import { cn } from "../../lib/utils";
 
 type Props = {
   label: string;
-  extension: ".pdf" | ".docx" | ".xlsx";
+  extension: ".pdf" | ".docx" | ".xlsx" | ".csv";
   multiple?: boolean;
   maxMB?: number;
   busy?: boolean;

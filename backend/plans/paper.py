@@ -7,6 +7,7 @@ from django.http import JsonResponse
 from .accounts import error
 from .classroom import scope, text_field
 from .models import Assessment, PaperAnswerKey, PaperResult, StudentRoster
+from .paper_csv import confirm_csv, csv_preview
 from .views import private
 
 
@@ -66,7 +67,11 @@ def paper(request, year, start):
     if request.method == "POST":
         action = request.POST.get("action")
         questions = list(assessment.questions.all())
-        if action == "save_key":
+        if action == "preview_csv":
+            return JsonResponse(csv_preview(request.FILES.get("file"), roster, assessment, questions))
+        if action == "confirm_csv":
+            conflict = confirm_csv(request, roster, assessment)
+        elif action == "save_key":
             answers = parse_answers(request, questions, complete=True)
             conflict = save_record(request, PaperAnswerKey, {"assessment": assessment}, {"answers": answers})
         elif action == "save_result":

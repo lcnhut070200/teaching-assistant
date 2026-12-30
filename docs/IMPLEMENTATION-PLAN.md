@@ -78,10 +78,11 @@ Follow the [roadmap](LEARNING-WORKSPACE-ROADMAP.md) and [assessment requirements
 
 **Activity timeline** Implemented locally. It is teacher-only, scoped by class and shows recent notices, assessment lifecycle, submission totals, retake grants and daily attendance totals without private notes or student names. Browser checks cover keyboard scrolling, privacy and refresh.
 
-**Next steps**
+**Paper workflow** Implemented locally. Paper sheets and manual results are separate from online attempts. Browser checks cover privacy, mobile layout, print content, reload and class isolation. Saved keys and scores use optimistic version checks. OCR and automatic paper grading remain out of scope until a separate reliability review.
 
-1. Add printable answer sheets, answer keys and manual entry before optional scanning. **Implemented locally:** paper sheets and manual results are separate from online attempts. Browser checks cover privacy, mobile layout, print content, reload and class isolation. Saved keys and scores use optimistic version checks. OCR and automatic paper grading remain out of scope until a separate reliability review.
-2. Test ambiguous marks, upload failure and recovery.
+**CSV import** Implemented locally. UTF-8 CSV files have preview-only validation, atomic confirmation, formula-safe rejection, class isolation, version conflict protection and no partial writes. Browser checks cover invalid rows, duplicates, unknown students, mobile layout, reload, retry after a lost response and online isolation.
+
+**Next steps** Run the teacher pilot. If scanning is approved, test ambiguous marks and require manual confirmation before saving. Keep manual entry available when scanning fails.
 
 **Goal** Support recurring classroom coordination without adding school-wide administration.
 

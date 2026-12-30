@@ -8,10 +8,11 @@ import { Label } from "./components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "./components/ui/card";
 import { Notice } from "./Notice";
 import { PrintPaper } from "./PrintPaper";
+import { PaperCsvImport } from "./PaperCsvImport";
 import { api } from "./lib/api";
 
 type Answer = { question: number; answer: string };
-type PaperData = {
+export type PaperData = {
   key: { answers: Answer[]; updated: string } | null;
   results: {
     code: string;
@@ -72,7 +73,8 @@ export function PaperResults({
     },
   });
   const total = questions.reduce((n, q) => n + q.points, 0);
-  const busy = save.isPending || query.isFetching;
+  const [importing, setImporting] = useState(false);
+  const busy = importing || save.isPending || query.isFetching;
   if (query.isPending) return <p role="status">Đang tải bài giấy…</p>;
   if (!query.data)
     return (
@@ -322,6 +324,16 @@ export function PaperResults({
           })}
         </CardContent>
       </Card>
+      <PaperCsvImport
+        path={path}
+        students={students}
+        total={total}
+        dirty={dirty}
+        disabled={busy}
+        busy={importing}
+        setBusy={setImporting}
+        onSuccess={edit}
+      />
     </section>
   );
 }

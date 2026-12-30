@@ -197,7 +197,19 @@ Students can read through the shared link without an account. A private link let
 
 > Editing a saved key or result requires a second confirmation click. If another tab changed the same record, reload the paper panel before editing again.
 
-## 15. Common issues
+## 15. Import paper scores from CSV
+
+![CSV paper score import](user-guide/screenshots/25-paper-csv.png)
+
+1. Save or discard manual edits. In **Bài giấy**, select **Tải mẫu CSV**. Keep the prefilled `student_code` column as text to preserve leading zeros.
+2. Enter whole numbers in `score`, keep `max_score` unchanged and optionally enter a `comment`. Remove ungraded rows. Save as UTF-8 CSV with up to 500 rows and 2 MB.
+3. Choose the file and select **Xem trước CSV**. For invalid rows, select **Hủy xem trước**, correct the file and select it again. Every row must pass before any score is saved.
+4. Check rows marked **Cập nhật**. Empty comments clear existing comments. Check the approval box and select **Xác nhận nhập điểm** within 15 minutes.
+5. If confirmation loses its connection, check the box again and retry the same preview. Saved scores will not be duplicated. Preview again if scores or the roster changed.
+
+> Avoid formulas. Enter scores manually for codes starting with =, +, - or @ and remove their rows from the template.
+
+## 16. Common issues
 
 | Issue | Action |
 |---|---|
@@ -208,6 +220,6 @@ Students can read through the shared link without an account. A private link let
 | Preview expired | Upload and preview the roster again. |
 | Student link does not open | Ask the teacher to verify or rotate the links. |
 
-## 16. Minimum security rules
+## 17. Minimum security rules
 
 Use only the minimum student data needed for class work. Do not share private links. Sign out on shared computers. Delete a roster when it is no longer needed and report suspected link disclosure to the administrator.

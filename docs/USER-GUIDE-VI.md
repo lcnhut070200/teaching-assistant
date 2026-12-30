@@ -243,6 +243,18 @@ Chọn **Nhập thủ công**, nhập họ tên, mã học sinh và nhóm, sau �
 
 > Khi sửa đáp án hoặc kết quả đã lưu, cần nhấn lưu lần thứ hai để xác nhận. Nếu dữ liệu đã bị thay đổi ở tab khác, hãy tải lại bài giấy rồi nhập lại phần sửa.
 
+## 6.13. Nhập điểm bài giấy bằng CSV
+
+![Nhập điểm CSV](user-guide/screenshots/25-paper-csv.png)
+
+1. Lưu hoặc hủy các dòng đang nhập tay. Trong **Bài giấy**, chọn **Tải mẫu CSV**. Mẫu có sẵn mã học sinh và điểm tối đa. Đặt cột `student_code` ở dạng văn bản để giữ số 0 đầu mã.
+2. Nhập điểm nguyên vào `score`, giữ nguyên `max_score` và điền `comment` nếu cần. Xóa các dòng chưa chấm. Lưu CSV UTF-8, tối đa 2 MB và 500 dòng.
+3. Chọn tệp rồi nhấn **Xem trước CSV**. Nếu có lỗi, chọn **Hủy xem trước**, sửa tệp và chọn lại. Hệ thống chỉ lưu khi tất cả các dòng đều hợp lệ.
+4. Kiểm tra mã, điểm và các dòng **Cập nhật**. Nhận xét trống sẽ xóa nhận xét cũ. Đánh dấu ô đồng ý rồi chọn **Xác nhận nhập điểm** trong vòng 15 phút.
+5. Nếu mất mạng khi xác nhận, đánh dấu lại ô đồng ý và thử lại cùng bản xem trước. Điểm đã lưu sẽ không bị nhân đôi. Nếu danh sách hoặc điểm đã thay đổi, hãy xem trước lại.
+
+> **Lưu ý:** Không dùng công thức. Nếu mã học sinh bắt đầu bằng dấu =, +, - hoặc @, hãy xóa dòng đó khỏi mẫu và nhập điểm thủ công.
+
 ## 7. Lỗi thường gặp
 
 | Tình huống | Cách xử lý |
