@@ -6,6 +6,12 @@ This roadmap extends the weekly teaching-report MVP without blocking its accepta
 
 Teaching Assistant will help a teacher prepare reports, publish practice work, run lightweight tests and understand class progress in one workspace. The first student experience remains link-based and does not require a student account.
 
+## Current position
+
+The assessment, practice, homeroom and classroom-operations slices are implemented locally and committed through `52d7243`. This includes announcements, retakes, activity history, printable paper answer sheets, manual paper results and validated CSV paper-score import. Automated backend, frontend and browser checks pass. The release is awaiting teacher-pilot acceptance and has not been deployed to production.
+
+The next delivery is a student-focused pilot pass. We will improve the student journey, assignment status and feedback using real teacher observations while keeping the no-account link model. OCR and school-wide administration remain later decisions.
+
 ## Product scope decision
 
 Ezthi is a useful reference for the learning workspace. We will cover most of its teacher-facing capabilities over time, while keeping the first release focused on Vietnamese primary English classes. The product will reuse our existing class, roster and link-based student model rather than copying Ezthi's branding or implementation.
@@ -13,6 +19,8 @@ Ezthi is a useful reference for the learning workspace. We will cover most of it
 The feature set is grouped by teaching value and dependency. A feature is only promoted when it has a clear user journey, privacy rules and an affordable implementation path.
 
 ## Phase 2A — Practice and assessment foundation
+
+**Status** Complete locally. Pilot acceptance pending.
 
 - Reuse the existing teacher, class and student roster ownership model.
 - Create an assessment with title, instructions, availability and selected class.
@@ -25,11 +33,15 @@ The feature set is grouped by teaching value and dependency. A feature is only p
 
 ## Phase 2B — Teacher review
 
+**Status** Complete locally. Pilot acceptance pending.
+
 - Show completion count, average score, question-level accuracy and students needing attention.
 - Let a teacher review short-text answers and add a score or comment.
 - Export a CSV summary. Keep personal data out of logs and URLs.
 
 ## Phase 2C — Assignment and practice management
+
+**Status** Complete locally. Pilot acceptance pending.
 
 - Import a question set from DOCX/PDF and provide a review screen before publishing.
 - Create questions manually with reusable question-bank items.
@@ -39,6 +51,8 @@ The feature set is grouped by teaching value and dependency. A feature is only p
 - Export class results as CSV and a teacher-friendly printable report.
 
 ## Phase 2D — Homeroom workspace
+
+**Status** Complete locally. Pilot acceptance pending.
 
 Homeroom is a separate workflow from teaching English, assigning practice or running tests. A homeroom teacher needs a class-level operational view that remains useful even when no assessment is active.
 
@@ -52,9 +66,21 @@ Homeroom is a separate workflow from teaching English, assigning practice or run
 
 ## Phase 2E — Classroom operations
 
+**Status** Complete locally. Pilot acceptance pending. CSV paper-score import is the latest completed increment.
+
 - Add announcements, retake rules and a simple activity timeline.
 - Add a paper-answer workflow with answer-key entry and scan/import support when browser reliability is proven.
 - Add lightweight class tools such as random student selection and in-class activity prompts.
+
+## Phase 2F — Student workspace pilot
+
+- Make the student entry page explain the current assignment, class and required action clearly.
+- Show assignment progress and completion state without exposing private classmates' data.
+- Improve answer review, retry and teacher feedback states on small screens.
+- Add teacher-facing evidence for link rotation, expired assignments and incomplete submissions.
+- Keep student access account-free unless pilot feedback demonstrates a strong need for accounts.
+
+**Acceptance gate** A student can open an assignment, understand what to do, submit safely, recover from a failed request and see only their own result or the feedback explicitly published by the teacher.
 
 ## Phase 3 — Optional advanced capabilities
 
@@ -63,6 +89,7 @@ Homeroom is a separate workflow from teaching English, assigning practice or run
 - Add configurable exam windows, result publication and answer/explanation visibility.
 - Evaluate fullscreen and tab-leave warnings as opt-in classroom controls. They are never a security guarantee.
 - Add richer class competition features only after teacher demand is confirmed.
+- Evaluate OCR or scan-assisted paper marking only after a reliability and cost review. Manual CSV import remains the supported fallback.
 
 ## Explicit non-goals for the first slice
 

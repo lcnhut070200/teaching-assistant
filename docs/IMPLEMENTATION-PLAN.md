@@ -2,6 +2,12 @@
 
 This plan extends the stable teaching-report MVP while teacher acceptance testing continues. Each phase is delivered sequentially. A phase cannot be released until its migration, API, UI, tests, privacy checks, accessibility checks and user-guide updates pass.
 
+## Current status — 30 December 2026
+
+The local implementation has completed Phases 2A–2E. The latest commit, `52d7243 Add CSV paper score import`, adds preview-first CSV import for paper scores with atomic confirmation, formula-safe validation, class isolation, optimistic conflict checks and retry safety. Backend, frontend and browser verification passed. Production remains on the last accepted release until teacher pilot acceptance is recorded.
+
+The next implementation target is Phase 2F, the student workspace pilot. This work will clarify the student entry and assignment states, improve feedback and recovery on mobile, and add evidence for expired or rotated links. It will not introduce student accounts or OCR without a separate product decision.
+
 Follow the [roadmap](LEARNING-WORKSPACE-ROADMAP.md) and [assessment requirements](LEARNING-WORKSPACE-PRD.md). Record engineering verification and teacher acceptance separately. Continue independent local development while pilot feedback is pending. Keep production on the last accepted release.
 
 ## Phase 2A — Assessment foundation
@@ -70,7 +76,7 @@ Follow the [roadmap](LEARNING-WORKSPACE-ROADMAP.md) and [assessment requirements
 
 ## Phase 2E — Classroom operations
 
-**Status** In progress locally. The homeroom picker uses the current attendance selection and keeps draws in browser memory only. It requires no new endpoint or migration.
+**Random picker** Implemented locally. It uses the current attendance selection and keeps draws in browser memory only. It requires no new endpoint or migration.
 
 **Class announcements** Implemented locally. Teachers can publish and withdraw notices and see both timestamps. Shared and individual links show active notices on page load. Browser checks cover both audiences and isolation between classes and teachers.
 
@@ -82,19 +88,31 @@ Follow the [roadmap](LEARNING-WORKSPACE-ROADMAP.md) and [assessment requirements
 
 **CSV import** Implemented locally. UTF-8 CSV files have preview-only validation, atomic confirmation, formula-safe rejection, class isolation, version conflict protection and no partial writes. Browser checks cover invalid rows, duplicates, unknown students, mobile layout, reload, retry after a lost response and online isolation.
 
-**Next steps** Run the teacher pilot. If scanning is approved, test ambiguous marks and require manual confirmation before saving. Keep manual entry available when scanning fails.
+**Next steps** Run the teacher pilot and collect observations from the existing student and teacher journeys. Then implement Phase 2F. If scanning is later approved, test ambiguous marks and require manual confirmation before saving. Keep manual entry and CSV import available when scanning fails.
 
 **Goal** Support recurring classroom coordination without adding school-wide administration.
 
 **Dependencies** Phase 2B reporting and Phase 2D homeroom permissions where applicable.
 
-**Deliverables** Announcements, retake workflows, activity timeline, optional paper-answer workflow, answer-key entry, printable classroom output and lightweight random-student/activity tools.
+**Deliverables** Announcements, retake workflows, activity timeline, paper-answer workflow, answer-key entry, printable classroom output, validated CSV score import and lightweight random-student/activity tools.
 
-**Walkthrough** Announce a retake to 4A, reopen one student's attempt as a new record and compare both results. Check the random selector with an empty roster. Require manual confirmation of ambiguous paper marks and retain manual entry if scanning fails.
+**Walkthrough** Announce a retake to 4A, reopen one student's attempt as a new record and compare both results. Check the random selector with an empty roster. Import a valid and invalid paper-score CSV, verify the preview blocks invalid rows, then confirm the valid file atomically. Keep manual entry available when an import fails.
 
 **Verification** Notification and visibility tests, retake permission tests, offline/error recovery tests for paper workflows, export tests and reduced-motion/accessibility checks.
 
 **Acceptance gate** Every action has a clear owner and audience, retakes preserve historical results, failed uploads are recoverable and optional tools cannot block the core teaching or assessment flows.
+
+## Phase 2F — Student workspace pilot
+
+**Status** Planned. This is the next development phase after teacher pilot feedback.
+
+**Goal** Make the account-free student journey understandable, recoverable and safe on mobile while giving teachers useful assignment-status evidence.
+
+**Deliverables** Clear student entry state, assignment progress and completion state, private result/feedback state, expired-link and rotated-link messages, failed-submit recovery, and teacher indicators for incomplete submissions.
+
+**Verification** Browser journeys for first open, resume, submit, retry after a lost response, expired link, rotated link and cross-student isolation. Include keyboard, mobile and empty-state checks. Update both user guides and the Vietnamese PDF.
+
+**Acceptance gate** A student understands the required action, can submit exactly once safely, can recover from a transient failure and can see only their own permitted result or teacher feedback.
 
 ## Phase 3 — Advanced capabilities
 
