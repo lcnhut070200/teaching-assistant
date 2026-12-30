@@ -16,6 +16,7 @@ import {
   Settings,
   Users,
   ClipboardCheck,
+  LayoutDashboard,
 } from "lucide-react";
 import { AppLayout } from "./components/layout/AppLayout";
 import { ThemePicker } from "./components/shared/ThemePicker";
@@ -42,6 +43,7 @@ import { StudentRosterManager } from "./StudentRosterManager";
 import { Assessments } from "./Assessments";
 import { Practice } from "./Practice";
 import { Homeroom } from "./Homeroom";
+import { Card, CardContent, CardHeader, CardTitle } from "./components/ui/card";
 
 type Job = {
   ready: boolean;
@@ -49,6 +51,7 @@ type Job = {
   error: string;
 };
 const items = [
+  { id: "home", label: "Trang chủ", icon: LayoutDashboard },
   { id: "week", label: "Báo giảng", icon: BookOpen },
   { id: "files", label: "Tài liệu", icon: Files },
   { id: "settings", label: "Thiết lập", icon: Settings },
@@ -178,7 +181,10 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
     history.replaceState(history.state, "", url);
   }
   const [page, setCurrentPage] = useState(() =>
-    params.get("step") === "students" || params.get("step") === "assessments" || params.get("step") === "practice" || params.get("step") === "homeroom"
+    params.get("step") === "students" ||
+    params.get("step") === "assessments" ||
+    params.get("step") === "practice" ||
+    params.get("step") === "homeroom"
       ? params.get("step")!
       : steps.find(({ page }) => page === params.get("step"))?.page,
   );
@@ -197,9 +203,13 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
   const files = filesByGrade[grade] ?? {};
   const weekly = base + "weeks/" + week + "/";
   const path = weekly + "overview/";
-  const active = page ?? (config.data?.year ? "week" : "settings");
+  const active = page ?? (config.data?.year ? "home" : "settings");
   const saved = !!config.data?.year;
-  const studentPage = active === "students" || active === "assessments" || active === "practice" || active === "homeroom";
+  const studentPage =
+    active === "students" ||
+    active === "assessments" ||
+    active === "practice" ||
+    active === "homeroom";
   const [assessmentClass, setAssessmentClass] = useState("");
   const assessmentClasses = Object.keys(config.data?.targets ?? {}).sort(
     (a, b) => a.localeCompare(b, "vi", { numeric: true }),
@@ -416,7 +426,7 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
             {issue}
           </Notice>
         )}
-        {!studentPage && config.data && (
+        {!studentPage && config.data && active !== "home" && (
           <Journey
             active={active}
             navigate={navigate}
@@ -457,6 +467,16 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
           <Button onClick={() => config.refetch()}>Thử lại</Button>
         ) : (
           <>
+            {active === "home" && (
+              <TeacherHome
+                config={config.data}
+                year={year}
+                week={week}
+                grades={grades}
+                ready={complete.length}
+                onNavigate={navigate}
+              />
+            )}
             {(active === "settings" || setup) && (
               <div hidden={active !== "settings"} className="min-w-0">
                 <h1 className="mb-4 text-2xl font-semibold">
@@ -620,5 +640,109 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
         )}
       </div>
     </AppLayout>
+  );
+}
+
+function TeacherHome({
+  config,
+  year,
+  week,
+  grades,
+  ready,
+  onNavigate,
+}: {
+  config: Year;
+  year: number;
+  week: number;
+  grades: number[];
+  ready: number;
+  onNavigate: (id: string) => void;
+}) {
+  const classes = Object.keys(config.targets ?? {});
+  const actions = [
+    {
+      id: "week",
+      title: "Tiếp tục báo giảng",
+      detail: "Kiểm tra lịch tuần và xuất Word",
+      icon: BookOpen,
+    },
+    {
+      id: "students",
+      title: "Quản lý học sinh",
+      detail: "Nhập Excel, giao bài và chia sẻ liên kết",
+      icon: Users,
+    },
+    {
+      id: "assessments",
+      title: "Tạo bài kiểm tra",
+      detail: "Soạn câu hỏi, mở bài và xem kết quả",
+      icon: ClipboardCheck,
+    },
+    {
+      id: "practice",
+      title: "Tạo bộ ôn tập",
+      detail: "Nhập Word/PDF và giao cho lớp",
+      icon: Files,
+    },
+    {
+      id: "homeroom",
+      title: "Mở lớp chủ nhiệm",
+      detail: "Điểm danh, ghi chú và theo dõi lớp",
+      icon: Users,
+    },
+    {
+      id: "settings",
+      title: "Thiết lập năm học",
+      detail: "Cập nhật lớp và thời khóa biểu",
+      icon: Settings,
+    },
+  ];
+  return (
+    <section className="grid gap-5" aria-labelledby="home-heading">
+      <div className="grid gap-1">
+        <h1 id="home-heading" className="text-2xl font-semibold">
+          Trang chủ
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          Năm học {year}–{year + 1} · Tuần {week} · {classes.length} lớp
+        </p>
+      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Việc cần chú ý</CardTitle>
+        </CardHeader>
+        <CardContent className="grid gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm">
+              Báo giảng · {ready}/{grades.length} khối đủ tài liệu
+            </p>
+            <Button variant="outline" onClick={() => onNavigate("files")}>
+              Kiểm tra tài liệu
+            </Button>
+          </div>
+          {classes.length === 0 && (
+            <Notice tone="warning" title="Chưa có lớp học">
+              Thêm lớp và lưu thời khóa biểu trước khi giao bài.
+            </Notice>
+          )}
+        </CardContent>
+      </Card>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {actions.map(({ id, title, detail, icon: Icon }) => (
+          <Button
+            key={id}
+            variant="outline"
+            className="h-auto min-h-24 justify-start gap-3 px-4 py-4 text-left whitespace-normal"
+            onClick={() => onNavigate(id)}
+          >
+            <Icon aria-hidden className="size-5 shrink-0" />
+            <span className="grid gap-1">
+              <span className="font-medium">{title}</span>
+              <span className="text-xs text-muted-foreground">{detail}</span>
+            </span>
+          </Button>
+        ))}
+      </div>
+    </section>
   );
 }

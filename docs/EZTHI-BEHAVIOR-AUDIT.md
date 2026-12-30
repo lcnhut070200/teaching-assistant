@@ -4,12 +4,15 @@ Audit date: 30 December 2026. Ezthi was reviewed through the teacher dashboard u
 
 ## Observed Ezthi journeys
 
+Routes inspected after signing in were `/teacher/dashboard`, `/teacher/exams/import`, `/teacher/on-tap/import`, `/teacher/classes?create=1`, `/teacher/scores`, `/teacher/paper-scan`, `/teacher/homeroom-dashboard`, `/teacher/exams`, `/teacher/on-tap` and `/teacher/utilities`. The live site redirected the supplied `ezthi.vn` address to `ezthi.com`. Direct DNS resolution for `ezthi.vn` was unavailable in this environment.
+
 1. The teacher lands on a dashboard with quick actions for importing an exam, importing practice, creating a class, viewing results and paper grading.
 2. The teacher navigates by product area. The visible areas are classes, exams, practice, results, paper grading and utilities.
 3. The teacher can import a Word/PDF exam, review the parsed content, assign it to classes and copy student links.
 4. The teacher sees class counts, open and draft counts, recent work and empty-state calls to action.
 5. Student access is link-first. The product emphasizes phone use, QR/Zalo sharing and an immediate action after opening a link.
 6. Results and paper grading are separate destinations. Homeroom is a separate operational workflow.
+7. Empty states include a count, an explanation and a direct action. The dashboard also exposes recent work and operational summaries before the teacher enters a detailed screen.
 
 ## Parity matrix
 

@@ -9,6 +9,7 @@
     "build-storybook": "storybook build",
     "check": "node check.mjs",
     "check-student": "node check-student.mjs",
+    "check-home": "node check-home.mjs",
     "check-stories": "node check-stories.mjs && node check-form.mjs",
     "check-ui": "node check-ui.mjs",
     "check-accessibility": "node check-accessibility.mjs",
