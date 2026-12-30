@@ -106,3 +106,15 @@ Học sinh mở liên kết chung mà không cần tài khoản. Liên kết ri�
 - Không chia sẻ liên kết riêng trong nhóm chung.
 - Đăng xuất trên máy dùng chung.
 - Xóa danh sách khi không còn cần thiết và báo quản trị viên nếu nghi ngờ lộ liên kết.
+
+## 4a. Kiểm tra thư viện tài liệu
+
+![Tải tài liệu](user-guide/screenshots/05-materials.png)
+
+Ở màn hình **Tài liệu**, danh sách tệp đã lưu được lọc theo nhóm đang chọn. Nếu đang ở **Giáo án**, PPCT sẽ không xuất hiện trong danh sách. Chọn đúng khối trước khi tải PPCT hoặc giáo án.
+
+## 4b. Kiểm tra bản xem trước
+
+![Bản xem trước báo giảng](user-guide/screenshots/06-weekly-preview.png)
+
+Bản xem trước hiển thị các tiết theo ngày và lớp. Hãy rà từng dòng trước khi chuyển sang bước xuất file. Nếu một lớp chưa đủ PPCT hoặc giáo án, quay lại **Tài liệu**, bổ sung tệp rồi mở xem trước lại.
