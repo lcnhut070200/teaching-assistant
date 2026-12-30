@@ -8,7 +8,7 @@ Teaching Assistant will help a teacher prepare reports, publish practice work, r
 
 ## Current position
 
-Phases 2A–2F are implemented locally. The next step is a [teacher pilot](ACCEPTANCE-CHECKLIST-VI.md) with synthetic data. Record feedback and address blocking issues before production rollout.
+Phases 2A–2F are implemented locally. The [Ezthi behavior audit](EZTHI-BEHAVIOR-AUDIT.md) confirms MVP parity for the core teacher and student journeys. The next step is a [teacher pilot](ACCEPTANCE-CHECKLIST-VI.md) with synthetic data, followed by a small teacher-home discoverability improvement before production rollout.
 
 **Deferred scope** OCR or scan-assisted marking, student account registration and multi-school administration are explicitly deferred. They are not part of the current MVP or the next implementation phases and should not receive engineering work until the roadmap is deliberately reprioritized.
 

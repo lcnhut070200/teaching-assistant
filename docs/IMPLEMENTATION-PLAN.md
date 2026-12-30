@@ -4,7 +4,7 @@ This plan extends the stable teaching-report MVP while teacher acceptance testin
 
 ## Current status — 30 December 2026
 
-Phases 2A–2F are implemented locally. The next step is the [teacher pilot](ACCEPTANCE-CHECKLIST-VI.md). Production rollout is pending. OCR, student accounts and multi-school administration remain deferred.
+Phases 2A–2F are implemented locally. The [Ezthi behavior audit](EZTHI-BEHAVIOR-AUDIT.md) found strong parity for the MVP journeys and a P0 discoverability gap in the teacher entry experience. The next step is the [teacher pilot](ACCEPTANCE-CHECKLIST-VI.md), followed by the dashboard decision. Production rollout is pending. OCR, student accounts and multi-school administration remain deferred.
 
 Follow the [roadmap](LEARNING-WORKSPACE-ROADMAP.md) and [assessment requirements](LEARNING-WORKSPACE-PRD.md). Record engineering verification and teacher acceptance separately. Continue independent local development while pilot feedback is pending. Keep production on the last accepted release.
 
