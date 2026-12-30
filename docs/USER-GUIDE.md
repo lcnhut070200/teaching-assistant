@@ -2,6 +2,33 @@
 
 This guide helps a teacher complete the full workflow without an onboarding session. Screenshots use sample data and contain no real account or student information.
 
+## Table of contents
+
+- [1. Register and sign in](#1-register-and-sign-in)
+- [1.1. Use the teacher home](#11-use-the-teacher-home)
+- [2. Configure the school year and timetable](#2-configure-the-school-year-and-timetable)
+- [3. Upload teaching materials](#3-upload-teaching-materials)
+- [4. Preview and export the weekly report](#4-preview-and-export-the-weekly-report)
+- [5. Manage students with Excel](#5-manage-students-with-excel)
+  - [Undo and clear](#undo-and-clear)
+- [6. Create assignments and receive submissions](#6-create-assignments-and-receive-submissions)
+  - [Student progress and recovery](#student-progress-and-recovery)
+- [7. Create an online assessment](#7-create-an-online-assessment)
+  - [Import and reuse assessments](#import-and-reuse-assessments)
+  - [Review submission history](#review-submission-history)
+  - [Resume and submit on a phone](#resume-and-submit-on-a-phone)
+- [8. Review results and score short answers](#8-review-results-and-score-short-answers)
+- [9. Import a question set and create practice](#9-import-a-question-set-and-create-practice)
+- [10. Manage a homeroom class](#10-manage-a-homeroom-class)
+  - [Call on a random student](#call-on-a-random-student)
+- [11. Publish and withdraw class announcements](#11-publish-and-withdraw-class-announcements)
+- [12. Grant a retake and compare scores](#12-grant-a-retake-and-compare-scores)
+- [13. View the class activity timeline](#13-view-the-class-activity-timeline)
+- [14. Print paper sheets and enter paper results](#14-print-paper-sheets-and-enter-paper-results)
+- [15. Import paper scores from CSV](#15-import-paper-scores-from-csv)
+- [16. Common issues](#16-common-issues)
+- [17. Minimum security rules](#17-minimum-security-rules)
+
 ## 1. Register and sign in
 
 ![Sign-in screen](user-guide/screenshots/01-login.png)

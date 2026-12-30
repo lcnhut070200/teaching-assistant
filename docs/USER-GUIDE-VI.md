@@ -2,6 +2,40 @@
 
 Tài liệu này giúp giáo viên tự sử dụng toàn bộ hệ thống mà không cần buổi hướng dẫn riêng. Ảnh minh họa dùng dữ liệu mẫu, không chứa tài khoản hoặc dữ liệu học sinh thật.
 
+## Mục lục
+
+- [1. Đăng ký và đăng nhập](#1-đăng-ký-và-đăng-nhập)
+- [1.1. Tạo tài khoản giáo viên](#11-tạo-tài-khoản-giáo-viên)
+- [1.2. Sử dụng Trang chủ giáo viên](#12-sử-dụng-trang-chủ-giáo-viên)
+- [2. Thiết lập năm học và thời khóa biểu](#2-thiết-lập-năm-học-và-thời-khóa-biểu)
+- [3. Tải tài liệu](#3-tải-tài-liệu)
+- [4. Xem trước và xuất báo giảng](#4-xem-trước-và-xuất-báo-giảng)
+- [4.1. Tải báo giảng và ghi nhận đã nộp](#41-tải-báo-giảng-và-ghi-nhận-đã-nộp)
+- [5. Quản lý học sinh bằng Excel](#5-quản-lý-học-sinh-bằng-excel)
+- [5.1. Xác nhận danh sách và sửa sai](#51-xác-nhận-danh-sách-và-sửa-sai)
+  - [Nhập thủ công](#nhập-thủ-công)
+  - [Hoàn tác hoặc xóa](#hoàn-tác-hoặc-xóa)
+- [6. Giao bài và nhận bài nộp](#6-giao-bài-và-nhận-bài-nộp)
+- [6.1. Học sinh làm bài không cần đăng nhập](#61-học-sinh-làm-bài-không-cần-đăng-nhập)
+  - [Theo dõi tiến độ và khôi phục](#theo-dõi-tiến-độ-và-khôi-phục)
+- [6.2. Tạo bài kiểm tra trực tuyến](#62-tạo-bài-kiểm-tra-trực-tuyến)
+- [6.2.a. Soạn hoặc nhập đề](#62a-soạn-hoặc-nhập-đề)
+- [6.2.b. Xem lịch sử và xuất Excel](#62b-xem-lịch-sử-và-xuất-excel)
+- [6.2.1. Tiếp tục và nộp bài kiểm tra](#621-tiếp-tục-và-nộp-bài-kiểm-tra)
+- [6.3. Xem báo cáo và chấm câu trả lời ngắn](#63-xem-báo-cáo-và-chấm-câu-trả-lời-ngắn)
+- [6.4. Nhập đề và tạo bộ ôn tập](#64-nhập-đề-và-tạo-bộ-ôn-tập)
+- [6.5. Quản lý lớp chủ nhiệm](#65-quản-lý-lớp-chủ-nhiệm)
+- [6.6. Gọi học sinh ngẫu nhiên](#66-gọi-học-sinh-ngẫu-nhiên)
+- [6.7. Đăng và thu hồi thông báo lớp](#67-đăng-và-thu-hồi-thông-báo-lớp)
+- [6.8. Xem thông báo từ liên kết học sinh](#68-xem-thông-báo-từ-liên-kết-học-sinh)
+- [6.9. Cho học sinh làm lại bài kiểm tra](#69-cho-học-sinh-làm-lại-bài-kiểm-tra)
+- [6.10. Học sinh bắt đầu lượt làm lại](#610-học-sinh-bắt-đầu-lượt-làm-lại)
+- [6.11. Xem nhật ký hoạt động lớp](#611-xem-nhật-ký-hoạt-động-lớp)
+- [6.12. In phiếu và nhập kết quả bài giấy](#612-in-phiếu-và-nhập-kết-quả-bài-giấy)
+- [6.13. Nhập điểm bài giấy bằng CSV](#613-nhập-điểm-bài-giấy-bằng-csv)
+- [7. Lỗi thường gặp](#7-lỗi-thường-gặp)
+  - [Quy tắc bảo mật](#quy-tắc-bảo-mật)
+
 ## 1. Đăng ký và đăng nhập
 
 ![Màn hình đăng nhập](user-guide/screenshots/01-login.png)

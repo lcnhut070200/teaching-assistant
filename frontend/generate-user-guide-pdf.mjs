@@ -39,6 +39,12 @@ body { font: 11.2pt/1.48 Arial, sans-serif; color: #183047; margin: 0 }
 h1 { font-size: 22pt; margin: 0 0 10pt }
 h2 { break-before: page; color: #154673; border-bottom: 2px solid #268575; font-size: 17pt; padding-bottom: 10px; margin: 0 0 16px }
 h2:first-of-type { break-before: auto }
+.contents { list-style: none; padding: 0; margin: 0; font-size: 10.5pt }
+.contents li { margin: 0; line-height: 19pt }
+.contents a { display: flex; text-decoration: none; align-items: baseline }
+.contents a::before { content: ""; order: 1; flex: 1; border-bottom: 1px dotted #acc0ce; margin: 0 8px }
+.contents .minor { padding-left: 18pt; font-size: 10pt }
+.contents .major { font-weight: bold }
 h3 { color: #154673; break-after: avoid }
 img { max-width: 100%; max-height: 145mm; display: block; margin: auto; border: 1px solid #dde5ef; object-fit: contain }
 li { margin: 4px 0 }
@@ -61,6 +67,23 @@ try {
     viewport: { width: 1200, height: 900 },
   });
   await page.goto(pathToFileURL(html).href, { waitUntil: "networkidle" });
+  await page.evaluate(() => {
+    // Keep fragment links inside the PDF instead of resolving against the image base.
+    for (const image of document.images) image.src = image.src;
+    document.querySelector("base").remove();
+    const list = document.querySelector("h2 + ul");
+    list.className = "contents";
+    const headings = [...document.querySelectorAll("h2, h3")].slice(1);
+    const links = [...list.querySelectorAll("a")];
+    if (links.length !== headings.length) throw new Error("Update the contents list");
+    headings.forEach((heading, index) => {
+      const link = links[index];
+      if (link.textContent !== heading.textContent)
+        throw new Error("Unexpected contents entry " + link.textContent);
+      heading.id = decodeURIComponent(link.hash.slice(1));
+      link.className = /^\d+\. /.test(link.textContent) ? "major" : "minor";
+    });
+  });
   await page.evaluate(() => document.fonts.ready);
   const count = await page.evaluate(async () => {
     const images = Array.from(document.images);
