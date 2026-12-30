@@ -108,7 +108,22 @@ Students can read through the shared link without an account. A private link let
 3. For short-text answers, read the response, enter a score and comment, then select **Save score**.
 4. Select **Download CSV** to save the class results. The file contains no private links or student tokens.
 
-## 9. Common issues
+## 9. Import a question set and create practice
+
+![Create a practice set](user-guide/screenshots/14-practice.png)
+
+1. Open **Practice** and upload a DOCX or PDF with numbered questions, A/B/C/D options and an answer key.
+2. Select **Preview imported questions**. The system reads the text only, stores no source file and never publishes automatically.
+3. Check prompts, answers, explanations and warnings, then correct any issue.
+4. Choose the set type, due date and classes.
+5. Confirm that you reviewed the content and select **Publish set**.
+6. A student opens the private link, selects answers and selects **Submit practice attempt**. They can select **Try again** for another attempt.
+
+![Practice feedback](user-guide/screenshots/15-feedback.png)
+
+> **Note:** Practice supports unlimited attempts and explanations after submission. Short-text questions belong in one-attempt assessments for teacher review.
+
+## 10. Common issues
 
 | Issue | Action |
 |---|---|

@@ -131,9 +131,8 @@ def draft(test, request):
 
 
 def summary(test):
-    return dict(
-        id=test.pk, title=test.title, instructions=test.instructions, status=test.status
-    )
+    status = "expired" if test.status == "published" and test.due_at and test.due_at <= timezone.now() else test.status
+    return dict(id=test.pk, title=test.title, instructions=test.instructions, status=status, dueAt=test.due_at.isoformat() if test.due_at else None)
 
 
 @private
@@ -281,7 +280,7 @@ def student_action(request):
         if attempt and attempt.submitted:
             if action == "save":
                 return error("Bài làm đã nộp.")
-        elif test.status != "published":
+        elif test.status != "published" or (test.due_at and test.due_at <= timezone.now()):
             return error("Bài kiểm tra đã đóng.")
         else:
             if not attempt:

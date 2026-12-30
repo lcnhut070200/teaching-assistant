@@ -1,5 +1,6 @@
+from plans.practice_work import practice_attempt
 from django.urls import path
-from plans import views, classroom, assessments, assessment_reports
+from plans import views, classroom, assessments, assessment_reports, practice, question_import
 from plans.accounts import session
 
 urlpatterns = [
@@ -11,6 +12,9 @@ urlpatterns = [
     path("api/years/<int:start>/assignments/", classroom.assignments),
     path("api/years/<int:start>/assessments/", assessments.assessments),
     path("api/years/<int:start>/assessments/<int:assessment_id>/report/", assessment_reports.report),
+    path("api/years/<int:start>/assessments/import/", question_import.preview),
+    path("api/years/<int:start>/practice/", practice.practice),
+    path("api/practice-attempts/", practice_attempt),
     path("api/attempts/", assessments.attempts),
     path("api/work/", classroom.work),
     path("api/years/<int:start>/weeks/<int:week>/overview/", views.overview),

@@ -16,6 +16,9 @@ try {
         headers: { "Set-Cookie": "csrftoken=test; Path=/" },
       }),
     );
+    await page.route("**/api/practice-attempts/", (route) =>
+      route.fulfill({ json: { sets: [] } }),
+    );
     await page.route("**/api/attempts/", (route) =>
       route.fulfill({ json: { assessments: [] } }),
     );

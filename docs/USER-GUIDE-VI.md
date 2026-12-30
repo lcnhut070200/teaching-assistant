@@ -142,6 +142,21 @@ Chọn **Nhập thủ công**, nhập họ tên, mã học sinh và nhóm, sau �
 3. Với câu trả lời ngắn, đọc nội dung, nhập điểm và nhận xét rồi chọn **Lưu điểm**.
 4. Chọn **Tải CSV** để lưu bảng điểm. File không chứa liên kết riêng hoặc token học sinh.
 
+## 6.4. Nhập đề và tạo bộ ôn tập
+
+![Tạo bộ đề ôn tập](user-guide/screenshots/14-practice.png)
+
+1. Mở **Ôn tập** và tải một file DOCX hoặc PDF có câu hỏi đánh số, lựa chọn A/B/C/D và đáp án.
+2. Chọn **Xem trước đề nhập**. Hệ thống chỉ đọc văn bản, không lưu file và không tự công bố đề.
+3. Kiểm tra câu hỏi, đáp án, giải thích và các cảnh báo rồi sửa nếu cần.
+4. Chọn loại bộ đề, hạn làm bài và các lớp được giao.
+5. Đánh dấu xác nhận đã kiểm tra nội dung và chọn **Công bố bộ đề**.
+6. Học sinh mở liên kết riêng, chọn đáp án và chọn **Nộp lượt luyện tập**. Các em có thể chọn **Làm lại** để luyện thêm.
+
+![Kết quả luyện tập](user-guide/screenshots/15-feedback.png)
+
+> **Lưu ý:** Bộ ôn tập hỗ trợ nhiều lượt làm và hiển thị giải thích sau khi nộp. Câu trả lời ngắn chỉ dùng trong bài kiểm tra một lượt để giáo viên chấm.
+
 ## 7. Lỗi thường gặp
 
 | Tình huống | Cách xử lý |

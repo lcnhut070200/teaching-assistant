@@ -175,6 +175,7 @@ class StudentAnswer(models.Model):
 
 
 class Assessment(models.Model):
+    due_at = models.DateTimeField(null=True, blank=True)
     STATUS = [("draft", "Draft"), ("published", "Published"), ("closed", "Closed")]
     roster = models.ForeignKey(StudentRoster, on_delete=models.CASCADE)
     title = models.CharField(max_length=200)
@@ -256,5 +257,92 @@ class AssessmentAnswer(models.Model):
         constraints = [
             models.UniqueConstraint(
                 fields=["attempt", "question"], name="unique_assessment_answer"
+            )
+        ]
+
+
+class PracticeSet(models.Model):
+    STATUS = [("draft", "Draft"), ("published", "Published"), ("closed", "Closed")]
+    roster = models.ForeignKey(
+        StudentRoster, on_delete=models.CASCADE, related_name="practice_sets"
+    )
+    title = models.CharField(max_length=200)
+    instructions = models.TextField(max_length=10000, blank=True)
+    status = models.CharField(max_length=16, choices=STATUS, default="draft")
+    due_at = models.DateTimeField(null=True, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+
+
+class PracticeQuestion(models.Model):
+    practice = models.ForeignKey(
+        PracticeSet, on_delete=models.CASCADE, related_name="questions"
+    )
+    position = models.PositiveSmallIntegerField()
+    prompt = models.TextField(max_length=10000)
+    kind = models.CharField(max_length=20, choices=AssessmentQuestion.TYPES)
+    points = models.PositiveSmallIntegerField(default=1)
+    explanation = models.TextField(max_length=5000, blank=True)
+
+    class Meta:
+        ordering = ["position"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["practice", "position"],
+                name="unique_practice_question_position",
+            )
+        ]
+
+
+class PracticeOption(models.Model):
+    question = models.ForeignKey(
+        PracticeQuestion, on_delete=models.CASCADE, related_name="options"
+    )
+    position = models.PositiveSmallIntegerField()
+    text = models.CharField(max_length=2000)
+    correct = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["position"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["question", "position"], name="unique_practice_option_position"
+            )
+        ]
+
+
+class PracticeAttempt(models.Model):
+    practice = models.ForeignKey(
+        PracticeSet, on_delete=models.CASCADE, related_name="attempts"
+    )
+    student = models.ForeignKey(Student, on_delete=models.CASCADE)
+    score = models.PositiveSmallIntegerField(default=0)
+    max_score = models.PositiveSmallIntegerField(default=0)
+    started = models.DateTimeField(auto_now_add=True)
+    submitted = models.DateTimeField(null=True, blank=True)
+    request_id = models.CharField(max_length=64, blank=True, default="")
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["practice", "student", "request_id"],
+                condition=~models.Q(request_id=""),
+                name="unique_practice_submission",
+            )
+        ]
+
+
+class PracticeAnswer(models.Model):
+    attempt = models.ForeignKey(
+        PracticeAttempt, on_delete=models.CASCADE, related_name="answers"
+    )
+    question = models.ForeignKey(PracticeQuestion, on_delete=models.CASCADE)
+    selected = models.JSONField(default=list)
+    response = models.TextField(max_length=10000, blank=True)
+    awarded = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["attempt", "question"], name="unique_practice_answer"
             )
         ]

@@ -40,6 +40,7 @@ import { Library } from "./Library";
 import { SubmissionOverview } from "./SubmissionOverview";
 import { StudentRosterManager } from "./StudentRosterManager";
 import { Assessments } from "./Assessments";
+import { Practice } from "./Practice";
 
 type Job = {
   ready: boolean;
@@ -52,6 +53,7 @@ const items = [
   { id: "settings", label: "Thiết lập", icon: Settings },
   { id: "students", label: "Học sinh", icon: Users },
   { id: "assessments", label: "Kiểm tra", icon: ClipboardCheck },
+  { id: "practice", label: "Ôn tập", icon: BookOpen },
 ];
 const weeks = Array.from({ length: 35 }, (_, i) => "Tuần " + (i + 1));
 
@@ -174,7 +176,7 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
     history.replaceState(history.state, "", url);
   }
   const [page, setCurrentPage] = useState(() =>
-    params.get("step") === "students" || params.get("step") === "assessments"
+    params.get("step") === "students" || params.get("step") === "assessments" || params.get("step") === "practice"
       ? params.get("step")!
       : steps.find(({ page }) => page === params.get("step"))?.page,
   );
@@ -195,7 +197,7 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
   const path = weekly + "overview/";
   const active = page ?? (config.data?.year ? "week" : "settings");
   const saved = !!config.data?.year;
-  const studentPage = active === "students" || active === "assessments";
+  const studentPage = active === "students" || active === "assessments" || active === "practice";
   const [assessmentClass, setAssessmentClass] = useState("");
   const assessmentClasses = Object.keys(config.data?.targets ?? {}).sort(
     (a, b) => a.localeCompare(b, "vi", { numeric: true }),
@@ -477,6 +479,9 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
                 )}
                 onSetup={() => navigate("settings")}
               />
+            )}
+            {active === "practice" && (
+              <Practice key={base} base={base} classes={assessmentClasses} />
             )}
             {active === "assessments" && (
               <section className="grid gap-5">

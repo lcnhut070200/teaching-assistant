@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Send, ClipboardCheck } from "lucide-react";
+import { Send, ClipboardCheck, BookOpen } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -48,10 +48,31 @@ type Assessment = {
   title: string;
   instructions: string;
   status: string;
+  dueAt?: string;
   questions?: AssessmentQuestion[];
   attempt?: {
     status: string;
     answers: { question: number; selected: number[]; response: string }[];
+  };
+};
+type PracticeItem = {
+  id: number;
+  title: string;
+  instructions: string;
+  status: string;
+  dueAt: string | null;
+  questions?: AssessmentQuestion[];
+  attempts?: number;
+  latest?: {
+    score: number;
+    maxScore: number;
+    answers: {
+      question: number;
+      selected: number[];
+      correct: number[];
+      awarded: number;
+      explanation: string;
+    }[];
   };
 };
 async function attemptRequest(
@@ -67,6 +88,199 @@ async function attemptRequest(
   if (id !== undefined) body.set("id", String(id));
   if (answers) body.set("answers", JSON.stringify(answers));
   return api<{ assessments: Assessment[] }>("attempts/", body);
+}
+async function practiceRequest(
+  access: Access,
+  key?: string,
+  id?: number,
+  answers?: unknown[],
+) {
+  const body = new FormData();
+  body.set("join", access.join);
+  body.set("action", id === undefined ? "read" : "submit");
+  if (access.token) body.set("token", access.token);
+  if (id !== undefined) {
+    body.set("id", String(id));
+    body.set("requestId", key!);
+    body.set("answers", JSON.stringify(answers ?? []));
+  }
+  return api<{ sets: PracticeItem[] }>("practice-attempts/", body);
+}
+function PracticeCard({
+  access,
+  initial,
+}: {
+  access: Access;
+  initial: PracticeItem;
+}) {
+  const [item, setItem] = useState(initial);
+  const [key, setKey] = useState(() => crypto.randomUUID());
+  const [review, setReview] = useState(!!initial.latest);
+  const [answers, setAnswers] = useState<Record<number, number[]>>({});
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const submit = async () => {
+    if (!access.token) return setError("Cần liên kết cá nhân để luyện tập.");
+    setBusy(true);
+    setError("");
+    try {
+      const result = await practiceRequest(
+        access,
+        key,
+        item.id,
+        Object.entries(answers).map(([question, selected]) => ({
+          question: Number(question),
+          selected,
+        })),
+      );
+      const next = result.sets.find((x) => x.id === item.id);
+      if (next) {
+        setItem(next);
+        setReview(true);
+      }
+      setAnswers({});
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const questions = item.questions ?? [];
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <BookOpen aria-hidden />
+          {item.title}
+        </CardTitle>
+        {item.instructions && (
+          <p className="text-sm text-muted-foreground">{item.instructions}</p>
+        )}
+      </CardHeader>
+      <CardContent className="grid gap-4">
+        {item.dueAt && (
+          <p>
+            Hạn làm bài ·{" "}
+            {new Date(item.dueAt).toLocaleString("vi-VN", {
+              timeZone: "Asia/Ho_Chi_Minh",
+            })}{" "}
+            (giờ Việt Nam)
+          </p>
+        )}
+        {error && (
+          <Notice tone="error" title="Chưa nộp được">
+            {error}
+          </Notice>
+        )}
+        {item.status !== "published" && (
+          <Notice
+            tone="warning"
+            title={item.status === "expired" ? "Đã hết hạn" : "Bộ đề đã đóng"}
+          />
+        )}
+        {!access.token ? (
+          <Notice tone="info" title="Bộ đề ôn tập">
+            Mở liên kết riêng để luyện tập và xem giải thích.
+          </Notice>
+        ) : review && item.latest ? (
+          <>
+            <Notice
+              tone="success"
+              title={`Kết quả gần nhất: ${item.latest.score}/${item.latest.maxScore}`}
+            >
+              Đã hoàn thành {item.attempts} lượt luyện tập.
+            </Notice>
+            {questions.map((q, i) => {
+              const answer = item.latest!.answers.find(
+                (a) => a.question === q.id,
+              );
+              if (!answer) return null;
+              const labels = (ids: number[]) =>
+                q.options
+                  .filter((o) => ids.includes(o.id))
+                  .map((o) => o.text)
+                  .join(", ");
+              return (
+                <div
+                  key={q.id}
+                  className="grid gap-2 wrap-anywhere rounded-lg border p-3"
+                >
+                  <strong>
+                    Câu {i + 1} · {answer.awarded}/{q.points} điểm
+                  </strong>
+                  <p>{q.prompt}</p>
+                  <p>Em chọn · {labels(answer.selected)}</p>
+                  <p>Đáp án đúng · {labels(answer.correct)}</p>
+                  {answer.explanation && <p>{answer.explanation}</p>}
+                </div>
+              );
+            })}
+            {item.status === "published" && (
+              <Button
+                onClick={() => {
+                  setReview(false);
+                  setKey(crypto.randomUUID());
+                }}
+              >
+                Làm lại
+              </Button>
+            )}
+          </>
+        ) : (
+          item.status === "published" && (
+            <>
+              {questions.map((q, i) => (
+                <div key={q.id} className="grid gap-2 rounded-lg border p-3">
+                  <p className="font-medium">
+                    Câu {i + 1} · {q.points} điểm
+                  </p>
+                  <p>{q.prompt}</p>
+                  {q.options.map((o) => {
+                    const selected = answers[q.id] ?? [];
+                    const checked = selected.includes(o.id);
+                    return (
+                      <Button
+                        type="button"
+                        key={o.id}
+                        variant={checked ? "secondary" : "outline"}
+                        aria-pressed={checked}
+                        disabled={busy}
+                        onClick={() =>
+                          setAnswers({
+                            ...answers,
+                            [q.id]:
+                              q.kind === "single_choice"
+                                ? checked
+                                  ? []
+                                  : [o.id]
+                                : checked
+                                  ? selected.filter((x) => x !== o.id)
+                                  : [...selected, o.id],
+                          })
+                        }
+                      >
+                        {o.text}
+                      </Button>
+                    );
+                  })}
+                </div>
+              ))}
+              <Button
+                onClick={() => void submit()}
+                disabled={
+                  busy ||
+                  !questions.length ||
+                  questions.some((q) => !answers[q.id]?.length)
+                }
+              >
+                Nộp lượt luyện tập
+              </Button>
+            </>
+          )
+        )}
+      </CardContent>
+    </Card>
+  );
 }
 
 function AssessmentCard({
@@ -92,7 +306,7 @@ function AssessmentCard({
   const [notice, setNotice] = useState("");
   const [confirming, setConfirming] = useState(false);
   const started = Boolean(assessment.attempt);
-  const closed = assessment.status === "closed";
+  const closed = assessment.status !== "published";
   const submitted = started && assessment.attempt?.status !== "in_progress";
   const unanswered =
     assessment.questions?.filter(
@@ -147,6 +361,15 @@ function AssessmentCard({
           <ClipboardCheck aria-hidden />
           {assessment.title}
         </CardTitle>
+        {assessment.dueAt && (
+          <p>
+            Hạn làm bài ·{" "}
+            {new Date(assessment.dueAt).toLocaleString("vi-VN", {
+              timeZone: "Asia/Ho_Chi_Minh",
+            })}{" "}
+            (giờ Việt Nam)
+          </p>
+        )}
         {assessment.instructions && (
           <p className="whitespace-pre-wrap text-sm text-muted-foreground wrap-anywhere">
             {assessment.instructions}
@@ -299,15 +522,23 @@ function AssessmentCard({
 export default function StudentPage(access: Access) {
   const [items, setItems] = useState<Assignment[]>();
   const [assessments, setAssessments] = useState<Assessment[]>();
+  const [practice, setPractice] = useState<PracticeItem[]>();
   const [error, setError] = useState("");
   useEffect(() => {
     let active = true;
     api("session/")
-      .then(() => Promise.all([work(access), attemptRequest(access, "read")]))
-      .then(([result, assessmentResult]) => {
+      .then(() =>
+        Promise.all([
+          work(access),
+          attemptRequest(access, "read"),
+          practiceRequest(access),
+        ]),
+      )
+      .then(([result, assessmentResult, practiceResult]) => {
         if (active) {
           setItems(result.assignments);
           setAssessments(assessmentResult.assessments);
+          setPractice(practiceResult.sets);
         }
       })
       .catch((e) => {
@@ -341,7 +572,7 @@ export default function StudentPage(access: Access) {
               ? "Không chia sẻ liên kết này. Đóng trang khi làm xong trên thiết bị dùng chung."
               : "Em có thể đọc đề tại đây. Hãy mở liên kết riêng giáo viên gửi để nộp bài."}
           </Notice>
-          {!items.length && !assessments?.length && (
+          {!items.length && !practice?.length && !assessments?.length && (
             <p>Hiện chưa có bài tập nào.</p>
           )}
           {items.map((a) => (
@@ -359,6 +590,9 @@ export default function StudentPage(access: Access) {
           ))}
           {assessments?.map((test) => (
             <AssessmentCard key={test.id} access={access} assessment={test} />
+          ))}
+          {practice?.map((item) => (
+            <PracticeCard key={item.id} access={access} initial={item} />
           ))}
         </>
       )}
