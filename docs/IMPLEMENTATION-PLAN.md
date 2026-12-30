@@ -116,9 +116,9 @@ Follow the [roadmap](LEARNING-WORKSPACE-ROADMAP.md) and [assessment requirements
 
 ## Phase 2G — UX and workflow refinement
 
-**Status** Implemented locally. Staging and teacher acceptance pending. Teacher Home quick actions, assessment import/preview, search/filter/duplicate, student task grouping, autosave, question navigation, retry guidance and a class-scoped results table with Excel export are implemented. Broader Ezthi parity remains out of scope until a workflow is specified and tested.
+**Status** Implemented and deployed to isolated staging for teacher acceptance. Teacher Home quick actions, assessment import/preview, search/filter/duplicate, student task grouping, autosave, question navigation, retry guidance and a class-scoped results table with Excel export are implemented. Broader Ezthi parity remains out of scope until a workflow is specified and tested.
 
-**Next step** Verify staging isolation, then test class switching, template import, filtered Excel and draft recovery with two synthetic classes. Record usability issues before release.
+**Next step** Test class switching, template import, filtered Excel and draft recovery with two synthetic classes in staging. Record usability issues before release.
 
 ## Phase 3 — Advanced capabilities
 
