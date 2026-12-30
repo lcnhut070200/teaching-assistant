@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { Send, ClipboardCheck, BookOpen } from "lucide-react";
 import {
   Dialog,
@@ -135,7 +135,7 @@ function PracticeCard({
   const [answers, setAnswers] = useState<Record<number, number[]>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  useLeaveWarning(Object.values(answers).some(picks=>picks.length>0));
+  useLeaveWarning(Object.values(answers).some((picks) => picks.length > 0));
   const submit = async () => {
     if (!access.token) return setError("Cần liên kết cá nhân để luyện tập.");
     setBusy(true);
@@ -308,14 +308,14 @@ function PracticeCard({
 
 function useLeaveWarning(enabled: boolean) {
   useEffect(() => {
-    if(!enabled) return;
+    if (!enabled) return;
     function warn(event: BeforeUnloadEvent) {
       event.preventDefault();
       event.returnValue = "";
     }
     window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload",warn);
-  },[enabled]);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [enabled]);
 }
 
 function AssessmentCard({
@@ -327,7 +327,6 @@ function AssessmentCard({
   assessment: Assessment;
   onUpdated: (item: Assessment) => void;
 }) {
-
   const [answers, setAnswers] = useState<
     Record<number, { selected: number[]; response: string }>
   >(() =>
@@ -354,9 +353,9 @@ function AssessmentCard({
       (q) => !answers[q.id]?.selected.length && !answers[q.id]?.response.trim(),
     ).length ?? 0;
   async function refresh(action: "start" | "save" | "submit") {
-    if(pending.current) return;
+    if (pending.current) return;
     pending.current = true;
-    if(action === "save") setSaving(true);
+    if (action === "save") setSaving(true);
     else setBusy(true);
     setError("");
     setNotice("");
@@ -378,7 +377,12 @@ function AssessmentCard({
       onUpdated(next);
       if (action === "save") setSaved(answers);
       else {
-        const restored = Object.fromEntries(next.attempt.answers.map(a => [a.question, {selected:a.selected,response:a.response}]));
+        const restored = Object.fromEntries(
+          next.attempt.answers.map((a) => [
+            a.question,
+            { selected: a.selected, response: a.response },
+          ]),
+        );
         setAnswers(restored);
         setSaved(restored);
       }
@@ -386,7 +390,7 @@ function AssessmentCard({
         action === "submit"
           ? ""
           : action === "save"
-            ? ""
+            ? "Đã lưu bản nháp."
             : "Đã bắt đầu bài kiểm tra.",
       );
     } catch (e) {
@@ -400,10 +404,10 @@ function AssessmentCard({
   const questions = assessment.questions ?? [];
   const editing = started && !submitted && !closed;
   useEffect(() => {
-    if(!editing || !dirty || saving || busy || confirming || error) return;
-    const timer = window.setTimeout(() => void refresh("save"),1200);
+    if (!editing || !dirty || saving || busy || confirming || error) return;
+    const timer = window.setTimeout(() => void refresh("save"), 1200);
     return () => window.clearTimeout(timer);
-  },[answers,dirty,editing,saving,busy,confirming,error]);
+  }, [answers, dirty, editing, saving, busy, confirming, error]);
   useLeaveWarning(editing && (dirty || busy));
   return (
     <Card>
@@ -442,19 +446,38 @@ function AssessmentCard({
         )}
         {started && !closed && !submitted && (
           <p role="status">
-            Đã trả lời {questions.length - unanswered}/{questions.length} câu.
-            {" "}{saving ? "Đang lưu…" : dirty ? "Chưa lưu thay đổi." : "Bài làm được lưu tự động."}
+            Đã trả lời {questions.length - unanswered}/{questions.length} câu.{" "}
+            {saving
+              ? "Đang lưu…"
+              : dirty
+                ? "Chưa lưu thay đổi."
+                : "Tự động lưu khi em trả lời."}
           </p>
         )}
         {editing && questions.length > 1 && (
-          <nav className="flex flex-wrap gap-2" aria-label={"Điều hướng câu hỏi • "+assessment.title}>
-            {questions.map((q,i) => {
-              const done = !!(answers[q.id]?.selected.length || answers[q.id]?.response.trim());
-              return <Button type="button" key={q.id} variant={done?"secondary":"outline"} className="min-h-10 min-w-10"
-                aria-label={`Đến câu ${i+1}, ${done?"đã trả lời":"chưa trả lời"}`}
-                onClick={()=>document.getElementById("question-"+q.id)?.focus()}>
-                {i+1}{done?" ✓":""}
-              </Button>
+          <nav
+            className="flex flex-wrap gap-2"
+            aria-label={"Điều hướng câu hỏi • " + assessment.title}
+          >
+            {questions.map((q, i) => {
+              const done = !!(
+                answers[q.id]?.selected.length || answers[q.id]?.response.trim()
+              );
+              return (
+                <Button
+                  type="button"
+                  key={q.id}
+                  variant={done ? "secondary" : "outline"}
+                  className="min-h-10 min-w-10"
+                  aria-label={`Đến câu ${i + 1}, ${done ? "đã trả lời" : "chưa trả lời"}`}
+                  onClick={() =>
+                    document.getElementById("question-" + q.id)?.focus()
+                  }
+                >
+                  {i + 1}
+                  {done ? " ✓" : ""}
+                </Button>
+              );
             })}
           </nav>
         )}
@@ -511,12 +534,11 @@ function AssessmentCard({
           !closed &&
           !submitted &&
           questions.map((q, i) => {
-
             const value = answers[q.id] ?? { selected: [], response: "" };
             return (
               <div
                 key={q.id}
-                id={"question-"+q.id}
+                id={"question-" + q.id}
                 tabIndex={-1}
                 role="group"
                 aria-label={`Câu ${i + 1}`}
@@ -540,7 +562,8 @@ function AssessmentCard({
                     value={value.response}
                     disabled={busy}
                     onChange={(e) => {
-                      setError(""); setNotice("");
+                      setError("");
+                      setNotice("");
                       setAnswers({
                         ...answers,
                         [q.id]: { ...value, response: e.target.value },
@@ -568,7 +591,8 @@ function AssessmentCard({
                                 : checked
                                   ? value.selected.filter((id) => id !== o.id)
                                   : [...value.selected, o.id];
-                            setError(""); setNotice("");
+                            setError("");
+                            setNotice("");
                             setAnswers({
                               ...answers,
                               [q.id]: { ...value, selected },
@@ -593,7 +617,10 @@ function AssessmentCard({
             >
               Lưu bài làm
             </Button>
-            <Button disabled={busy || saving} onClick={() => setConfirming(true)}>
+            <Button
+              disabled={busy || saving}
+              onClick={() => setConfirming(true)}
+            >
               Nộp bài kiểm tra
             </Button>
             <Dialog open={confirming} onOpenChange={setConfirming}>
@@ -623,11 +650,19 @@ function AssessmentCard({
             </Dialog>
           </div>
         )}
-        {notice && <Notice tone="success" title={notice} />}
+        {notice && !dirty && <Notice tone="success" title={notice} />}
         {error && (
           <Notice tone="error" title="Không thể cập nhật bài">
             {error} Nếu mất kết nối khi nộp, hãy giữ trang này và nộp lại khi có
             mạng.
+            <Button
+              className="mt-3"
+              variant="outline"
+              onClick={() => void refresh("submit")}
+              disabled={busy || submitted}
+            >
+              Thử nộp lại
+            </Button>
           </Notice>
         )}
       </CardContent>
@@ -671,6 +706,92 @@ export default function StudentPage(access: Access) {
       active = false;
     };
   }, [access.join, access.token, retry]);
+  const order = [
+    "Đang làm bài kiểm tra",
+    "Cần làm",
+    "Đã hoàn thành",
+    "Đã đóng hoặc hết hạn",
+  ];
+  const tasks = [
+    ...(items ?? []).map((a) => ({
+      status: a.answer ? order[2] : order[1],
+      card: (
+        <Card key={"a" + a.id}>
+          <CardHeader>
+            <CardTitle className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="wrap-anywhere">{a.title}</h2>
+              {access.token && (
+                <Badge variant={a.answer ? "secondary" : "outline"}>
+                  {a.answer ? "Đã nộp" : "Chưa nộp"}
+                </Badge>
+              )}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-4">
+            <p className="whitespace-pre-wrap wrap-anywhere">{a.prompt}</p>
+            {access.token && (
+              <Answer
+                access={access}
+                assignment={a}
+                onSaved={(answer) =>
+                  setItems((prev) =>
+                    prev?.map((row) =>
+                      row.id === a.id ? { ...row, answer } : row,
+                    ),
+                  )
+                }
+              />
+            )}
+          </CardContent>
+        </Card>
+      ),
+    })),
+    ...(assessments ?? []).map((test) => ({
+      status:
+        test.attempt &&
+        test.attempt.status !== "in_progress" &&
+        !test.attempt.retakeAvailable
+          ? order[2]
+          : test.status !== "published"
+            ? order[3]
+            : test.attempt?.status === "in_progress"
+              ? order[0]
+              : order[1],
+      card: (
+        <AssessmentCard
+          key={"t" + test.id}
+          access={access}
+          assessment={test}
+          onUpdated={(next) =>
+            setAssessments((prev) =>
+              prev?.map((row) => (row.id === next.id ? next : row)),
+            )
+          }
+        />
+      ),
+    })),
+    ...(practice ?? []).map((item) => ({
+      status: item.latest
+        ? order[2]
+        : item.status === "published"
+          ? order[1]
+          : order[3],
+      card: (
+        <PracticeCard
+          key={"p" + item.id}
+          access={access}
+          item={item}
+          onUpdated={(next) =>
+            setPractice((prev) =>
+              prev?.map((row) => (row.id === next.id ? next : row)),
+            )
+          }
+        />
+      ),
+    })),
+  ];
+  if (access.token)
+    tasks.sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status));
   return (
     <main className="mx-auto grid max-w-3xl gap-4 p-4 sm:p-6">
       <header className="flex items-center justify-between gap-2">
@@ -779,59 +900,13 @@ export default function StudentPage(access: Access) {
           {!items.length && !practice?.length && !assessments?.length && (
             <p>Hiện chưa có bài tập nào.</p>
           )}
-          {items.map((a) => (
-            <Card key={a.id}>
-              <CardHeader>
-                <CardTitle className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="wrap-anywhere">{a.title}</h2>
-                  {access.token && (
-                    <Badge variant={a.answer ? "secondary" : "outline"}>
-                      {a.answer ? "Đã nộp" : "Chưa nộp"}
-                    </Badge>
-                  )}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="grid gap-4">
-                <p className="whitespace-pre-wrap wrap-anywhere">{a.prompt}</p>
-                {access.token && (
-                  <Answer
-                    access={access}
-                    assignment={a}
-                    onSaved={(answer) =>
-                      setItems((prev) =>
-                        prev?.map((row) =>
-                          row.id === a.id ? { ...row, answer } : row,
-                        ),
-                      )
-                    }
-                  />
-                )}
-              </CardContent>
-            </Card>
-          ))}
-          {assessments?.map((test) => (
-            <AssessmentCard
-              key={test.id}
-              access={access}
-              assessment={test}
-              onUpdated={(next) =>
-                setAssessments((prev) =>
-                  prev?.map((row) => (row.id === next.id ? next : row)),
-                )
-              }
-            />
-          ))}
-          {practice?.map((item) => (
-            <PracticeCard
-              key={item.id}
-              access={access}
-              item={item}
-              onUpdated={(next) =>
-                setPractice((prev) =>
-                  prev?.map((row) => (row.id === next.id ? next : row)),
-                )
-              }
-            />
+          {tasks.map(({ status, card }, index) => (
+            <Fragment key={card.key}>
+              {access.token && tasks[index - 1]?.status !== status && (
+                <h2 className="text-lg font-semibold">{status}</h2>
+              )}
+              {card}
+            </Fragment>
           ))}
         </>
       )}
