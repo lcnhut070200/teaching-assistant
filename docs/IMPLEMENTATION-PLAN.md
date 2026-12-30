@@ -40,8 +40,6 @@ Follow the [roadmap](LEARNING-WORKSPACE-ROADMAP.md) and [assessment requirements
 
 **Status** Implemented locally. DOCX/PDF preview, multi-class publishing, unlimited practice attempts, explanations, due dates, question bank and browser flow passed. Production rollout remains pending.
 
-**Status** Implemented locally. DOCX/PDF preview, multi-class publishing, unlimited practice attempts, explanations, due dates, question bank and browser flow passed. Production rollout remains pending.
-
 **Goal** Make it fast to reuse existing materials and support repeated practice.
 
 **Dependencies** Published assessment lifecycle and roster ownership.
