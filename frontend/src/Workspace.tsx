@@ -47,6 +47,8 @@ import { StudentRosterManager } from "./StudentRosterManager";
 import { Assessments } from "./Assessments";
 import { Practice } from "./Practice";
 import { Homeroom } from "./Homeroom";
+import { ClassHub } from "./ClassHub";
+import { Utilities } from "./Utilities";
 import { Card, CardContent, CardHeader, CardTitle } from "./components/ui/card";
 
 type Job = {
@@ -56,14 +58,11 @@ type Job = {
 };
 const items = [
   { id: "home", label: "Trang chủ", icon: LayoutDashboard },
-  { id: "week", label: "Báo giảng", icon: BookOpen },
-  { id: "timetable", label: "Thời khóa biểu", icon: CalendarDays },
-  { id: "files", label: "Tài liệu", icon: Files },
-  { id: "settings", label: "Năm học", icon: Settings },
-  { id: "students", label: "Lớp học", icon: Users },
-  { id: "assessments", label: "Kiểm tra", icon: ClipboardCheck },
+  { id: "classes", label: "Lớp học", icon: Users },
+  { id: "assessments", label: "Đề thi", icon: ClipboardCheck },
+  { id: "practice", label: "Ôn tập", icon: BookOpen },
   { id: "results", label: "Kết quả", icon: ChartColumn },
-  { id: "practice", label: "Kho đề", icon: BookOpen },
+  { id: "utilities", label: "Tiện ích", icon: Settings },
   { id: "homeroom", label: "Chủ nhiệm", icon: Users },
 ];
 const weeks = Array.from({ length: 35 }, (_, i) => "Tuần " + (i + 1));
@@ -186,7 +185,7 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
       url.searchParams.set("grade", String(selection));
     else url.searchParams.delete("grade");
     if (step && step !== "homeroom") url.searchParams.delete("room");
-    if (step && step!=="students")url.searchParams.delete("section");
+    if (step && step !== "students") url.searchParams.delete("section");
     if (step) url.searchParams.set("step", step);
     history.replaceState(history.state, "", url);
   }
@@ -198,7 +197,9 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
     params.get("step") === "assessments" ||
     params.get("step") === "practice" ||
     params.get("step") === "homeroom" ||
-    params.get("step") === "timetable"
+    params.get("step") === "timetable" ||
+    params.get("step") === "classes" ||
+    params.get("step") === "utilities"
       ? params.get("step")!
       : steps.find(({ page }) => page === params.get("step"))?.page,
   );
@@ -478,6 +479,7 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
           config.data &&
           active !== "home" &&
           active !== "goals" &&
+          ["files", "timetable", "week", "export"].includes(active) &&
           (active !== "settings" || saved) && (
             <Journey
               active={active}
@@ -581,6 +583,17 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
                 />
               </div>
             )}
+            {active === "classes" && (
+              <ClassHub
+                config={config.data}
+                year={year}
+                selectedClass={assessmentCode}
+                onClassChange={chooseClass}
+                onNavigate={navigate}
+                onSetup={() => navigate("settings")}
+              />
+            )}
+            {active === "utilities" && <Utilities onNavigate={navigate} />}
             {active === "students" && (
               <StudentRosterManager
                 key={base}
@@ -635,7 +648,12 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
                     />
                   ) : (
                     <Assessments
-                      onShare={()=>{const url=new URL(location.href);url.searchParams.set("section","assign");history.replaceState(history.state,"",url);void navigate("students")}}
+                      onShare={() => {
+                        const url = new URL(location.href);
+                        url.searchParams.set("section", "assign");
+                        history.replaceState(history.state, "", url);
+                        void navigate("students");
+                      }}
                       key={base + assessmentCode}
                       base={base}
                       classCode={assessmentCode}

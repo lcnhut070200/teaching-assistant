@@ -109,3 +109,8 @@ Implemented locally. Teacher Home preserves class context. Assessment authoring 
 ## Delivery and acceptance
 
 Each slice ships behind tests and a small teacher-facing journey. The English and Vietnamese user guides, screenshots and printable PDF are updated in the same change. A feature is ready for pilot when cross-class isolation, link rotation, duplicate submission retry, score calculation and mobile accessibility checks pass.
+
+
+## Information architecture refactor
+
+See [the implementation plan](INFORMATION-ARCHITECTURE-IMPLEMENTATION-PLAN.md) for the Ezthi-aligned sidebar, class workspace, exam/practice libraries, results dashboard and utilities flow.
