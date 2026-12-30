@@ -19,7 +19,7 @@ import { Schedule, type Slot, type Lesson } from "./Schedule";
 import { Roster } from "./Roster";
 import { DatePicker } from "./components/shared/DatePicker";
 import { Button } from "./components/ui/button";
-import { Input } from "./components/ui/input";
+
 import { Textarea } from "./components/ui/textarea";
 import { Card } from "./components/ui/card";
 import { Field, FieldError, FieldLabel } from "./components/ui/field";
@@ -136,8 +136,6 @@ export function PlanForm({
   const datesDiffer =
     new Set(savedDates.map(([, plan]) => plan.monday)).size > 1;
   const initial = {
-    school: config.school ?? "",
-    name: config.name ?? "",
     monday: draft?.monday ?? config.firstMonday ?? "",
     notes: draft?.plans ? "" : (draft?.notes ?? ""),
     notesByGrade: gradeNotes(draft?.plans),
@@ -164,20 +162,17 @@ export function PlanForm({
   }
   const schema = z
     .object({
-      school: draft
-        ? z.string()
-        : z.string().trim().min(1, "Nhập tên trường.").max(150),
-      name: draft
-        ? z.string()
-        : z.string().trim().min(1, "Nhập tên giáo viên.").max(150),
       monday: z.iso
-        .date(draft ? "Chọn ngày đầu tuần." : "Chọn thứ Hai của tuần 1.")
+        .date(draft ? "Chọn ngày đầu tuần." : "Chọn ngày bắt đầu tuần 1.")
         .refine(
           (s) =>
-            new Date(s).getUTCDay() === 1 &&
-            s >= year + "-08-01" &&
+            (!draft || new Date(s).getUTCDay() === 1) &&
+            (s >= year + "-08-01" ||
+              (!!draft &&
+                new Date(s).getTime() + 6 * 86400000 >=
+                  Date.parse(year + "-08-01"))) &&
             s < year + 1 + "-08-01",
-          "Chọn thứ Hai trong năm học.",
+          draft ? "Chọn thứ Hai trong năm học." : "Chọn ngày trong năm học.",
         ),
       notes: z.string().max(5000, "Ghi chú tối đa 5000 ký tự."),
       notesByGrade: z.record(
@@ -212,7 +207,6 @@ export function PlanForm({
       data.set("schedule", JSON.stringify(value.schedule));
       if (draft) return;
       data.set("firstMonday", value.monday);
-      for (const key of ["school", "name"] as const) data.set(key, value[key]);
       if (classesOnly) data.set("mode", "classes");
       else data.set("reserves", JSON.stringify(value.reserves));
       data.set("targets", JSON.stringify(value.targets));
@@ -390,12 +384,11 @@ export function PlanForm({
               tabIndex={-1}
               className="scroll-mt-24 text-xl font-semibold"
             >
-              {schoolStep ? "Thông tin trường và giáo viên" : "Thêm lớp học"}
+              {schoolStep ? "Chọn ngày bắt đầu tuần 1" : "Thêm lớp học"}
             </h2>
             {!schoolStep && (
               <p className="text-sm text-muted-foreground">
-                {values.school} · {values.name} · Tuần 1 từ{" "}
-                {monday.split("-").reverse().join("/")}
+                Tuần 1 bắt đầu từ {monday.split("-").reverse().join("/")}
               </p>
             )}
           </div>
@@ -409,39 +402,6 @@ export function PlanForm({
             }
           >
             <div className="grid gap-4 sm:grid-cols-2">
-              {(["school", "name"] as const).map((name) => (
-                <form.Field key={name} name={name}>
-                  {(field) => {
-                    const id = name === "school" ? "school" : "teacher";
-                    const problem =
-                      (attempted || field.state.meta.isBlurred) &&
-                      field.state.meta.errors[0]?.message;
-                    return (
-                      <Field data-invalid={!!problem}>
-                        <FieldLabel htmlFor={id}>
-                          {name === "school" ? "Trường" : "Giáo viên"}
-                        </FieldLabel>
-                        <Input
-                          required
-                          id={id}
-                          maxLength={150}
-                          value={field.state.value}
-                          onBlur={() => {
-                            field.handleBlur();
-                            void field.validate("change");
-                          }}
-                          onChange={(e) => field.handleChange(e.target.value)}
-                          aria-invalid={!!problem}
-                          aria-describedby={problem ? id + "-error" : undefined}
-                        />
-                        <FieldError id={id + "-error"}>
-                          {problem || undefined}
-                        </FieldError>
-                      </Field>
-                    );
-                  }}
-                </form.Field>
-              ))}
               <form.Field name="monday">
                 {(field) => {
                   const problem =
@@ -450,10 +410,12 @@ export function PlanForm({
                   return (
                     <Field data-invalid={!!problem}>
                       <FieldLabel htmlFor="firstMonday">
-                        Thứ Hai của tuần 1
+                        Ngày bắt đầu tuần 1
                       </FieldLabel>
                       <DatePicker
                         id="firstMonday"
+                        min={year + "-08-01"}
+                        max={year + 1 + "-07-31"}
                         required
                         value={field.state.value}
                         onDateChange={field.handleChange}
@@ -480,7 +442,7 @@ export function PlanForm({
                 : config.year
                   ? "Tuần chưa lưu dùng lịch mới. Nếu đổi lớp hoặc số tiết, bạn có thể cập nhật từng khối trong lịch tuần đã lưu ở bước Xem trước."
                   : schoolStep
-                    ? "Chọn ngày thứ Hai của tuần học đầu tiên theo lịch của trường. Thông tin sẽ được lưu sau khi bạn thêm lớp ở bước tiếp theo."
+                    ? "Chọn ngày học đầu tiên theo lịch trường. Nếu bắt đầu giữa tuần, tuần 2 tính từ thứ Hai kế tiếp."
                     : "Tuần học được tính từ ngày này. Thêm lớp và xếp lịch dạy theo thời khóa biểu của trường."}
             </p>
           </div>
@@ -798,7 +760,7 @@ export function PlanForm({
               variant="outline"
               onClick={() => showClasses(false)}
             >
-              Quay lại thông tin trường
+              Đổi ngày bắt đầu tuần 1
             </Button>
           )}
           {dirty && !auto.saving && !onboarding && (

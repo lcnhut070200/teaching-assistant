@@ -31,7 +31,16 @@ def session(request):
         action = request.POST.get("action")
         name = request.POST.get("username", "").strip()
         password = request.POST.get("password", "")
-        if action == "logout":
+        if action == "profile":
+            if not request.user.is_authenticated:
+                return error("Hãy đăng nhập lại.", 401)
+            display = request.POST.get("displayName", "").strip()
+            if not display or len(display) > 150 or not display.isprintable():
+                return error("Nhập họ và tên hợp lệ, tối đa 150 ký tự.")
+            request.user.first_name = display
+            request.user.last_name = ""
+            request.user.save(update_fields=["first_name", "last_name"])
+        elif action == "logout":
             logout(request)
         elif action == "login":
             user = authenticate(request, username=name, password=password)
@@ -71,4 +80,7 @@ def session(request):
             login(request, user)
         else:
             return error("Thao tác không hợp lệ.")
-    return JsonResponse({"user": request.user.get_username() if request.user.is_authenticated else None})
+    return JsonResponse({
+        "user": request.user.get_username() if request.user.is_authenticated else None,
+        "displayName": request.user.get_full_name() if request.user.is_authenticated else "",
+    })

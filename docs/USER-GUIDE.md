@@ -36,7 +36,7 @@
 ## Start here
 
 1. [Register or sign in](#1-register-and-sign-in).
-2. Open **Lớp học** (Classes) and start school year setup, [enter school details](#2-set-up-the-school-year) and [create a class](#21-create-a-class). Use a class code such as `4C12`.
+2. Open **Lớp học** (Classes) and start school year setup, [choose the first-week start date](#2-set-up-the-school-year) and [create a class](#21-create-a-class). Use a class code such as `4C12`.
 
 ![Welcome screen](user-guide/screenshots/31-welcome.png)
 
@@ -63,10 +63,11 @@ Open the palette menu **Giao diện** at the top to try **Xanh ngọc tươi** (
 
 ## 2. Set up the school year
 
-![Step 1, school and teacher details](user-guide/screenshots/32-school.png)
+![Step 1, week 1 start date](user-guide/screenshots/32-school.png)
 
-1. Check the selected year. Enter your school and teacher names.
-2. Check the first week of the school calendar and continue to classes.
+1. Check the selected year. Your teacher name comes from the signed-in account.
+2. Select any first school day and continue to classes. Save the class to save the date. For a Wednesday start, Monday and Tuesday periods are initially marked off. Review them in the preview. Week 2 starts the following Monday.
+3. Open **Tài khoản giáo viên** in the header to set your name for all report signatures. Save and export Word again after a change.
 
 ## 2.1. Create a class
 
@@ -341,7 +342,7 @@ During an assessment, the draft saves automatically after an answer changes. Num
 | Issue | Action |
 |---|---|
 | Registration fails | Check the invitation code, password confirmation and legal consent checkbox. |
-| Week number is wrong | Check Monday of week 1 in **Setup**. |
+| Week number is wrong | Check the first day of week 1 in **Setup**. |
 | Word export is unavailable | Resolve missing curriculum, lesson plans or template errors in **Preview**. |
 | Excel is rejected | Save as `.xlsx`, remove macros and remove personal-data columns. |
 | Preview expired | Upload and preview the roster again. |

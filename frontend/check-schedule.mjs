@@ -395,10 +395,10 @@ try {
       await noOverflow();
     }
     await next.click();
-    await page.waitForFunction(() => document.activeElement.id === "school");
-    const school = page.locator("#school");
+    await page.waitForFunction(() => document.activeElement.id === "firstMonday");
+    const school = page.locator("#firstMonday");
     assert.equal(await school.getAttribute("aria-invalid"), "true");
-    await school.fill("Trường giữ lại");
+    await school.fill("2026-09-09");
     const library = page.getByRole("heading", { name: "Thư viện tài liệu" });
     await sidebar("Tiện ích");await button("Mở tài liệu").click();
     await library.waitFor();
@@ -411,15 +411,15 @@ try {
     await emptySchedule(4);
     await sidebar("Lớp học");await button("Tạo lớp học").click();
     await school.waitFor();
-    assert.equal(await school.inputValue(), "Trường giữ lại");
+    assert.equal(await school.inputValue(), "2026-09-09");
     await sidebar("Tiện ích");await button("Mở tài liệu").click();
     await sidebar("Tiện ích");await button("Mở xuất báo giảng").click();
     await emptySchedule(5);
     await button("Thiết lập năm học").last().click();
     await school.waitFor();
-    assert.equal(await school.inputValue(), "Trường giữ lại");
+    assert.equal(await school.inputValue(), "2026-09-09");
     await next.click();
-    await page.waitForFunction(() => document.activeElement.id === "teacher");
+    await button("Thêm lớp").waitFor();
     await page.close();
     console.log(width, "weekly timetable OK");
   }

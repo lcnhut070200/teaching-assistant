@@ -1,3 +1,4 @@
+import { AccountProfile } from "./AccountProfile";
 import { Results } from "./Results";
 import { Toaster } from "./components/ui/toast";
 import type { Flush } from "./useWeekSave";
@@ -84,8 +85,9 @@ function schoolCalendar() {
   return {
     years: Array.from({ length: 7 }, (_, i) => current + i - 4),
     current,
-    weekFromMonday(monday: string) {
-      const start = Date.parse(monday + "T00:00:00Z");
+    weekFromStart(firstDay: string) {
+      const first = Date.parse(firstDay + "T00:00:00Z");
+      const start = first - ((new Date(first).getUTCDay() + 6) % 7) * 86400000;
       return Math.max(
         1,
         Math.min(
@@ -153,7 +155,7 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
   const client = useQueryClient();
   const flushRef = useRef<Flush | null>(null);
   const params = new URLSearchParams(location.search);
-  const { years, current, weekFromMonday } = schoolCalendar();
+  const { years, current, weekFromStart } = schoolCalendar();
   const selected = Number(params.get("year"));
   const selectedWeek = Number(params.get("week"));
   const [year, setYear] = useState(
@@ -211,7 +213,7 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
   const config = useQuery({ queryKey: [base], queryFn: () => api<Year>(base) });
   const week =
     chosenWeek ??
-    (config.data?.firstMonday ? weekFromMonday(config.data.firstMonday) : 1);
+    (config.data?.firstMonday ? weekFromStart(config.data.firstMonday) : 1);
   const grades = gradeOptions(config.data, week);
   const grade = resolveGrade(grades, selectedGrade);
   const filesByGrade = config.data?.filesByGrade ?? {};
@@ -305,7 +307,7 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
     onSuccess: async (data) => {
       if (active !== "timetable") chooseClass("");
       const nextWeek =
-        chosenWeek ?? (data.firstMonday ? weekFromMonday(data.firstMonday) : 1);
+        chosenWeek ?? (data.firstMonday ? weekFromStart(data.firstMonday) : 1);
       const nextGrades = gradeOptions(data, nextWeek);
       const nextGrade = resolveGrade(nextGrades, grade);
       setCategory(undefined);
@@ -402,7 +404,7 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
       }}
       actions={
         <>
-          <span className="hidden max-w-36 truncate lg:block">{user}</span>
+          <AccountProfile user={user} />
           <ThemePicker />
           <Button
             variant="outline"
@@ -488,7 +490,7 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
           !config.data?.firstMonday &&
           active !== "settings" && (
             <Notice tone="warning" title="Chưa xác định ngày bắt đầu tuần 1">
-              Chọn thứ Hai của tuần 1 để tính tuần học theo lịch của trường.
+              Chọn ngày bắt đầu tuần 1 để tính tuần học theo lịch của trường.
               <Button variant="link" onClick={() => navigate("settings")}>
                 Cập nhật ngày bắt đầu
               </Button>
@@ -665,7 +667,7 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
             )}
             {active === "practice" && (
               <Practice
-                key={base+filterCode}
+                key={base + filterCode}
                 base={base}
                 classes={assessmentClasses}
                 initialClass={filterCode || undefined}
@@ -871,8 +873,8 @@ function FirstUseGuide({ start }: { start: () => void }) {
           <ol className="grid gap-5">
             {[
               [
-                "Thông tin trường",
-                "Nhập tên trường, tên giáo viên và ngày đầu tuần 1.",
+                "Ngày bắt đầu tuần 1",
+                "Chọn ngày học đầu tiên theo lịch của trường.",
               ],
               [
                 "Lớp học",
@@ -915,7 +917,7 @@ function Goals({ onNavigate }: { onNavigate: (id: string) => void }) {
   return (
     <section className="mx-auto grid w-full max-w-3xl gap-5 py-4">
       <p className="flex items-center gap-2 font-medium text-success">
-        <CircleCheck aria-hidden /> Bước 3 trên 3 · Đã lưu trường và lớp
+        <CircleCheck aria-hidden /> Bước 3 trên 3 · Đã lưu năm học và lớp
       </p>
       <h1 className="text-3xl font-semibold tracking-tight">
         Bạn muốn làm gì trước?
@@ -1081,7 +1083,7 @@ function TeacherHome({
     {
       id: "settings",
       title: "Năm học",
-      detail: "Cập nhật trường, lớp và vai trò",
+      detail: "Cập nhật ngày bắt đầu, lớp và vai trò",
       icon: Settings,
     },
   ];

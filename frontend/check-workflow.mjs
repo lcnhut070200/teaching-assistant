@@ -167,8 +167,6 @@ try {
     await button("Thiết lập năm học").last().click();
   }
   await page.locator("#firstMonday").fill("2026-09-07");
-  await page.locator("#teacher").fill("Giáo viên thử nghiệm");
-  await page.locator("#school").fill("Trường thử nghiệm");
   await audit();
   await button("Tiếp tục thiết lập lớp").click();
   for (const name of multi ? ["4C1", "4C2", "1A"] : ["4C1", "4C2"]) {

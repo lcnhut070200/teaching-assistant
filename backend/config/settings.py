@@ -78,3 +78,5 @@ else:
         for origin in os.getenv("CSRF_TRUSTED_ORIGINS", "").split(",")
         if origin.strip()
     ]
+
+SCHOOL_NAME = os.getenv("SCHOOL_NAME", "").strip()

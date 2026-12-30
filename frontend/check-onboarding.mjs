@@ -55,10 +55,13 @@ try {
   await click("Đăng ký");
   await button("Thiết lập năm học").waitFor();
   await shot("31-welcome");
+  await click("Tài khoản giáo viên");
+  await p.locator("#displayName").fill("Nguyễn Thị An");
+  await click("Lưu thông tin tài khoản");
+  await p.getByRole("dialog").waitFor({state:"hidden"});
   await click("Thiết lập năm học");
-  await p.locator("#school").fill("Tiểu học Minh Họa");
-  await p.locator("#teacher").fill("Giáo viên mẫu");
-  await p.locator("#firstMonday").fill("2026-09-07");
+  assert.equal(await p.locator("#teacher,#school").count(),0);
+  await p.locator("#firstMonday").fill("2026-09-09");
   await shot("32-school");
   await click("Tiếp tục thiết lập lớp");
   await click("Thêm lớp");

@@ -48,13 +48,22 @@ def private(view):
     return wrapped
 
 
+def report_labels(year):
+    return {
+        "school": django_settings.SCHOOL_NAME or year.school,
+        "name": year.teacher.get_full_name().strip() or year.name or year.teacher.get_username(),
+    }
+
+
 @private
 @transaction.atomic
 def settings(request, year, start):
     if request.method == "POST":
-        fields = {k: request.POST.get(k, "").strip() for k in ("school", "name")}
-        if not all(0 < len(s) <= 150 and s.isprintable() for s in fields.values()):
-            return error("Nhập tên trường và giáo viên, tối đa 150 ký tự.")
+        # Preserve legacy report labels without requiring them on new years.
+        fields = {key: request.POST[key].strip() for key in ("school", "name")
+                  if request.POST.get(key, "").strip()}
+        if any(len(v) > 150 or (v and not v.isprintable()) for v in fields.values()):
+            return error("Kiểm tra thông tin trường và giáo viên.")
         if "reserves" in request.POST:
             fields["reserves"] = validate_reserves(
                 read_json(request.POST["reserves"], "Kiểm tra tiết dự phòng.")
@@ -82,7 +91,7 @@ def settings(request, year, start):
                 return error("Xếp lịch cho ít nhất một lớp trước khi lưu thời khóa biểu.")
         if "firstMonday" in request.POST:
             raw_first = request.POST["firstMonday"]
-            first = parse_monday(raw_first, start) if raw_first else None
+            first = parse_start_date(raw_first, start) if raw_first else None
             if first and first.isoformat() != raw_first:
                 return error("Nhập ngày đầu năm học theo định dạng YYYY-MM-DD.")
             fields["first_monday"] = first
@@ -146,8 +155,7 @@ def settings(request, year, start):
             result["studentCounts"].update(active_counts.values_list("class_code", "total"))
             result.update(
                 year=start,
-                school=year.school,
-                name=year.name,
+                **report_labels(year),
                 schedule=year.schedule,
                 targets=year.targets,
             )
@@ -181,8 +189,15 @@ def grade_targets(source, grade):
 
 
 def annual_monday(start, week, first_monday=None):
+    """Keep timetable weekdays aligned even when school starts midweek."""
     first = first_monday or date(start, 9, 7)
     return first + timedelta(days=(week - 1) * 7 - first.weekday())
+
+
+def opening_break(year, week, rows):
+    if week != 1 or not year.first_monday:
+        return []
+    return [row for row in rows if row[0] < year.first_monday.weekday()]
 
 
 def week_schedule(year, grade, drafts):
@@ -227,6 +242,9 @@ def state(year, week, grade=4, legacy=False, *, drafts=None, materials_by_grade=
         # Clients without a grade selector edit the original whole-week form.
         source = draft or year
         targets, rows, blocked = scheduled_targets(source), source.schedule, []
+    # Suggest skipping periods before school opens. Preserve explicit teacher edits.
+    if not draft:
+        holidays = opening_break(year, week, rows)
     units = sorted(required_units(grade_slots(rows, grade), lessons, holidays))
     base_date = annual_monday(year.start, week, year.first_monday)
     # Months with a school break may use a different Monday. Follow the same
@@ -270,12 +288,23 @@ def check_conflicts(rows, blocked):
             )
 
 
+def parse_start_date(value, start):
+    try:
+        monday = date.fromisoformat(value)
+    except ValueError:
+        raise ValueError("Chọn ngày đầu tuần.") from None
+    if not date(start, 8, 1) <= monday < date(start + 1, 8, 1):
+        raise ValueError("Ngày bắt đầu phải nằm trong năm học.")
+    return monday
+
+
 def parse_monday(value, start):
     try:
         monday = date.fromisoformat(value)
     except ValueError:
         raise ValueError("Chọn ngày đầu tuần.") from None
-    if monday.weekday() or not date(start, 8, 1) <= monday < date(start + 1, 8, 1):
+    earliest = annual_monday(start, 1, date(start, 8, 1))
+    if monday.weekday() or not earliest <= monday < date(start + 1, 8, 1):
         raise ValueError("Ngày đầu tuần phải là thứ hai trong năm học.")
     return monday
 
@@ -348,7 +377,7 @@ def overview(request, year, start, week):
                 "monday": annual_monday(start, week, year.first_monday).isoformat(),
                 "annualGrades": dumps(sorted(active & drafts.keys())),
                 "schedule": dumps(rows),
-                "holidays": "[]",
+                "holidays": dumps(opening_break(year, week, rows)),
                 "notesByGrade": data.get("notesByGrade", "{}"),
             }
         monday = parse_monday(data.get("monday", ""), start)
@@ -374,7 +403,7 @@ def overview(request, year, start, week):
         holidays = (
             validate_holidays(read_json(data["holidays"], "Kiểm tra tiết nghỉ."), rows)
             if "holidays" in data
-            else [
+            else opening_break(year, week, rows) if not drafts else [
                 slot
                 for d in drafts.values()
                 if d.monday == monday
@@ -469,7 +498,7 @@ def weekly(request, year, start, week):
                 else year.reserves.get(str(grade), []),
                 holidays=[r for r in previous.holidays if r in rows]
                 if previous and previous.monday == monday
-                else [],
+                else opening_break(year, week, rows) if not previous else [],
             ),
         )
     plan = state(year, week, grade, legacy)
@@ -545,8 +574,7 @@ def snapshot(year, data, mode, grade=4, *, paths=None):
         mode=mode,
         paths={k: paths[k] for k in keys if k in paths},
         start=year.start,
-        school=year.school,
-        name=year.name,
+        **report_labels(year),
     )
 
 
@@ -738,6 +766,7 @@ def exports(request, year, start, week):
                 week=week,
                 grade=g,
                 schedule=grade_slots(year.schedule, g),
+                holidays=opening_break(year, week, grade_slots(year.schedule, g)),
                 targets=grade_targets(year, g),
                 monday=data["monday"],
                 reserves=year.reserves.get(str(g), []),

@@ -12,7 +12,7 @@ Checklist này dùng cho một giáo viên nghiệm thu trên dữ liệu mẫu.
 
 ## B. Tạo năm học, lớp và học sinh
 
-- [ ] Tạo năm học, nhập tên trường và giáo viên. Việc này không yêu cầu thời khóa biểu.
+- [ ] Tạo năm học, chọn ngày bắt đầu tuần 1. Tên giáo viên lấy từ tài khoản, không yêu cầu nhập lại.
 - [ ] Tạo ít nhất hai mã lớp, ví dụ `4C1` và `4C2`.
 - [ ] Mở **Học sinh** từ từng lớp và nhập danh sách bằng Excel hoặc thủ công.
 - [ ] Sửa và xóa học sinh, rồi tải lại trang để xác nhận dữ liệu được giữ.
@@ -30,7 +30,7 @@ Checklist này dùng cho một giáo viên nghiệm thu trên dữ liệu mẫu.
 
 - [ ] Mở **Lớp học → tên lớp → PPCT**, chọn khối và tải PPCT, giáo án cùng mẫu Word nếu có.
 - [ ] Trong **Thời khóa biểu**, khai báo số tiết theo PPCT và xếp lớp vào thời khóa biểu.
-- [ ] Chọn đúng **Thứ Hai của tuần 1**.
+- [ ] Chọn đúng **Ngày bắt đầu tuần 1**.
 - [ ] Lưu và tải lại trang, kiểm tra cảnh báo dư hoặc thiếu tiết chỉ rõ đúng lớp và tiết.
 - [ ] Xác nhận danh sách và bài đã giao của cả hai lớp vẫn còn sau khi xếp lịch.
 - [ ] Thử xuất báo giảng cho một khối chưa có học sinh.

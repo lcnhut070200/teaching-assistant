@@ -592,9 +592,35 @@ class AcademicYearStartTest(TestCase):
         self.assertFalse(reset["customized"])
 
     def test_first_monday_validation(self):
-        for value in ("2026-08-25", "2025-08-25", "invalid", "20260824", "2026-W35-1"):
+        for value in ("2025-08-25", "invalid", "20260824", "2026-W35-1"):
             with self.subTest(value=value):
                 self.assertEqual(
                     self.client.post(self.base, self.setup | {"firstMonday": value}).status_code,
                     400,
                 )
+        response = self.client.post(
+            self.base,
+            self.setup | {"firstMonday": "2026-08-25"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["firstMonday"], "2026-08-25")
+
+    def test_midweek_start_and_account(self):
+        from django.test import override_settings
+        body = dict(schedule='[[0,0,1,"4A"],[1,0,1,"4A"],[2,0,1,"4A"]]', targets='{"4A":3}', firstMonday="2026-09-09")
+        with override_settings(SCHOOL_NAME="Trường mẫu"):
+            self.assertEqual(self.client.post(self.base, body).status_code, 200)
+            result = self.client.get(self.base).json()
+            self.assertEqual(result["school"], "Trường mẫu")
+            self.assertEqual(result["name"], self.teacher.username)
+            self.assertEqual(result["firstMonday"], "2026-09-09")
+        first = self.client.get(self.base+"weeks/1/overview/").json()["plans"]["4"]
+        self.assertEqual(first["monday"], "2026-09-07")
+        self.assertEqual([r[0] for r in first["holidays"]], [0, 1])
+        second = self.client.get(self.base+"weeks/2/overview/").json()["plans"]["4"]
+        self.assertEqual(second["monday"], "2026-09-14")
+        self.assertFalse(second.get("holidays"))
+        profile = dict(action="profile", displayName="Nguyễn Thị An")
+        self.assertEqual(self.client.post("/api/session/", profile).status_code, 200)
+        self.assertEqual(self.client.get(self.base).json()["name"], profile["displayName"])
+        self.assertEqual(Client().post("/api/session/", profile).status_code, 401)

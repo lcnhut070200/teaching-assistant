@@ -43,7 +43,7 @@
 ## Bắt đầu tại đây
 
 1. [Đăng ký hoặc đăng nhập](#1-đăng-ký-và-đăng-nhập).
-2. Mở **Lớp học** để thiết lập năm học, [nhập thông tin trường](#2-thiết-lập-năm-học) rồi [tạo lớp](#21-tạo-lớp-học). Chỉ cần tên lớp, ví dụ `4C12`.
+2. Mở **Lớp học** để thiết lập năm học, [chọn ngày bắt đầu tuần 1](#2-thiết-lập-năm-học) rồi [tạo lớp](#21-tạo-lớp-học). Chỉ cần tên lớp, ví dụ `4C12`.
 
 ![Màn hình bắt đầu sử dụng](user-guide/screenshots/31-welcome.png)
 
@@ -73,10 +73,11 @@ Dùng nút bảng màu **Giao diện** ở đầu trang để thử **Xanh ngọ
 
 ## 2. Thiết lập năm học
 
-![Bước 1, thông tin trường và giáo viên](user-guide/screenshots/32-school.png)
+![Bước 1, ngày bắt đầu tuần 1](user-guide/screenshots/32-school.png)
 
-1. Kiểm tra năm học đang chọn. Nhập tên trường và tên giáo viên.
-2. Kiểm tra ngày bắt đầu tuần 1 theo lịch của trường. Chuyển sang bước thêm lớp.
+1. Kiểm tra năm học. Chọn **Ngày bắt đầu tuần 1** rồi nhấn **Tiếp tục thiết lập lớp**. Ngày này được lưu khi bạn lưu lớp.
+2. Ví dụ, nếu bắt đầu vào thứ Tư 09/09/2026, các tiết thứ Hai và thứ Ba được đánh dấu nghỉ trước. Bạn có thể điều chỉnh trong **Xem trước**. Tuần 2 bắt đầu vào thứ Hai 14/09.
+3. Để đặt tên trên báo giảng, mở biểu tượng **Tài khoản giáo viên** ở đầu trang. Nhập họ và tên, chọn **Lưu thông tin tài khoản** rồi xuất lại Word. Tên này áp dụng cho mọi năm học.
 
 ## 2.1. Tạo lớp học
 
@@ -203,7 +204,7 @@ Chọn **Nhập thủ công**, nhập họ tên, mã học sinh và nhóm, sau �
 
 ![Giao bài và chia sẻ liên kết](user-guide/screenshots/09-links.png)
 
-1. Trong **Lớp học → tên lớp → Học sinh → Bài tập**, nhấn **Chọn từ Đề thi và Ôn tập** để chọn đề ôn tập hoặc đề kiểm tra đã công bố, hoặc nhập một bài tự luận mới.
+1. Trong **Lớp học → tên lớp → Học sinh → Bài tập**, nhấn **Chọn từ Kho đề** để chọn đề ôn tập hoặc đề kiểm tra đã công bố, hoặc nhập một bài tự luận mới.
 2. Nhấn **Giao bài cho lớp**.
 3. Mở **Liên kết làm bài**. Sao chép **liên kết chung** để học sinh đọc đề.
 4. Sao chép **liên kết riêng** tương ứng với từng học sinh.
@@ -395,7 +396,7 @@ Trong bài kiểm tra, hệ thống tự lưu bản nháp sau khi em thay đổi
 | Tình huống | Cách xử lý |
 |---|---|
 | Không đăng ký được | Kiểm tra mã mời, xác nhận mật khẩu và ô đồng ý pháp lý. |
-| Tuần không đúng | Kiểm tra **Thứ Hai của tuần 1** trong **Năm học**. |
+| Tuần không đúng | Kiểm tra **ngày bắt đầu tuần 1** trong **Năm học**. |
 | Không xuất được Word | Xử lý cảnh báo thiếu PPCT, giáo án hoặc lỗi mẫu Word. |
 | Excel bị từ chối | Lưu lại dạng `.xlsx`, bỏ macro và các cột dữ liệu cá nhân. |
 | Bản xem trước hết hạn | Tải danh sách và xem trước lại. |

@@ -34,3 +34,7 @@ Use the [Vietnamese acceptance checklist](docs/ACCEPTANCE-CHECKLIST-VI.md) for a
 ## License and privacy
 
 The application code is available under the [GNU Affero General Public License v3 or later](LICENSE). See [third-party notices](THIRD-PARTY-NOTICES.md), [Privacy Policy](PRIVACY.md) and [Terms of Use](TERMS.md). Review each report before submission. Keep teacher files and personal data out of public issues and commits.
+
+### School name for Word reports
+
+Set `SCHOOL_NAME` in the Django environment for the single school. If unset, the default report uses the stored school label for older years and uses the default label for new years. The account display name takes precedence over the legacy teacher label and login name.
