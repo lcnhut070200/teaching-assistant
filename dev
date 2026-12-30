@@ -11,6 +11,8 @@ import subprocess
 import sys
 import time
 
+SESSION = Path(__file__).resolve().parent / ".venv" / ".dev-session"
+
 ROOT = Path(__file__).resolve().parent
 WEB = ROOT / "frontend"
 BIN = WEB / "node_modules/.bin"
@@ -63,12 +65,31 @@ def main():
         action="store_true",
         help="Also run Storybook on port 6006",
     )
+    parser.add_argument(
+        "--invite",
+        action="store_true",
+        help="Create an invitation using the database of the current local dev session",
+    )
     args = parser.parse_args()
     os.chdir(ROOT)
     if os.getenv("APP_ENV", "development") != "development":
         sys.exit("Use APP_ENV=development for local development.")
     if not Path(MANAGE[0]).exists() or not shutil.which("node"):
         sys.exit("Set up .venv and Node.js 24 first. See README.md.")
+    address = str(SESSION / "invite.sock")
+    if args.invite:
+        with socket.socket(socket.AF_UNIX) as client:
+            client.settimeout(15)
+            try:
+                client.connect(address)
+                with client.makefile() as response:
+                    code = response.readline().strip()
+            except OSError:
+                sys.exit("Could not reach the local session. Start ./dev first.")
+            if not code:
+                sys.exit("Invitation failed. Check the ./dev terminal.")
+            print(code)
+        return
     services = [
         ("Django", ROOT, 8000, MANAGE + ["runserver", HOST + ":8000"]),
         ("Word worker", ROOT, None, MANAGE + ["process_exports"]),
@@ -109,6 +130,15 @@ def main():
                         f"{name} cannot use port {port} ({error}). Check for another running instance."
                     )
     database()
+    # Only the launcher knows the active database settings. Keep credentials
+    # in its environment and serve local requests through a private socket.
+    SESSION.mkdir(mode=0o700, exist_ok=True)
+    SESSION.chmod(0o700)
+    listener = socket.socket(socket.AF_UNIX)
+    Path(address).unlink(missing_ok=True)
+    listener.bind(address)
+    listener.listen()
+    listener.settimeout(0.5)
     children = []
     try:
         for name, cwd, port, cmd in services:
@@ -127,8 +157,20 @@ def main():
                     sys.exit(
                         f"{name} exited with status {child.returncode}. Stopping the other services."
                     )
-            time.sleep(0.5)
+            try:
+                client, _ = listener.accept()
+            except socket.timeout:
+                continue
+            with client:
+                result = subprocess.run(MANAGE + ["invite"], stdout=subprocess.PIPE)
+                if result.returncode == 0:
+                    try:
+                        client.sendall(result.stdout)
+                    except BrokenPipeError:
+                        pass
     finally:
+        listener.close()
+        Path(address).unlink(missing_ok=True)
         stop(children)
 
 

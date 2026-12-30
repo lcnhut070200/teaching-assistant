@@ -15,7 +15,7 @@ createdb teaching_assistant_dev
 ./dev
 ```
 
-Skip createdb if the database exists. Open [the application](http://127.0.0.1:5188/). In another terminal, run `.venv/bin/python backend/manage.py invite` for a single-use invitation that expires in 48 hours. Use `./dev --storybook` to include Storybook. Ctrl+C stops the development processes.
+Skip createdb if the database exists. Open [the application](http://127.0.0.1:5188/). Once `./dev` is running, run `./dev --invite` in another terminal to create a single-use invitation against the same database and environment. The invitation expires in 48 hours. Use `./dev --storybook` to include Storybook. Ctrl+C stops the development processes.
 
 ## Checks and production build
 
