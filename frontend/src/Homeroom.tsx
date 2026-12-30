@@ -49,11 +49,14 @@ const statusLabels: Record<Exclude<Status, "">, string> = {
 export function Homeroom({
   base,
   classes,
+  classCode,
+  onClassChange,
 }: {
   base: string;
   classes: string[];
+  classCode: string;
+  onClassChange: (code: string) => void;
 }) {
-  const [classCode, setClassCode] = useState(classes[0] ?? "");
   const [date, setDate] = useState(() =>
     new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(
       new Date(),
@@ -147,7 +150,7 @@ export function Homeroom({
             value={Math.max(0, classes.indexOf(classCode))}
             change={(i) => {
               save.reset();
-              setClassCode(classes[i]);
+              onClassChange(classes[i]);
             }}
           />
         )}

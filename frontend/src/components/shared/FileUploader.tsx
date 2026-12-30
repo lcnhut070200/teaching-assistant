@@ -10,7 +10,7 @@ import { cn } from "../../lib/utils";
 
 type Props = {
   label: string;
-  extension: ".pdf" | ".docx" | ".xlsx" | ".csv";
+  extension: ".docx,.pdf" | ".pdf" | ".docx" | ".xlsx" | ".csv";
   multiple?: boolean;
   maxMB?: number;
   busy?: boolean;
@@ -35,7 +35,9 @@ export function FileUploader({
     if (!multiple && next.length > 1) return setError("Chỉ chọn một tệp.");
     const wrong = next.find(
       (f) =>
-        !f.name.toLowerCase().endsWith(extension) ||
+        !extension
+          .split(",")
+          .some((ext) => f.name.toLowerCase().endsWith(ext)) ||
         !f.size ||
         f.size > maxMB * 1024 * 1024,
     );
@@ -107,8 +109,11 @@ export function FileUploader({
             )}
           </EmptyTitle>
           <FieldDescription id={id}>
-            {extension.slice(1).toUpperCase()} ·{" "}
-            {multiple ? "Nhiều tệp" : "Một tệp"} · Tối đa {maxMB} MB/tệp
+            {extension
+              .split(",")
+              .map((ext) => ext.slice(1).toUpperCase())
+              .join(" / ")}{" "}
+            · {multiple ? "Nhiều tệp" : "Một tệp"} · Tối đa {maxMB} MB/tệp
           </FieldDescription>
         </EmptyHeader>
       </Empty>

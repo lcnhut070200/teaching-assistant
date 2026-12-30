@@ -97,6 +97,8 @@ With a private link, activities are grouped into **In progress**, **To do**, **C
 
 With a private link, the **Your progress** panel shows the number of assigned activities, open assessments in progress and submitted activities. Each written assignment also shows **Submitted** or **Not submitted**. If loading fails, select **Reload**. If the link has expired or was rotated, ask the teacher for a new private link. A failed submission keeps the answer on screen so it can be retried.
 
+During an assessment, the draft saves automatically after an answer changes. Numbered controls move between questions. The browser warns before leaving with unsaved changes. If submission loses connection, select **Retry submission**.
+
 ## 7. Create an online assessment
 
 1. Open **Assessments** and select a class.
@@ -111,6 +113,10 @@ With a private link, the **Your progress** panel shows the number of assigned ac
 > **Note:** Published content is locked. Each student has one initial attempt and can resume an unfinished attempt with the private link.
 
 Use the assessment search box and status filter to find a draft, open or closed assessment. Select **Duplicate** to create a new draft with the same questions and answer key. During a student attempt, answers save automatically after a short pause. The question navigator marks answered questions and allows the student to continue on a phone.
+
+To start from an existing document, upload a DOCX or PDF in the import panel and select **Preview imported questions**. Review every parsed prompt, option and answer before saving the draft. You can also download the plain-text template.
+
+Open **Results** to filter submitted attempts by assessment, student and date. The table shows attempt number, Vietnam time and score. Select **Download Excel** to export only the currently filtered rows.
 
 ![Students still to submit](user-guide/screenshots/26-missing.png)
 

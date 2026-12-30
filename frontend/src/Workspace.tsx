@@ -1,3 +1,4 @@
+import { Results } from "./Results";
 import { Toaster } from "./components/ui/toast";
 import type { Flush } from "./useWeekSave";
 import { useRef, useState } from "react";
@@ -17,6 +18,7 @@ import {
   Users,
   ClipboardCheck,
   LayoutDashboard,
+  ChartColumn,
 } from "lucide-react";
 import { AppLayout } from "./components/layout/AppLayout";
 import { ThemePicker } from "./components/shared/ThemePicker";
@@ -57,6 +59,7 @@ const items = [
   { id: "settings", label: "Thiết lập", icon: Settings },
   { id: "students", label: "Học sinh", icon: Users },
   { id: "assessments", label: "Kiểm tra", icon: ClipboardCheck },
+  { id: "results", label: "Kết quả", icon: ChartColumn },
   { id: "practice", label: "Ôn tập", icon: BookOpen },
   { id: "homeroom", label: "Chủ nhiệm", icon: Users },
 ];
@@ -172,6 +175,8 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
   ) {
     const url = new URL(location.href);
     url.searchParams.set("year", String(year));
+    if (year !== Number(params.get("year")) && !step)
+      url.searchParams.delete("class");
     if (week) url.searchParams.set("week", String(week));
     else url.searchParams.delete("week");
     if ((step ?? active) === "files")
@@ -181,6 +186,8 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
     history.replaceState(history.state, "", url);
   }
   const [page, setCurrentPage] = useState(() =>
+    params.get("step") === "home" ||
+    params.get("step") === "results" ||
     params.get("step") === "students" ||
     params.get("step") === "assessments" ||
     params.get("step") === "practice" ||
@@ -203,14 +210,24 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
   const files = filesByGrade[grade] ?? {};
   const weekly = base + "weeks/" + week + "/";
   const path = weekly + "overview/";
-  const active = page ?? (config.data?.year ? "home" : "settings");
+  const active =
+    page ?? (config.data?.year ? (chosenWeek ? "week" : "home") : "settings");
   const saved = !!config.data?.year;
   const studentPage =
     active === "students" ||
+    active === "results" ||
     active === "assessments" ||
     active === "practice" ||
     active === "homeroom";
-  const [assessmentClass, setAssessmentClass] = useState("");
+  const [assessmentClass, setAssessmentClass] = useState(
+    params.get("class") ?? "",
+  );
+  function chooseClass(code: string) {
+    setAssessmentClass(code);
+    const url = new URL(location.href);
+    url.searchParams.set("class", code);
+    history.replaceState(history.state, "", url);
+  }
   const assessmentClasses = Object.keys(config.data?.targets ?? {}).sort(
     (a, b) => a.localeCompare(b, "vi", { numeric: true }),
   );
@@ -473,7 +490,9 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
                 year={year}
                 week={week}
                 grades={grades}
-                ready={complete.length}
+                ready={plan ? complete.length : undefined}
+                classCode={assessmentCode}
+                chooseClass={chooseClass}
                 onNavigate={navigate}
               />
             )}
@@ -499,34 +518,58 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
                 classes={Object.keys(config.data.targets ?? {}).sort((a, b) =>
                   a.localeCompare(b, "vi", { numeric: true }),
                 )}
+                classCode={assessmentCode}
+                onClassChange={chooseClass}
                 onSetup={() => navigate("settings")}
               />
             )}
             {active === "practice" && (
-              <Practice key={base} base={base} classes={assessmentClasses} />
+              <Practice
+                key={base}
+                base={base}
+                classes={assessmentClasses}
+                initialClass={assessmentCode}
+              />
             )}
             {active === "homeroom" && (
-              <Homeroom key={base} base={base} classes={assessmentClasses} />
+              <Homeroom
+                key={base}
+                base={base}
+                classes={assessmentClasses}
+                classCode={assessmentCode}
+                onClassChange={chooseClass}
+              />
             )}
-            {active === "assessments" && (
-              <section className="grid gap-5">
+            {(active === "assessments" || active === "results") && (
+              <section className="grid min-w-0 gap-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h1 className="text-2xl font-semibold">Kiểm tra</h1>
+                  <h1 className="text-2xl font-semibold">
+                    {active === "results" ? "Kết quả" : "Kiểm tra"}
+                  </h1>
                   {assessmentCode && (
                     <Choice
                       label="Lớp học"
                       options={assessmentClasses.map((c) => "Lớp " + c)}
                       value={assessmentClasses.indexOf(assessmentCode)}
-                      change={(i) => setAssessmentClass(assessmentClasses[i])}
+                      change={(i) => chooseClass(assessmentClasses[i])}
                     />
                   )}
                 </div>
                 {assessmentCode ? (
-                  <Assessments
-                    key={base + assessmentCode}
-                    base={base}
-                    classCode={assessmentCode}
-                  />
+                  active === "results" ? (
+                    <Results
+                      key={base + assessmentCode}
+                      base={base}
+                      classCode={assessmentCode}
+                    />
+                  ) : (
+                    <Assessments
+                      onShare={() => navigate("students")}
+                      key={base + assessmentCode}
+                      base={base}
+                      classCode={assessmentCode}
+                    />
+                  )
                 ) : (
                   <Notice tone="info" title="Chưa có lớp học">
                     Thêm lớp và lưu thời khóa biểu trước khi tạo bài kiểm tra.
@@ -649,16 +692,68 @@ function TeacherHome({
   week,
   grades,
   ready,
+  classCode,
+  chooseClass,
   onNavigate,
 }: {
   config: Year;
   year: number;
   week: number;
   grades: number[];
-  ready: number;
+  ready?: number;
+  classCode: string;
+  chooseClass: (code: string) => void;
   onNavigate: (id: string) => void;
 }) {
-  const classes = Object.keys(config.targets ?? {});
+  const classes = Object.keys(config.targets ?? {}).sort((a, b) =>
+    a.localeCompare(b, "vi", { numeric: true }),
+  );
+  const path = "years/" + year + "/";
+  const suffix = "?class=" + encodeURIComponent(classCode);
+  const activity = useQuery({
+    queryKey: [path + "activity/" + suffix + "&limit=3"],
+    queryFn: () =>
+      api<{ events: { label: string; occurredAt: string }[] }>(
+        path + "activity/" + suffix + "&limit=3",
+      ),
+    enabled: !!classCode,
+  });
+  const summary = useQuery({
+    queryKey: [path + "assessments/" + suffix],
+    queryFn: () =>
+      api<{
+        students?: { code: string }[];
+        assessments: {
+          status: string;
+          attempts: { code: string; status: string }[];
+        }[];
+      }>(path + "assessments/" + suffix),
+    enabled: !!classCode,
+  });
+  const open =
+    summary.data?.assessments.filter((t) => t.status === "published") ?? [];
+  const count = summary.data?.students?.length ?? 0;
+  const missing = open.reduce(
+    (sum, t) =>
+      sum +
+      count -
+      new Set(
+        t.attempts.filter((a) => a.status !== "in_progress").map((a) => a.code),
+      ).size,
+    0,
+  );
+  const pending = summary.data?.assessments
+    .flatMap((t) => t.attempts)
+    .filter((a) => a.status === "needs_review").length;
+  if (!classes.length)
+    return (
+      <Notice tone="info" title="Bắt đầu năm học">
+        <p>Thêm lớp, xếp lịch và lưu thiết lập để bắt đầu giao bài.</p>
+        <Button onClick={() => onNavigate("settings")}>
+          Thiết lập năm học
+        </Button>
+      </Notice>
+    );
   const actions = [
     {
       id: "week",
@@ -691,6 +786,12 @@ function TeacherHome({
       icon: Users,
     },
     {
+      id: "results",
+      title: "Xem kết quả",
+      detail: "Lịch sử nộp bài và bảng điểm Excel",
+      icon: ChartColumn,
+    },
+    {
       id: "settings",
       title: "Thiết lập năm học",
       detail: "Cập nhật lớp và thời khóa biểu",
@@ -698,7 +799,7 @@ function TeacherHome({
     },
   ];
   return (
-    <section className="grid gap-5" aria-labelledby="home-heading">
+    <section className="grid min-w-0 gap-5" aria-labelledby="home-heading">
       <div className="grid gap-1">
         <h1 id="home-heading" className="text-2xl font-semibold">
           Trang chủ
@@ -709,26 +810,56 @@ function TeacherHome({
       </div>
       <Card>
         <CardHeader>
-          <CardTitle>Việc cần chú ý</CardTitle>
+          <CardTitle className="flex flex-wrap items-center justify-between gap-2">
+            Việc cần chú ý
+            <Choice
+              label="Lớp học"
+              options={classes.map((c) => "Lớp " + c)}
+              value={classes.indexOf(classCode)}
+              change={(i) => chooseClass(classes[i])}
+            />
+          </CardTitle>
         </CardHeader>
         <CardContent className="grid gap-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm">
-              Báo giảng · {ready}/{grades.length} khối đủ tài liệu
+              Báo giảng ·{" "}
+              {ready === undefined
+                ? "Đang kiểm tra tài liệu…"
+                : `${ready}/${grades.length} khối đủ tài liệu`}
             </p>
             <Button variant="outline" onClick={() => onNavigate("files")}>
               Kiểm tra tài liệu
             </Button>
           </div>
-          {classes.length === 0 && (
-            <Notice tone="warning" title="Chưa có lớp học">
-              Thêm lớp và lưu thời khóa biểu trước khi giao bài.
-            </Notice>
+          {summary.isError ? (
+            <Button variant="outline" onClick={() => summary.refetch()}>
+              Thử tải lại thông tin lớp
+            </Button>
+          ) : !summary.data ? (
+            <p role="status">Đang tải lớp…</p>
+          ) : !count ? (
+            <Button variant="outline" onClick={() => onNavigate("students")}>
+              Thêm học sinh vào lớp {classCode}
+            </Button>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+              <span>
+                {count} học sinh · {open.length} bài kiểm tra đang mở ·{" "}
+                {missing} lượt chưa nộp · {pending} bài chờ chấm
+              </span>
+              <Button
+                variant="outline"
+                onClick={() => onNavigate("assessments")}
+              >
+                Kiểm tra lớp {classCode}
+              </Button>
+            </div>
           )}
         </CardContent>
       </Card>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {actions.map(({ id, title, detail, icon: Icon }) => (
+        {actions.map(({ id, title, detail: description, icon: Icon }) => (
           <Button
             key={id}
             variant="outline"
@@ -738,11 +869,38 @@ function TeacherHome({
             <Icon aria-hidden className="size-5 shrink-0" />
             <span className="grid gap-1">
               <span className="font-medium">{title}</span>
-              <span className="text-xs text-muted-foreground">{detail}</span>
+              <span className="text-xs text-muted-foreground">
+                {description}
+              </span>
             </span>
           </Button>
         ))}
       </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Hoạt động gần đây · Lớp {classCode}</CardTitle>
+        </CardHeader>
+        <CardContent className="grid gap-2 wrap-anywhere">
+          {activity.isError ? (
+            <Button variant="outline" onClick={() => activity.refetch()}>
+              Thử tải lại hoạt động
+            </Button>
+          ) : activity.isPending ? (
+            "Đang tải…"
+          ) : activity.data.events.length ? (
+            activity.data.events.map((e, i) => (
+              <p key={i}>
+                {new Date(e.occurredAt).toLocaleString("vi-VN", {
+                  timeZone: "Asia/Ho_Chi_Minh",
+                })}{" "}
+                · {e.label}
+              </p>
+            ))
+          ) : (
+            "Chưa có hoạt động. Hãy giao bài hoặc điểm danh lớp."
+          )}
+        </CardContent>
+      </Card>
     </section>
   );
 }

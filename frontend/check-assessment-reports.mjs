@@ -97,6 +97,7 @@ try {
   const form = teacher
     .locator("form")
     .filter({ has: teacher.locator("#assessment-title") });
+  await button(teacher,"Soạn đề thủ công").click();
   await form.locator("#assessment-title").fill(title);
   await form
     .locator("#assessment-instructions")

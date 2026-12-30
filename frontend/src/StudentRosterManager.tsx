@@ -42,14 +42,16 @@ const empty = { code: "", name: "", group: "" };
 export function StudentRosterManager({
   base,
   classes,
+  classCode,
+  onClassChange,
   onSetup,
 }: {
   base: string;
   classes: string[];
+  classCode: string;
+  onClassChange: (code: string) => void;
   onSetup: () => void;
 }) {
-  const [choice, select] = useState("");
-  const classCode = classes.includes(choice) ? choice : classes[0];
   return (
     <section className="grid min-w-0 gap-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -59,7 +61,7 @@ export function StudentRosterManager({
             label="Lớp học"
             options={classes.map((c) => "Lớp " + c)}
             value={classes.indexOf(classCode)}
-            change={(i) => select(classes[i])}
+            change={(i) => onClassChange(classes[i])}
           />
         )}
       </div>

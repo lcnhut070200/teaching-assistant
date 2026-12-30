@@ -96,6 +96,7 @@ try {
   const form = teacher
     .locator("form")
     .filter({ has: teacher.locator("#assessment-title") });
+  await button(teacher, "Soạn đề thủ công").click();
   await form.locator("#assessment-title").fill(title);
   await form.locator("#assessment-instructions").fill("Chọn một đáp án đúng.");
   await form.getByLabel("Nội dung câu 1").fill(prompt);
@@ -187,9 +188,25 @@ try {
   await button(item, "Đóng bài").click();
   await item.getByText(/Đã đóng/).waitFor();
 
+  await teacher.goto(origin + "?year=2026&step=results");
+  await teacher.getByText("An (001)", { exact: true }).waitFor();
+  const history = await capture(teacher, teacher.locator("main"));
+  const download = teacher.waitForEvent("download");
+  await teacher.getByRole("button", { name: /Tải Excel/ }).click();
+  assert.equal((await download).suggestedFilename(), "ket-qua.xlsx");
+  await teacher.getByLabel("Tên hoặc mã học sinh").fill("002");
+  await button(teacher, "Áp dụng bộ lọc").click();
+  await teacher.getByText(/Chưa có lượt nộp phù hợp/).waitFor();
+  await teacher.goto(origin + "?year=2026&step=home");
+  await teacher.getByText(/2 học sinh ·/).waitFor();
+  await teacher.getByText(/Đóng bài kiểm tra ·/).waitFor();
+  const home = await capture(teacher, teacher.locator("main"));
   if (process.argv.includes("--screenshots")) {
     const folder = resolve(root, "docs/user-guide/screenshots");
     writeFileSync(resolve(folder, "26-missing.png"), missing);
+    writeFileSync(resolve(folder, "27-home.png"), home);
+    writeFileSync(resolve(folder, "30-results.png"), history);
+    writeFileSync(resolve(folder, "28-assessments.png"), authoring);
     writeFileSync(resolve(folder, "12-attempt.png"), attempt);
   }
   console.log(

@@ -58,7 +58,7 @@ type SetItem = {
   attempts: number;
   questions: SourceQuestion[];
 };
-type Props = { base: string; classes: string[] };
+type Props = { base: string; classes: string[]; initialClass?: string };
 const blank = (): Question => ({
   kind: "single_choice",
   prompt: "",
@@ -76,7 +76,7 @@ function payload(q: Question) {
   };
 }
 
-export function Practice({ base, classes }: Props) {
+export function Practice({ base, classes, initialClass }: Props) {
   const path = `${base}practice/?class=${encodeURIComponent(classes[0] ?? "")}`;
   const client = useQueryClient();
   const query = useQuery({
@@ -89,7 +89,7 @@ export function Practice({ base, classes }: Props) {
   const [dueAt, setDueAt] = useState("");
   const [mode, setMode] = useState<"practice" | "assessment">("practice");
   const [selectedClasses, setSelectedClasses] = useState<string[]>(
-    classes.slice(0, 1),
+    initialClass ? [initialClass] : classes.slice(0, 1),
   );
   const [questions, setQuestions] = useState<Question[]>([blank()]);
   const [imported, setImported] = useState<File[]>([]);
