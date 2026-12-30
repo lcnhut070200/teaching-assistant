@@ -346,3 +346,59 @@ class PracticeAnswer(models.Model):
                 fields=["attempt", "question"], name="unique_practice_answer"
             )
         ]
+
+
+class Homeroom(models.Model):
+    roster = models.OneToOneField(
+        StudentRoster, on_delete=models.CASCADE, related_name="homeroom"
+    )
+    teacher = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    enabled = models.BooleanField(default=True)
+    profile = models.JSONField(default=dict)
+
+
+class HomeroomAttendance(models.Model):
+    STATUS = [
+        ("present", "Present"),
+        ("absent", "Absent"),
+        ("late", "Late"),
+        ("excused", "Excused"),
+    ]
+    roster = models.ForeignKey(
+        StudentRoster, on_delete=models.CASCADE, related_name="homeroom_attendance"
+    )
+    student = models.ForeignKey(
+        Student, on_delete=models.CASCADE, related_name="homeroom_attendance"
+    )
+    date = models.DateField()
+    status = models.CharField(max_length=16, choices=STATUS, blank=True)
+    note = models.CharField(max_length=1000, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["roster", "student", "date"], name="unique_homeroom_attendance"
+            )
+        ]
+
+
+class HomeroomStudent(models.Model):
+    roster = models.ForeignKey(
+        StudentRoster, on_delete=models.CASCADE, related_name="homeroom_students"
+    )
+    student = models.OneToOneField(
+        Student, on_delete=models.CASCADE, related_name="homeroom_record"
+    )
+    role = models.CharField(max_length=64, blank=True)
+    group = models.CharField(max_length=64, blank=True)
+    seat = models.CharField(max_length=64, blank=True)
+    note = models.TextField(max_length=1000, blank=True)
+
+
+class AttendanceChange(models.Model):
+    mark = models.ForeignKey(
+        HomeroomAttendance, on_delete=models.CASCADE, related_name="changes"
+    )
+    changed = models.DateTimeField(auto_now_add=True)
+    previous_status = models.CharField(max_length=16, blank=True)
+    previous_note = models.CharField(max_length=1000, blank=True)

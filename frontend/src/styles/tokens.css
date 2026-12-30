@@ -264,3 +264,11 @@
     animation: none;
   }
 }
+
+#attendance-print { display: none; }
+@media print {
+  body:has(#attendance-print) > :not(#attendance-print) { display: none !important; }
+  #attendance-print { display: block; color: black; background: white; }
+  #attendance-print * { color: black; overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+  #attendance-print tr { break-inside: avoid; }
+}

@@ -123,7 +123,21 @@ Students can read through the shared link without an account. A private link let
 
 > **Note:** Practice supports unlimited attempts and explanations after submission. Short-text questions belong in one-attempt assessments for teacher review.
 
-## 10. Common issues
+## 10. Manage a homeroom class
+
+![Homeroom](user-guide/screenshots/16-homeroom.png)
+![Attendance and history](user-guide/screenshots/17-attendance.png)
+
+1. Open **Homeroom**, select a class and choose the date.
+2. Select **Enable class** the first time to create its private homeroom workspace.
+3. Mark each student as **Present**, **Absent**, **Late** or **Excused**.
+4. Open **Profile and history** to enter private notes, groups, class roles and seats.
+5. Select **Save attendance and notes**. Corrections retain an attendance change history.
+6. Choose a weekly or monthly report, then select **Download CSV** or **Print report**.
+
+> **Note:** Homeroom notes are restricted to authorized teachers. Public student links never expose them.
+
+## 11. Common issues
 
 | Issue | Action |
 |---|---|

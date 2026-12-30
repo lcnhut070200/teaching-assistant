@@ -1,0 +1,293 @@
+// Run with ./dev on the same disposable local pilot database.
+// POSTGRES_DB=ta_pilot_1798604284 node frontend/check-homeroom.mjs [--screenshots]
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { writeFileSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { chromium } from "playwright";
+
+const db = "ta_pilot_1798604284";
+if (
+  process.env.POSTGRES_DB !== db ||
+  process.env.PGHOSTADDR ||
+  process.env.PGSERVICE
+)
+  throw new Error("Only the local pilot database is supported.");
+
+const root = resolve(import.meta.dirname, "..");
+const origin = "http://127.0.0.1:5188/";
+const username = "pilot_" + randomUUID().slice(0, 12);
+const password = randomUUID();
+function django(script) {
+  execFileSync(
+    resolve(root, ".venv/bin/python"),
+    [
+      "backend/manage.py",
+      "shell",
+      "-c",
+      `
+import os
+from django.contrib.auth import get_user_model
+from django.conf import settings
+from django.db import connection, transaction
+from plans.models import AcademicYear, StudentRoster
+from secrets import token_urlsafe
+
+if not settings.DEBUG or connection.settings_dict["NAME"] != "${db}" or connection.settings_dict["HOST"]:
+    raise RuntimeError("Expected a local development database")
+with connection.cursor() as cursor:
+    cursor.execute("SELECT current_database(), inet_server_addr()")
+    if cursor.fetchone() != ("${db}", None):
+        raise RuntimeError("Expected the pilot database over a Unix socket")
+User = get_user_model()
+name = os.environ["PILOT_USERNAME"]
+${script}
+`,
+    ],
+    {
+      cwd: root,
+      env: {
+        ...process.env,
+        PGHOST: "",
+        PILOT_USERNAME: username,
+        PILOT_PASSWORD: password,
+      },
+    },
+  );
+}
+
+const button = (page, name) => page.getByRole("button", { name, exact: true });
+async function capture(page, locator) {
+  await page.evaluate(() => document.fonts.ready);
+  assert(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
+  return locator.screenshot({ animations: "disabled", caret: "hide" });
+}
+
+const note = "Nhắc em mang sách đọc thêm";
+const privateNote = "Trao đổi riêng sau giờ học";
+const api = origin + "api/years/2026/";
+const noNotes = (s) => {
+  const text = JSON.stringify(s);
+  for (const secret of [note, privateNote])
+    assert(!text.includes(secret), "Private note was exposed");
+};
+django(`
+with transaction.atomic():
+    for suffix in ("", "_other"):
+        teacher = User.objects.create_user(username=name+suffix, password=os.environ["PILOT_PASSWORD"])
+        year = AcademicYear.objects.create(teacher=teacher, start=2026, first_monday="2026-09-07",
+            school="Tiểu học Minh Họa", name="Giáo viên mẫu", schedule=[[0,0,1,"4A"],[1,0,1,"4B"]], targets={"4A":1,"4B":1})
+        for code in ("4A","4B"):
+            roster = StudentRoster.objects.create(year=year, class_code=code, join_code=token_urlsafe(24))
+            for idx, student in enumerate(["An", "Bình", "Chi"], 1):
+                roster.students.create(student_code=f"{idx:03}", display_name=student)
+`);
+let browser;
+try {
+  browser = await chromium.launch({ channel: "chrome" });
+  const login = async (suffix = "") => {
+    const page = await browser.newPage({
+      viewport: { width: 1400, height: 1040 },
+    });
+    page.setDefaultTimeout(12000);
+    await page.goto(origin + "?year=2026&step=homeroom");
+    await page.locator("#username").fill(username + suffix);
+    await page.locator("#password").fill(password);
+    await button(page, "Đăng nhập").click();
+    await button(page, "Bật lớp").waitFor();
+    return page;
+  };
+  const teacher = await login();
+  const { join, credentials } = await (
+    await teacher.request.get(api + "assignments/?class=4A")
+  ).json();
+  const token = credentials[0].token;
+  const setDate = async (date) => {
+    const response = teacher.waitForResponse(
+      (r) => r.url().includes("/homeroom/") && r.url().includes("date=" + date),
+    );
+    await teacher.locator("#homeroom-date").fill(date);
+    assert.equal((await (await response).json()).date, date);
+  };
+  const action = async (label) => {
+    const [response] = await Promise.all([
+      teacher.waitForResponse(
+        (r) =>
+          r.url().includes("/homeroom/") && r.request().method() === "POST",
+      ),
+      button(teacher, label).click(),
+    ]);
+    assert(response.ok(), label + " failed with " + response.status());
+    return response.json();
+  };
+  await setDate("2026-09-30");
+  assert.equal((await action("Bật lớp")).enabled, true);
+  const field = (name) => teacher.getByLabel(name, { exact: true });
+  const section = teacher
+    .locator("section")
+    .filter({ has: teacher.getByRole("heading", { name: "Lớp chủ nhiệm" }) })
+    .last();
+  const press = async (idx, label) => button(teacher, label).nth(idx).click();
+  const save = () => action("Lưu điểm danh và ghi chú");
+  await press(0, "Có mặt");
+  await press(1, "Vắng");
+  await press(2, "Có phép");
+  await teacher.locator("details").first().locator("summary").click();
+  await field("Ghi chú điểm danh An").fill(note);
+  await field("Ghi chú riêng An").fill(privateNote);
+  await field("Nhóm An").fill("Tổ 1");
+  await field("Vai trò An").fill("Lớp trưởng");
+  await field("Chỗ ngồi An").fill("Bàn 2");
+  const first = await save();
+  assert.deepEqual(first.summary, {
+    present: 1,
+    absent: 1,
+    late: 0,
+    excused: 1,
+  });
+  const an = first.students[0];
+  assert.deepEqual(
+    [an.note, an.attendanceNote, an.group, an.role, an.seat],
+    [privateNote, note, "Tổ 1", "Lớp trưởng", "Bàn 2"],
+  );
+  await press(1, "Muộn");
+  const revised = await save();
+  assert.equal(revised.students[1].history[0].changes[0].status, "absent");
+  assert.deepEqual(revised.summary, {
+    present: 1,
+    absent: 0,
+    late: 1,
+    excused: 1,
+  });
+  await setDate("2026-10-01");
+  await teacher
+    .locator("[aria-pressed=true]")
+    .and(button(teacher, "Có mặt"))
+    .waitFor({ state: "hidden" });
+  for (const i of [0, 1, 2]) await press(i, "Có mặt");
+  const weekly = await save();
+  assert.deepEqual(weekly.summary, {
+    present: 4,
+    absent: 0,
+    late: 1,
+    excused: 1,
+  });
+  assert.equal(weekly.students[0].note, privateNote);
+  assert.equal(weekly.students[0].attendanceNote, "");
+  assert.equal(weekly.students[0].history.length, 2);
+  const select = async (label, name) => {
+    await field(label).click();
+    await teacher.getByRole("option", { name, exact: true }).click();
+  };
+  const csv = async (expected) => {
+    const [file] = await Promise.all([
+      teacher.waitForEvent("download"),
+      teacher.getByText("Tải CSV", { exact: true }).click(),
+    ]);
+    const raw = readFileSync(await file.path(), "utf8");
+    assert(
+      raw.startsWith(
+        "\uFEFFstudent_code,student_name,from,to,present,absent,late,excused",
+      ),
+    );
+    assert(raw.includes(expected));
+    noNotes(raw);
+    assert(!raw.includes(token) && !raw.includes(join));
+  };
+  await csv("002,Bình,2026-09-28,2026-10-04,1,0,1,0");
+  const profile = teacher.locator("article").first();
+  if (!(await profile.getByLabel("Ghi chú riêng An").isVisible()))
+    await profile.getByText("Hồ sơ và lịch sử", { exact: true }).click();
+  await profile.getByText("Lịch sử điểm danh", { exact: true }).click();
+  await teacher.getByText(note, { exact: false }).first().waitFor();
+  const history = await capture(teacher, section);
+  await teacher.emulateMedia({ media: "print" });
+  const printed = await teacher.locator("body").innerText();
+  assert(printed.includes("Điểm danh lớp 4A"));
+  noNotes(printed);
+  await teacher.emulateMedia({ media: "screen" });
+  await profile.getByText("Hồ sơ và lịch sử").click();
+  const monthly = teacher.waitForResponse((r) =>
+    r.url().includes("period=month"),
+  );
+  await select("Khoảng báo cáo", "Theo tháng");
+  assert.deepEqual((await (await monthly).json()).summary, {
+    present: 3,
+    absent: 0,
+    late: 0,
+    excused: 0,
+  });
+  await csv("002,Bình,2026-10-01,2026-10-31,1,0,0,0");
+  const overview = await capture(teacher, section);
+  await teacher.setViewportSize({ width: 375, height: 812 });
+  await button(teacher, "Có mặt").first().focus();
+  await teacher.keyboard.press("Space");
+  assert.equal(
+    await button(teacher, "Có mặt").first().getAttribute("aria-pressed"),
+    "false",
+  );
+  await teacher.keyboard.press("Space");
+  assert.equal(
+    await button(teacher, "Có mặt").first().getAttribute("aria-pressed"),
+    "true",
+  );
+  assert(
+    await teacher.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+    "Mobile overflow",
+  );
+  await save();
+  if (await button(teacher, "Hủy thay đổi").count()) await button(teacher, "Hủy thay đổi").click();
+  await select("Lớp chủ nhiệm", "Lớp 4B");
+  await button(teacher, "Bật lớp").waitFor();
+  const otherClass = await action("Bật lớp");
+  noNotes(otherClass);
+  assert.equal(otherClass.students.length, 3);
+  assert.equal(otherClass.summary.present, 0);
+  assert.equal(await field("Ghi chú riêng An").inputValue(), "");
+  const other = await login("_other");
+  const url = api + "homeroom/?class=4A&date=2026-09-30&period=week";
+  const unrelated = await (await other.request.get(url)).json();
+  assert.equal(unrelated.enabled, false);
+  noNotes(unrelated);
+  const student = await browser.newPage({
+    viewport: { width: 375, height: 812 },
+  });
+  for (const access of [{ join }, { join, token }]) {
+    const loads = ["work", "attempts", "practice-attempts"].map((p) =>
+      student.waitForResponse(origin + "api/" + p + "/"),
+    );
+    await student.goto(origin + "#" + new URLSearchParams(access));
+    for (const resp of await Promise.all(loads)) {
+      assert(resp.ok());
+      noNotes(await resp.json());
+    }
+    await student.getByText("Hiện chưa có bài tập nào.").waitFor();
+    noNotes(await student.locator("main").innerText());
+    assert.equal((await student.request.get(url)).status(), 401);
+    assert.equal(
+      (await student.request.get(url + "&format=csv")).status(),
+      401,
+    );
+  }
+  if (process.argv.includes("--screenshots")) {
+    const folder = resolve(root, "docs/user-guide/screenshots");
+    writeFileSync(resolve(folder, "16-homeroom.png"), overview);
+    writeFileSync(resolve(folder, "17-attendance.png"), history);
+  }
+  console.log(
+    "Homeroom activation, daily attendance correction, history, weekly/monthly CSV, class/teacher isolation and private notes passed",
+  );
+} finally {
+  try {
+    await browser?.close();
+  } finally {
+    django("User.objects.filter(username__in=[name,name+'_other']).delete()");
+  }
+}

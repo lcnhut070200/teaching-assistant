@@ -54,6 +54,8 @@ Follow the [roadmap](LEARNING-WORKSPACE-ROADMAP.md) and [assessment requirements
 
 ## Phase 2D — Homeroom workspace
 
+**Status** Implemented locally. Activation, daily attendance, correction history, weekly/monthly CSV, print summary and class/teacher isolation passed. Production rollout remains pending.
+
 **Goal** Give a homeroom teacher a private operational view of one class.
 
 **Dependencies** Student roster, teacher authorization and class ownership. This phase is independent of assessment scoring but reuses student identity records.

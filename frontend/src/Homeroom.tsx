@@ -1,0 +1,407 @@
+import { useEffect, useState } from "react";
+import { Download, RefreshCw, Save } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api } from "./lib/api";
+import { Button, buttonVariants } from "./components/ui/button";
+import { Input } from "./components/ui/input";
+import { Textarea } from "./components/ui/textarea";
+import { Label } from "./components/ui/label";
+import { Card, CardContent, CardHeader, CardTitle } from "./components/ui/card";
+import { Choice } from "./Schedule";
+import { Notice } from "./Notice";
+import { PrintAttendance } from "./PrintAttendance";
+
+type Status = "" | "present" | "absent" | "late" | "excused";
+type Pupil = {
+  code: string;
+  name: string;
+  group: string;
+  role: string;
+  seat: string;
+  note: string;
+  status: Status;
+  attendanceNote: string;
+  history?: { date: string; status: Status; attendanceNote: string }[];
+  summary: Record<string, number>;
+};
+type Data = {
+  enabled: boolean;
+  date: string;
+  period: "week" | "month";
+  from: string;
+  to: string;
+  summary: Record<string, number>;
+  students: Pupil[];
+};
+const statusLabels: Record<Exclude<Status, "">, string> = {
+  present: "Có mặt",
+  absent: "Vắng",
+  late: "Muộn",
+  excused: "Có phép",
+};
+
+export function Homeroom({
+  base,
+  classes,
+}: {
+  base: string;
+  classes: string[];
+}) {
+  const [classCode, setClassCode] = useState(classes[0] ?? "");
+  const [date, setDate] = useState(() =>
+    new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(
+      new Date(),
+    ),
+  );
+  const [period, setPeriod] = useState<"week" | "month">("week");
+  const path = `${base}homeroom/?class=${encodeURIComponent(classCode)}&date=${date}&period=${period}`;
+  const client = useQueryClient();
+  const query = useQuery({
+    queryKey: [path],
+    queryFn: () => api<Data>(path),
+    enabled: !!classCode && !!date,
+    gcTime: 0,
+    refetchOnReconnect: false,
+  });
+  const [draft, setRows] = useState<Pupil[]>();
+  const rows = draft ?? query.data?.students ?? [];
+  const changed = rows.filter((p, i) => p !== query.data?.students[i]);
+  const dirty = changed.length > 0;
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+  const save = useMutation({
+    mutationFn: (body: FormData) => api<Data>(path, body),
+    onSuccess: (data) => {
+      client.setQueryData([path], data);
+      setRows(undefined);
+    },
+  });
+  const update = (i: number, patch: Partial<Pupil>) =>
+    setRows(rows.map((p, n) => (n === i ? { ...p, ...patch } : p)));
+  const submit = () => {
+    const body = new FormData();
+    body.set("action", "save");
+    body.set("date", date);
+    body.set(
+      "rows",
+      JSON.stringify(
+        changed.map(
+          ({ code, status, attendanceNote, note, group, role, seat }) => ({
+            code,
+            status,
+            attendanceNote,
+            note,
+            group,
+            role,
+            seat,
+          }),
+        ),
+      ),
+    );
+    save.mutate(body);
+  };
+  const enable = () => {
+    const body = new FormData();
+    body.set("action", "enable");
+    save.mutate(body);
+  };
+  const locked = save.isPending || dirty;
+  const busy = query.isFetching || save.isPending;
+  const summary = query.data?.summary ?? {};
+  return (
+    <section className="grid min-w-0 gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold">Lớp chủ nhiệm</h1>
+          <p className="text-muted-foreground">
+            Điểm danh, ghi chú riêng và theo dõi nề nếp của lớp.
+          </p>
+        </div>
+        {classCode && (
+          <Choice
+            label="Lớp chủ nhiệm"
+            disabled={locked}
+            options={classes.map((c) => "Lớp " + c)}
+            value={Math.max(0, classes.indexOf(classCode))}
+            change={(i) => {
+              save.reset();
+              setClassCode(classes[i]);
+            }}
+          />
+        )}
+      </div>
+      {!classCode ? (
+        <Notice tone="info" title="Chưa có lớp">
+          Thiết lập lớp học trước khi dùng lớp chủ nhiệm.
+        </Notice>
+      ) : (
+        <>
+          <Card>
+            <CardContent className="flex flex-wrap items-end gap-3 pt-5">
+              <div className="grid gap-1">
+                <Label htmlFor="homeroom-date">Ngày xem</Label>
+                <Input
+                  id="homeroom-date"
+                  disabled={locked}
+                  type="date"
+                  value={date}
+                  onChange={(e) => {
+                    save.reset();
+                    setDate(e.target.value);
+                  }}
+                />
+              </div>
+              <Choice
+                label="Khoảng báo cáo"
+                disabled={locked}
+                options={["Theo tuần", "Theo tháng"]}
+                value={period === "week" ? 0 : 1}
+                change={(i) => {
+                  save.reset();
+                  setPeriod(i === 0 ? "week" : "month");
+                }}
+              />
+              <Button
+                variant="outline"
+                onClick={() => void query.refetch()}
+                disabled={locked || query.isFetching}
+              >
+                <RefreshCw aria-hidden /> Cập nhật
+              </Button>
+              {query.data?.enabled &&
+                !locked &&
+                !query.error &&
+                !query.isFetching && (
+                  <>
+                    <a
+                      className={buttonVariants({ variant: "outline" })}
+                      href={`/api/${path}&format=csv`}
+                      download
+                    >
+                      <Download aria-hidden /> Tải CSV
+                    </a>
+                    <PrintAttendance classCode={classCode} data={query.data} />
+                  </>
+                )}
+            </CardContent>
+          </Card>
+          {dirty && (
+            <Notice tone="warning" title="Có thay đổi chưa lưu">
+              Lưu hoặc hủy thay đổi trước khi chuyển lớp, đổi ngày hoặc xuất báo
+              cáo.
+            </Notice>
+          )}
+          {!dirty &&
+            save.isSuccess &&
+            save.variables.get("action") === "save" && (
+              <Notice tone="success" title="Đã lưu điểm danh và ghi chú" />
+            )}
+          {query.isFetching && <p role="status">Đang tải dữ liệu lớp…</p>}
+          {query.error && (
+            <Notice tone="error" title="Không tải được lớp chủ nhiệm">
+              {(query.error as Error).message}
+            </Notice>
+          )}
+          {save.error && (
+            <Notice tone="error" title="Chưa lưu được thay đổi">
+              {(save.error as Error).message}
+            </Notice>
+          )}
+          {!query.isPending && query.data && !query.data.enabled && (
+            <Notice tone="warning" title="Lớp chủ nhiệm chưa được bật">
+              Bật lớp chủ nhiệm để bắt đầu ghi nhận điểm danh.{" "}
+              <Button variant="link" disabled={busy} onClick={enable}>
+                Bật lớp
+              </Button>
+            </Notice>
+          )}
+          {query.data?.enabled && !query.error && (
+            <>
+              <p className="text-sm text-muted-foreground">
+                Tổng lượt đã lưu · {query.data.from} – {query.data.to}
+              </p>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                {(["present", "absent", "late", "excused"] as const).map(
+                  (key) => (
+                    <Card key={key}>
+                      <CardContent className="pt-4">
+                        <p className="text-sm text-muted-foreground">
+                          {statusLabels[key]}
+                        </p>
+                        <p className="text-2xl font-semibold">
+                          {summary[key] ?? 0}
+                        </p>
+                      </CardContent>
+                    </Card>
+                  ),
+                )}
+              </div>
+              <Card>
+                <CardHeader>
+                  <CardTitle>
+                    Điểm danh ngày {date.split("-").reverse().join("/")} ·{" "}
+                    {rows.filter((p) => p.status).length}/{rows.length}
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="grid gap-3">
+                  <Button
+                    variant="outline"
+                    className="h-auto whitespace-normal sm:w-fit"
+                    disabled={busy || !rows.some((p) => !p.status)}
+                    onClick={() =>
+                      setRows(
+                        rows.map((p) =>
+                          p.status ? p : { ...p, status: "present" },
+                        ),
+                      )
+                    }
+                  >
+                    Đánh dấu có mặt cho học sinh chưa điểm danh
+                  </Button>
+                  {rows.map((p, i) => (
+                    <article
+                      key={path + p.code}
+                      aria-label={p.name + " " + p.code}
+                      className="grid gap-2 rounded-lg border p-3 wrap-anywhere"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <strong>{p.name}</strong>
+                          <p className="text-sm text-muted-foreground">
+                            {p.code}
+                            {p.group && ` · ${p.group}`}
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap gap-1">
+                          {(
+                            ["present", "absent", "late", "excused"] as const
+                          ).map((s) => (
+                            <Button
+                              key={s}
+                              size="sm"
+                              disabled={busy}
+                              variant={p.status === s ? "default" : "outline"}
+                              aria-pressed={p.status === s}
+                              onClick={() =>
+                                update(i, { status: p.status === s ? "" : s })
+                              }
+                            >
+                              {statusLabels[s]}
+                            </Button>
+                          ))}
+                        </div>
+                      </div>
+                      <details>
+                        <summary className="cursor-pointer text-sm font-medium">
+                          Hồ sơ và lịch sử
+                        </summary>
+                        <div className="mt-3 grid gap-3">
+                          <Input
+                            disabled={busy}
+                            maxLength={1000}
+                            aria-label={`Ghi chú điểm danh ${p.name}`}
+                            placeholder="Ghi chú điểm danh"
+                            value={p.attendanceNote}
+                            onChange={(e) =>
+                              update(i, { attendanceNote: e.target.value })
+                            }
+                          />
+                          <Textarea
+                            disabled={busy}
+                            maxLength={1000}
+                            aria-label={`Ghi chú riêng ${p.name}`}
+                            placeholder="Ghi chú riêng của giáo viên"
+                            value={p.note}
+                            onChange={(e) =>
+                              update(i, { note: e.target.value })
+                            }
+                          />
+                          <div className="grid gap-2 sm:grid-cols-3">
+                            <Input
+                              disabled={busy}
+                              maxLength={64}
+                              aria-label={`Nhóm ${p.name}`}
+                              placeholder="Tổ / nhóm"
+                              value={p.group}
+                              onChange={(e) =>
+                                update(i, { group: e.target.value })
+                              }
+                            />
+                            <Input
+                              disabled={busy}
+                              maxLength={64}
+                              aria-label={`Vai trò ${p.name}`}
+                              placeholder="Ban cán sự"
+                              value={p.role}
+                              onChange={(e) =>
+                                update(i, { role: e.target.value })
+                              }
+                            />
+                            <Input
+                              disabled={busy}
+                              maxLength={64}
+                              aria-label={`Chỗ ngồi ${p.name}`}
+                              placeholder="Chỗ ngồi"
+                              value={p.seat}
+                              onChange={(e) =>
+                                update(i, { seat: e.target.value })
+                              }
+                            />
+                          </div>
+                          {p.history?.length ? (
+                            <details className="rounded border px-3 py-2 text-sm">
+                              <summary className="cursor-pointer font-medium">
+                                Lịch sử điểm danh
+                              </summary>
+                              <ul className="mt-2 grid gap-1 text-muted-foreground">
+                                {p.history.map((entry) => (
+                                  <li key={entry.date}>
+                                    {entry.date} ·{" "}
+                                    {entry.status
+                                      ? statusLabels[
+                                          entry.status as Exclude<Status, "">
+                                        ]
+                                      : "Chưa đánh dấu"}
+                                    {entry.attendanceNote
+                                      ? ` · ${entry.attendanceNote}`
+                                      : ""}
+                                  </li>
+                                ))}
+                              </ul>
+                            </details>
+                          ) : null}
+                        </div>
+                      </details>
+                    </article>
+                  ))}
+                  <div className="sticky bottom-2 flex flex-wrap gap-2 bg-card py-2">
+                    <Button onClick={submit} disabled={busy || !dirty}>
+                      <Save aria-hidden /> Lưu điểm danh và ghi chú
+                    </Button>
+                    {dirty && (
+                      <Button
+                        variant="outline"
+                        disabled={busy}
+                        onClick={() => {
+                          setRows(undefined);
+                          save.reset();
+                        }}
+                      >
+                        Hủy thay đổi
+                      </Button>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            </>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+export default Homeroom;

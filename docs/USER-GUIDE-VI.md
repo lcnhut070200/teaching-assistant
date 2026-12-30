@@ -157,6 +157,20 @@ Chọn **Nhập thủ công**, nhập họ tên, mã học sinh và nhóm, sau �
 
 > **Lưu ý:** Bộ ôn tập hỗ trợ nhiều lượt làm và hiển thị giải thích sau khi nộp. Câu trả lời ngắn chỉ dùng trong bài kiểm tra một lượt để giáo viên chấm.
 
+## 6.5. Quản lý lớp chủ nhiệm
+
+![Lớp chủ nhiệm](user-guide/screenshots/16-homeroom.png)
+![Điểm danh và lịch sử](user-guide/screenshots/17-attendance.png)
+
+1. Mở **Chủ nhiệm**, chọn lớp và chọn ngày xem.
+2. Chọn **Bật lớp** lần đầu để tạo không gian chủ nhiệm riêng.
+3. Chọn trạng thái **Có mặt**, **Vắng**, **Muộn** hoặc **Có phép** cho từng học sinh.
+4. Mở **Hồ sơ và lịch sử** để nhập ghi chú riêng, tổ, vai trò ban cán sự và chỗ ngồi.
+5. Chọn **Lưu điểm danh và ghi chú**. Có thể sửa lại trạng thái, hệ thống giữ lịch sử thay đổi.
+6. Chọn báo cáo theo tuần hoặc tháng, rồi chọn **Tải CSV** hoặc **In báo cáo**.
+
+> **Lưu ý:** Ghi chú chủ nhiệm chỉ giáo viên được phân quyền xem. Liên kết học sinh công khai không hiển thị dữ liệu này.
+
 ## 7. Lỗi thường gặp
 
 | Tình huống | Cách xử lý |

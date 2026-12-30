@@ -41,6 +41,7 @@ import { SubmissionOverview } from "./SubmissionOverview";
 import { StudentRosterManager } from "./StudentRosterManager";
 import { Assessments } from "./Assessments";
 import { Practice } from "./Practice";
+import { Homeroom } from "./Homeroom";
 
 type Job = {
   ready: boolean;
@@ -54,6 +55,7 @@ const items = [
   { id: "students", label: "Học sinh", icon: Users },
   { id: "assessments", label: "Kiểm tra", icon: ClipboardCheck },
   { id: "practice", label: "Ôn tập", icon: BookOpen },
+  { id: "homeroom", label: "Chủ nhiệm", icon: Users },
 ];
 const weeks = Array.from({ length: 35 }, (_, i) => "Tuần " + (i + 1));
 
@@ -176,7 +178,7 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
     history.replaceState(history.state, "", url);
   }
   const [page, setCurrentPage] = useState(() =>
-    params.get("step") === "students" || params.get("step") === "assessments" || params.get("step") === "practice"
+    params.get("step") === "students" || params.get("step") === "assessments" || params.get("step") === "practice" || params.get("step") === "homeroom"
       ? params.get("step")!
       : steps.find(({ page }) => page === params.get("step"))?.page,
   );
@@ -197,7 +199,7 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
   const path = weekly + "overview/";
   const active = page ?? (config.data?.year ? "week" : "settings");
   const saved = !!config.data?.year;
-  const studentPage = active === "students" || active === "assessments" || active === "practice";
+  const studentPage = active === "students" || active === "assessments" || active === "practice" || active === "homeroom";
   const [assessmentClass, setAssessmentClass] = useState("");
   const assessmentClasses = Object.keys(config.data?.targets ?? {}).sort(
     (a, b) => a.localeCompare(b, "vi", { numeric: true }),
@@ -482,6 +484,9 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
             )}
             {active === "practice" && (
               <Practice key={base} base={base} classes={assessmentClasses} />
+            )}
+            {active === "homeroom" && (
+              <Homeroom key={base} base={base} classes={assessmentClasses} />
             )}
             {active === "assessments" && (
               <section className="grid gap-5">
