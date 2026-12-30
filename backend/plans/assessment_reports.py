@@ -24,11 +24,17 @@ def owned(request, year, assessment_id):
 
 
 def report_data(test):
-    attempts = [a for a in test.attempts.all() if a.student.active and a.student.roster_id == test.roster_id]
+    # Keep the last submission in the report until its replacement is submitted.
+    by_student = {}
+    for attempt in sorted(test.attempts.all(), key=lambda a: a.attempt_no):
+        if not attempt.student.active or attempt.student.roster_id != test.roster_id:
+            continue
+        if attempt.submitted or attempt.student_id not in by_student:
+            by_student[attempt.student_id] = attempt
+    attempts = list(by_student.values())
     submitted = [a for a in attempts if a.status in {"submitted", "needs_review"}]
     students = list(test.roster.students.filter(active=True))
     total_points = sum(q.points for q in test.questions.all())
-    by_student = {a.student_id: a for a in attempts}
     rows = []
     for student in students:
         attempt = by_student.get(student.pk)
@@ -89,6 +95,9 @@ def report(request, year, start, assessment_id):
             )
         except (ValueError, TypeError, AssessmentAnswer.DoesNotExist):
             return error("Không tìm thấy câu trả lời.", 404)
+        if test.attempts.filter(student_id=answer.attempt.student_id,
+                                attempt_no__gt=answer.attempt.attempt_no).exists():
+            return error("Không thể sửa điểm của lượt trước.", 409)
         if not answer.attempt.submitted or answer.attempt.status == "in_progress":
             return error("Câu trả lời chưa được học sinh nộp.")
         try:

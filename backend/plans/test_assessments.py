@@ -1,9 +1,10 @@
 import json
 
 from django.contrib.auth import get_user_model
-from django.test import Client, TestCase
+from django.test import Client, TestCase, TransactionTestCase
 
-from .models import AcademicYear, Assessment, Student, StudentRoster
+from uuid import uuid4
+from .models import AcademicYear, Assessment, RetakeGrant, Student, StudentRoster
 
 class AssessmentTest(TestCase):
     def setUp(self):
@@ -43,3 +44,89 @@ class AssessmentTest(TestCase):
         self.assertEqual(first['assessments'][0]['attempt']['answers'][0]['selected'],[good])
     def test_student_cannot_access_other_class(self):
         self.assertEqual(Client().post('/api/attempts/',{'join':'bad','token':'x','id':1,'action':'read'}).status_code,404)
+
+    def test_retake_grant_creates_second_immutable_attempt(self):
+        a=self.create(); self.client.post(self.url,{'action':'publish','id':a['id']})
+        from .classroom import credential
+        token=credential(self.roster,self.student); guest=Client(); q=Assessment.objects.get(pk=a['id']).questions.get(); good=q.options.get(correct=True).pk
+        guest.post('/api/attempts/',{'join':'join-4a','token':token,'id':a['id'],'action':'start'})
+        guest.post('/api/attempts/',{'join':'join-4a','token':token,'id':a['id'],'action':'submit','answers':json.dumps([{'question':q.pk,'selected':[good]}])})
+        request_id=str(uuid4())
+        grant=self.client.post(self.url,{'action':'grant_retake','id':a['id'],'code':'S1','requestId':request_id}).json()
+        self.assertEqual(len(RetakeGrant.objects.all()),1)
+        old=Assessment.objects.get(pk=a['id']).attempts.get(); self.assertEqual(old.attempt_no,1)
+        started=guest.post('/api/attempts/',{'join':'join-4a','token':token,'id':a['id'],'action':'start','attemptNo':'1'})
+        self.assertEqual(started.status_code,200)
+        self.assertEqual(Assessment.objects.get(pk=a['id']).attempts.count(),2)
+        self.assertTrue(RetakeGrant.objects.get().used_at)
+        guest.post('/api/attempts/',{'join':'join-4a','token':token,'id':a['id'],'action':'submit','attemptNo':'2','answers':json.dumps([{'question':q.pk,'selected':[good]}])})
+        self.assertEqual(guest.post('/api/attempts/',{'join':'join-4a','token':token,'id':a['id'],'action':'start','attemptNo':'2'}).status_code,403)
+
+    def test_grant_expiry_retries_and_scope(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from .classroom import credential
+
+        test = Assessment.objects.create(roster=self.roster, status="published", title="Quiz")
+        test.attempts.create(student=self.student, submitted=timezone.now(), status="submitted")
+        grant = dict(action="grant_retake", id=test.pk, code="S1", requestId=str(uuid4()), reason="private")
+        expired = (timezone.now() - timedelta(minutes=1)).isoformat()
+        for invalid in [expired, "invalid", "2099-01-01T12:00"]:
+            self.assertEqual(self.client.post(self.url, dict(grant, expiresAt=invalid)).status_code, 400)
+        self.assertEqual(self.client.post(self.url.replace("4A", "4B"), grant).status_code, 400)
+        other = Client()
+        other.force_login(self.other)
+        self.assertNotEqual(other.post(self.url, grant).status_code, 200)
+        for _ in range(2):
+            self.assertEqual(self.client.post(self.url, grant).status_code, 200)
+        self.assertEqual(self.client.post(self.url, dict(grant, reason="other")).status_code, 409)
+        self.assertEqual(self.client.post(self.url, dict(grant, requestId=uuid4())).status_code, 409)
+        self.assertEqual(test.retake_grants.count(), 1)
+        test.retake_grants.update(expires=expired)
+        access = dict(join="join-4a", token=credential(self.roster, self.student), id=test.pk, attemptNo=1)
+        guest = Client()
+        data = guest.post("/api/attempts/", access)
+        self.assertFalse(data.json()["assessments"][0]["attempt"]["retakeAvailable"])
+        self.assertNotIn(b"private", data.content)
+        self.assertEqual(guest.post("/api/attempts/", dict(access, action="start")).status_code, 403)
+        test.status = "closed"
+        test.save()
+        self.assertEqual(self.client.post(self.url, dict(grant, requestId=uuid4())).status_code, 400)
+
+
+class ConcurrentRetakeTest(TransactionTestCase):
+    def test_simultaneous_grants_and_starts(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier
+        from django.db import connections
+        from django.utils import timezone
+        from .classroom import credential
+
+        teacher = get_user_model().objects.create_user("teacher")
+        year = AcademicYear.objects.create(teacher=teacher, start=2026, targets={"4A": 1}, schedule=[])
+        roster = StudentRoster.objects.create(year=year, class_code="4A", join_code="join")
+        student = roster.students.create(student_code="01", display_name="An")
+        test = roster.assessment_set.create(status="published", title="Quiz")
+        test.attempts.create(student=student, status="submitted", submitted=timezone.now())
+        barrier = Barrier(2)
+
+        def send(client, url, payload):
+            try:
+                barrier.wait(timeout=5)
+                return client.post(url, payload).status_code
+            finally:
+                connections.close_all()
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            clients = [Client(), Client()]
+            for client in clients:
+                client.force_login(teacher)
+            grants = [pool.submit(send, client, "/api/years/2026/assessments/?class=4A",
+                                  dict(action="grant_retake", id=test.pk, code="01", requestId=str(uuid4())))
+                      for client in clients]
+            self.assertEqual(sorted(f.result(timeout=15) for f in grants), [200, 409])
+            access = dict(join="join", token=credential(roster, student), id=test.pk, action="start", attemptNo=1)
+            starts = [pool.submit(send, Client(), "/api/attempts/", access) for _ in clients]
+            self.assertEqual([f.result(timeout=15) for f in starts], [200, 200])
+        self.assertEqual(test.attempts.count(), 2)
+        self.assertIsNotNone(test.retake_grants.get().used_at)

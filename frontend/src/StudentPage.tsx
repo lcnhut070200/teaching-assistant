@@ -60,6 +60,9 @@ type Assessment = {
   questions?: AssessmentQuestion[];
   attempt?: {
     status: string;
+    attemptNo?: number;
+    retakeAvailable?: boolean;
+    retakeExpiresAt?: string | null;
     answers: { question: number; selected: number[]; response: string }[];
   };
 };
@@ -88,6 +91,7 @@ async function attemptRequest(
   action: string,
   id?: number,
   answers?: unknown[],
+  attemptNo?: number,
 ) {
   const body = new FormData();
   body.set("join", access.join);
@@ -95,6 +99,7 @@ async function attemptRequest(
   if (access.token) body.set("token", access.token);
   if (id !== undefined) body.set("id", String(id));
   if (answers) body.set("answers", JSON.stringify(answers));
+  if (attemptNo !== undefined) body.set("attemptNo", String(attemptNo));
   return api<{ assessments: Assessment[] }>("attempts/", body);
 }
 async function practiceRequest(
@@ -335,6 +340,7 @@ function AssessmentCard({
         action,
         assessment.id,
         action === "start" ? undefined : rows,
+        assessment.attempt?.attemptNo,
       );
       const next = result.assessments.find((a) => a.id === assessment.id);
       if (next) {
@@ -403,6 +409,38 @@ function AssessmentCard({
               : "Bài làm đã được ghi nhận."}
           </Notice>
         )}
+        {access.token &&
+          submitted &&
+          assessment.attempt?.retakeAvailable &&
+          !closed && (
+            <>
+              <p className="text-sm">
+                Em có một lượt làm lại. Bài mới sẽ để trống và bài cũ được giữ
+                nguyên.
+                {assessment.attempt.retakeExpiresAt &&
+                  " Bắt đầu trước " +
+                    new Date(assessment.attempt.retakeExpiresAt).toLocaleString(
+                      "vi-VN",
+                      { timeZone: "Asia/Ho_Chi_Minh" },
+                    ) +
+                    " (giờ Việt Nam)."}
+              </p>
+              <Button
+                variant="outline"
+                onClick={() => void refresh("start")}
+                disabled={busy}
+              >
+                Làm lại bài kiểm tra
+              </Button>
+            </>
+          )}
+        {started &&
+          assessment.attempt?.attemptNo &&
+          assessment.attempt.attemptNo > 1 && (
+            <p className="text-sm text-muted-foreground">
+              Lần làm bài {assessment.attempt.attemptNo}
+            </p>
+          )}
         {started &&
           !closed &&
           !submitted &&

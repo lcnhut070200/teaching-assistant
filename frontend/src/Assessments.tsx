@@ -34,10 +34,14 @@ type Assessment = {
   completion?: number;
   submissions?: number;
   attempts?: {
-    code?: string;
+    code: string;
     status: string;
     score?: number;
     maxScore?: number;
+    attemptNo?: number;
+    retakeExpiresAt?: string | null;
+
+    retakeStatus?: string;
   }[];
 };
 type Props = {
@@ -61,16 +65,54 @@ export function Assessments({ base = "", classCode, students = [] }: Props) {
   const client = useQueryClient();
   const query = useQuery({
     queryKey: [path],
-    queryFn: () => api<{ assessments: Assessment[] }>(path),
+    queryFn: () =>
+      api<{ assessments: Assessment[]; students: Props["students"] }>(path),
   });
   const [title, setTitle] = useState("");
   const [instructions, setInstructions] = useState("");
   const [questions, setQuestions] = useState<Question[]>([blank()]);
   const [feedback, setFeedback] = useState("");
   const [editing, setEditing] = useState<number | undefined>();
+  const [grantError, setGrantError] = useState("");
+  const [retakeBusy, setRetakeBusy] = useState(false);
+  async function grantRetake(id: number, code: string, form: HTMLFormElement) {
+    const body = new FormData(form);
+    const expiry = String(body.get("expiresAt") || "");
+    setGrantError("");
+    setFeedback("");
+    if (expiry) {
+      const date = new Date(expiry + "+07:00");
+      if (!(date.getTime() > Date.now()))
+        return setGrantError("Chọn hạn làm lại trong tương lai.");
+      body.set("expiresAt", date.toISOString());
+    } else body.delete("expiresAt");
+    body.set("action", "grant_retake");
+    body.set("id", String(id));
+    body.set("code", code);
+    form.dataset.requestId ??= crypto.randomUUID();
+    body.set("requestId", form.dataset.requestId);
+    setRetakeBusy(true);
+    try {
+      await client.cancelQueries({ queryKey: [path] });
+      const data = await api<{
+        assessments: Assessment[];
+        students: Props["students"];
+      }>(path, body);
+      client.setQueryData([path], data);
+      delete form.dataset.requestId;
+      setFeedback("Đã cho phép học sinh làm lại bài.");
+    } catch (error) {
+      setGrantError((error as Error).message);
+    } finally {
+      setRetakeBusy(false);
+    }
+  }
   const mutation = useMutation({
     mutationFn: (body: FormData) =>
-      api<{ assessments: Assessment[] }>(path, body),
+      api<{ assessments: Assessment[]; students: Props["students"] }>(
+        path,
+        body,
+      ),
     onSuccess: (data) => {
       client.setQueryData([path], data);
       if (!editing) {
@@ -82,7 +124,7 @@ export function Assessments({ base = "", classCode, students = [] }: Props) {
       setFeedback("Đã cập nhật bài kiểm tra.");
     },
   });
-  const busy = query.isFetching || mutation.isPending;
+  const busy = retakeBusy || query.isFetching || mutation.isPending;
   const submit = (action: string, id?: number) => {
     const body = new FormData();
     body.set("action", action);
@@ -123,9 +165,23 @@ export function Assessments({ base = "", classCode, students = [] }: Props) {
         {query.isPending && <p role="status">Đang tải bài kiểm tra…</p>}
         {query.error && (
           <Notice tone="error" title="Không tải được bài kiểm tra">
-            <Button variant="outline" onClick={() => void query.refetch()}>
+            <Button
+              variant="outline"
+              onClick={() => {
+                void query.refetch();
+                if (reportId)
+                  void client.invalidateQueries({
+                    queryKey: [base + "assessments/" + reportId + "/report/"],
+                  });
+              }}
+            >
               <RefreshCw aria-hidden /> Thử lại
             </Button>
+          </Notice>
+        )}
+        {grantError && (
+          <Notice tone="error" title="Chưa cấp lượt làm lại">
+            {grantError}
           </Notice>
         )}
         {feedback && (
@@ -290,7 +346,13 @@ export function Assessments({ base = "", classCode, students = [] }: Props) {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => void query.refetch()}
+              onClick={() => {
+                void query.refetch();
+                if (reportId)
+                  void client.invalidateQueries({
+                    queryKey: [base + "assessments/" + reportId + "/report/"],
+                  });
+              }}
               disabled={busy}
             >
               <RefreshCw aria-hidden /> Cập nhật
@@ -377,33 +439,19 @@ export function Assessments({ base = "", classCode, students = [] }: Props) {
                   )}
                 </div>
               </div>
-              <p className="mt-2 text-sm">
-                Đã nộp:{" "}
-                {item.submissions ??
-                  item.attempts?.filter((a) => a.status !== "in_progress")
-                    .length ??
-                  0}{" "}
-                · Hoàn thành:{" "}
-                {item.completion ??
-                  item.attempts?.filter((a) => a.status === "submitted")
-                    .length ??
-                  0}
-              </p>
-              {item.attempts?.length ? (
-                <ul className="mt-2 grid gap-1 text-sm">
-                  {item.attempts.map((a, i) => (
-                    <li key={i}>
-                      {students.find((s) => s.code === a.code)?.name ??
-                        a.code ??
-                        "Học sinh"}
-                      : {a.score ?? 0}/{a.maxScore ?? 0}
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
+              <AttemptList
+                item={item}
+                students={query.data?.students ?? students}
+                busy={busy}
+                grant={grantRetake}
+              />
               {reportId === item.id && (
                 <div className="mt-4 border-t pt-4">
-                  <AssessmentReport base={base} assessmentId={item.id} />
+                  <AssessmentReport
+                    base={base}
+                    assessmentId={item.id}
+                    listPath={path}
+                  />
                 </div>
               )}
             </article>
@@ -414,3 +462,117 @@ export function Assessments({ base = "", classCode, students = [] }: Props) {
   );
 }
 export default Assessments;
+
+function AttemptList({
+  item,
+  students,
+  busy,
+  grant,
+}: {
+  item: Assessment;
+  students: NonNullable<Props["students"]>;
+  busy: boolean;
+  grant: (id: number, code: string, form: HTMLFormElement) => Promise<void>;
+}) {
+  if (item.status === "draft") return null;
+  const attempts = [...(item.attempts ?? [])].sort(
+    (a, b) =>
+      a.code.localeCompare(b.code, "vi", { numeric: true }) ||
+      (b.attemptNo ?? 1) - (a.attemptNo ?? 1),
+  );
+  const latest = new Map<string, (typeof attempts)[number]>();
+  for (const a of attempts) if (!latest.has(a.code)) latest.set(a.code, a);
+  const count = new Set(
+    attempts.filter((a) => a.status !== "in_progress").map((a) => a.code),
+  ).size;
+  return (
+    <>
+      <p className="mt-2 text-sm">
+        Đã nộp: {count}/{students.length}
+      </p>
+      <ul className="mt-2 grid gap-2 text-sm">
+        {attempts.map((a) => {
+          const current = latest.get(a.code) === a;
+          const available = a.retakeStatus === "available";
+          const name = students.find((s) => s.code === a.code)?.name ?? a.code;
+          return (
+            <li
+              className="grid gap-2 border-t pt-2"
+              key={a.code + ":" + a.attemptNo}
+            >
+              <span>
+                {name} ({a.code}) · Lần {a.attemptNo ?? 1}:{" "}
+                {a.status === "in_progress"
+                  ? "Đang làm"
+                  : a.score + "/" + a.maxScore}{" "}
+                · {current ? "Hiện tại" : "Lần trước"}
+                {a.status === "needs_review" ? " · Chờ chấm" : ""}
+              </span>
+              {current &&
+                a.status === "submitted" &&
+                item.status === "published" &&
+                (available ? (
+                  <span>
+                    Đã cấp lượt làm lại
+                    {a.retakeExpiresAt
+                      ? " · Hạn " +
+                        new Date(a.retakeExpiresAt).toLocaleString("vi-VN", {
+                          timeZone: "Asia/Ho_Chi_Minh",
+                        })
+                      : ""}
+                  </span>
+                ) : (
+                  <form
+                    className="flex flex-wrap items-center gap-3"
+                    onChange={(e) => {
+                      delete e.currentTarget.dataset.requestId;
+                    }}
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (!busy) void grant(item.id, a.code, e.currentTarget);
+                    }}
+                  >
+                    <Input type="hidden" name="attemptNo" value={a.attemptNo} />
+                    {a.retakeStatus === "expired" && (
+                      <span>Lượt làm lại đã hết hạn</span>
+                    )}
+                    <details>
+                      <summary className="cursor-pointer">
+                        Tùy chọn làm lại
+                      </summary>
+                      <div className="grid gap-2 py-2">
+                        <Label className="grid">
+                          Hạn bắt đầu (giờ Việt Nam)
+                          <Input
+                            type="datetime-local"
+                            name="expiresAt"
+                            disabled={busy}
+                          />
+                        </Label>
+                        <Label className="grid">
+                          Lý do (tùy chọn)
+                          <Textarea
+                            name="reason"
+                            maxLength={500}
+                            disabled={busy}
+                          />
+                        </Label>
+                      </div>
+                    </details>
+                    <Button
+                      type="submit"
+                      size="sm"
+                      variant="outline"
+                      disabled={busy}
+                    >
+                      Cho làm lại
+                    </Button>
+                  </form>
+                ))}
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}

@@ -131,7 +131,7 @@ Chọn **Nhập thủ công**, nhập họ tên, mã học sinh và nhóm, sau �
 6. Xem số bài đã nộp, điểm và trạng thái từng học sinh trong thẻ bài kiểm tra. Câu trả lời ngắn hiển thị trạng thái chờ chấm.
 7. Chọn **Đóng bài** khi không nhận thêm bài làm.
 
-> **Lưu ý:** Đề đã mở không thể sửa nội dung. Mỗi học sinh có một lượt làm bài và có thể tiếp tục bản nháp bằng liên kết riêng.
+> **Lưu ý:** Đề đã mở không thể sửa nội dung. Mỗi học sinh có một lượt ban đầu và có thể tiếp tục bản nháp bằng liên kết riêng.
 
 ## 6.3. Xem báo cáo và chấm câu trả lời ngắn
 
@@ -155,7 +155,7 @@ Chọn **Nhập thủ công**, nhập họ tên, mã học sinh và nhóm, sau �
 
 ![Kết quả luyện tập](user-guide/screenshots/15-feedback.png)
 
-> **Lưu ý:** Bộ ôn tập hỗ trợ nhiều lượt làm và hiển thị giải thích sau khi nộp. Câu trả lời ngắn chỉ dùng trong bài kiểm tra một lượt để giáo viên chấm.
+> **Lưu ý:** Bộ ôn tập hỗ trợ nhiều lượt làm và hiển thị giải thích sau khi nộp. Câu trả lời ngắn chỉ dùng trong bài kiểm tra để giáo viên chấm.
 
 ## 6.5. Quản lý lớp chủ nhiệm
 
@@ -198,6 +198,27 @@ Chọn **Nhập thủ công**, nhập họ tên, mã học sinh và nhóm, sau �
 2. Để gỡ thông báo, giáo viên vào **Học sinh**, chọn đúng lớp rồi chọn **Thu hồi** cạnh tiêu đề. Thời gian thu hồi được ghi lại trong danh sách của giáo viên.
 
 > **Lưu ý:** Thông báo sẽ biến mất khi học sinh mở lại trang. Thu hồi không xóa nội dung người đọc đã sao chép.
+
+## 6.9. Cho học sinh làm lại bài kiểm tra
+
+![So sánh hai lần nộp bài](user-guide/screenshots/21-retake.png)
+
+1. Mở **Kiểm tra**, chọn lớp và nhấn **Cập nhật**. Tìm bài đang mở, kiểm tra tên và mã học sinh. Nếu có câu trả lời ngắn, chấm xong trước khi cấp lượt.
+2. Mở **Tùy chọn làm lại** nếu muốn nhập lý do riêng hoặc hạn bắt đầu theo giờ Việt Nam. Để trống hạn nếu chỉ áp dụng thời hạn chung của bài.
+3. Nhấn **Cho làm lại** ở lần gần nhất. Kiểm tra dòng **Đã cấp lượt làm lại**.
+4. Sau khi học sinh nộp, nhấn **Cập nhật** để so sánh các lần làm. Báo cáo và CSV tính lần nộp mới nhất của từng học sinh, kể cả khi điểm thấp hơn.
+
+> **Lưu ý:** Khi học sinh đang làm lại, báo cáo vẫn tính bài đã nộp trước đó. Nếu lượt mới cần chấm, điểm mới sẽ được tính sau khi chấm xong.
+
+## 6.10. Học sinh bắt đầu lượt làm lại
+
+![Lượt làm lại trên liên kết cá nhân](user-guide/screenshots/22-retry.png)
+
+1. Mở lại liên kết cá nhân. Nếu chưa thấy **Làm lại bài kiểm tra**, kiểm tra liên kết và hỏi giáo viên xem bài còn mở và lượt có còn hạn hay không.
+2. Chọn **Làm lại bài kiểm tra** trước hạn bắt đầu. Lượt mới có câu trả lời trống. Bài cũ vẫn được giữ lại.
+3. Chọn **Lưu bài làm** nếu cần tiếp tục sau. Khi hoàn tất, chọn **Nộp bài kiểm tra** rồi **Xác nhận nộp**.
+
+> **Lưu ý:** Mỗi lượt chỉ dùng một lần. Hạn bắt đầu làm lại không gia hạn thời gian nộp bài. Hãy nộp trước khi bài đóng.
 
 ## 7. Lỗi thường gặp
 

@@ -64,8 +64,8 @@ type Report = {
   }[];
   reviews?: Review[];
 };
-type Props = { base: string; assessmentId: number };
-export function AssessmentReport({ base, assessmentId }: Props) {
+type Props = { base: string; assessmentId: number; listPath?: string };
+export function AssessmentReport({ base, assessmentId, listPath }: Props) {
   const path = `${base}assessments/${assessmentId}/report/`;
   const client = useQueryClient();
   const query = useQuery({
@@ -76,7 +76,10 @@ export function AssessmentReport({ base, assessmentId }: Props) {
   const [comments, setComments] = useState<Record<number, string>>({});
   const mutation = useMutation({
     mutationFn: (body: FormData) => api<Report>(path, body),
-    onSuccess: (data) => client.setQueryData([path], data),
+    onSuccess: (data) => {
+      client.setQueryData([path], data);
+      if (listPath) void client.invalidateQueries({ queryKey: [listPath] });
+    },
   });
   const report = query.data;
   const summary = report?.summary ?? {};

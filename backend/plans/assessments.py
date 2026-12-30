@@ -1,8 +1,11 @@
 """Immutable class tests with private, resumable student attempts."""
 
 import json
+from datetime import datetime
+from uuid import UUID
 
 from django.db import transaction
+from django.db.models import Q
 from django.http import JsonResponse
 from django.utils import timezone
 from django.utils.crypto import constant_time_compare
@@ -15,6 +18,7 @@ from .models import (
     Assessment,
     AssessmentOption,
     AssessmentQuestion,
+    RetakeGrant,
     StudentRoster,
 )
 from .views import private
@@ -135,6 +139,56 @@ def summary(test):
     return dict(id=test.pk, title=test.title, instructions=test.instructions, status=status, dueAt=test.due_at.isoformat() if test.due_at else None)
 
 
+def grant_retake(test, request):
+    # The teacher and student endpoints both lock the roster before writing.
+    code = clean(request.POST.get("code", ""), 64)
+    student = test.roster.students.filter(student_code=code, active=True).first()
+    if not student:
+        return error("Không tìm thấy học sinh trong lớp.", 404)
+    try:
+        key = UUID(request.POST.get("requestId", ""))
+    except ValueError:
+        return error("Mã yêu cầu không hợp lệ.", field="requestId")
+    reason = clean(request.POST.get("reason", ""), 500)
+    expires = None
+    if request.POST.get("expiresAt"):
+        try:
+            expires = datetime.fromisoformat(request.POST["expiresAt"])
+            if timezone.is_naive(expires):
+                raise ValueError
+            expires = expires.astimezone(timezone.get_default_timezone())
+        except (ValueError, OverflowError):
+            return error("Hạn bắt đầu không hợp lệ.", field="expiresAt")
+    previous = test.retake_grants.filter(request_id=key).first()
+    if previous:
+        if (previous.student_id, previous.reason, previous.expires) != (student.pk, reason, expires):
+            return error("Mã yêu cầu đã dùng cho lượt làm lại khác.", 409)
+        return
+    now = timezone.now()
+    if summary(test)["status"] != "published":
+        return error("Bài kiểm tra đã đóng.")
+    if expires and (expires <= now or (test.due_at and expires > test.due_at)):
+        return error("Chọn hạn bắt đầu trong tương lai và không sau hạn nộp.", field="expiresAt")
+    latest = test.attempts.filter(student=student).order_by("-attempt_no").first()
+    if not latest or latest.status != "submitted":
+        return error("Chỉ cấp lượt làm lại sau khi chấm xong.")
+    if request.POST.get("attemptNo", "1") != str(latest.attempt_no):
+        return error("Lượt làm bài đã thay đổi. Hãy cập nhật danh sách.", 409)
+    if test.retake_grants.filter(student=student, used_at=None).filter(
+        Q(expires=None) | Q(expires__gt=now)
+    ).exists():
+        return error("Học sinh đã có lượt làm lại.", 409)
+    test.retake_grants.create(student=student, request_id=key, expires=expires, reason=reason)
+
+
+def grant_state(grant, now):
+    if not grant:
+        return "none"
+    if grant.used_at:
+        return "used"
+    return "expired" if grant.expires and grant.expires <= now else "available"
+
+
 @private
 @transaction.atomic
 def assessments(request, year, start):
@@ -155,7 +209,11 @@ def assessments(request, year, start):
         )
         if not test:
             return error("Không tìm thấy bài kiểm tra.", 404)
-        if action in ("create", "update") and test.status == "draft":
+        if action == "grant_retake":
+            invalid = grant_retake(test, request)
+            if invalid:
+                return invalid
+        elif action in ("create", "update") and test.status == "draft":
             invalid = draft(test, request)
             if invalid:
                 return invalid
@@ -174,21 +232,24 @@ def assessments(request, year, start):
         else:
             return error("Thao tác không phù hợp với trạng thái đề.")
     result = []
-    for test in tests.prefetch_related("questions__options", "attempts__student"):
-        attempts = [
-            dict(
-                code=a.student.student_code,
-                status=a.status,
-                score=a.score,
-                maxScore=a.max_score,
-            )
-            for a in test.attempts.all()
-            if a.student.active
-        ]
-        result.append(
-            dict(**summary(test), questions=questions(test, True), attempts=attempts)
-        )
-    return JsonResponse({"assessments": result})
+    now = timezone.now()
+    for test in tests.prefetch_related("questions__options", "attempts__student", "retake_grants"):
+        grants = {g.student_id: g for g in sorted(test.retake_grants.all(), key=lambda g: g.pk)}
+        attempts = []
+        for a in test.attempts.all():
+            if not a.student.active or a.student.roster_id != roster.pk:
+                continue
+            grant = grants.get(a.student_id)
+            attempts.append(dict(
+                code=a.student.student_code, attemptNo=a.attempt_no,
+                status=a.status, score=a.score, maxScore=a.max_score,
+                retakeStatus=grant_state(grant, now),
+                retakeExpiresAt=grant.expires.isoformat() if grant and grant.expires else None,
+            ))
+        result.append(dict(**summary(test), questions=questions(test, True), attempts=attempts))
+    students = [{"code": s.student_code, "name": s.display_name}
+                for s in roster.students.filter(active=True)]
+    return JsonResponse({"assessments": result, "students": students})
 
 
 def store_answers(attempt, data, submit):
@@ -276,32 +337,54 @@ def student_action(request):
         test = selected(tests.prefetch_related("questions__options"), request)
         if not test or action not in ("start", "submit", "save"):
             return error("Không tìm thấy bài kiểm tra.", 404)
-        attempt = test.attempts.filter(student=pupil).first()
-        if attempt and attempt.submitted:
-            if action == "save":
-                return error("Bài làm đã nộp.")
+        attempt = test.attempts.filter(student=pupil).order_by("-attempt_no").first()
+        if attempt and action in ("save", "submit") and str(attempt.attempt_no) != request.POST.get("attemptNo", "1"):
+            return error("Phiên làm bài đã thay đổi. Vui lòng tải lại trang.",409)
+        if attempt and attempt.submitted and action == "submit":
+            pass  # Network retry of the same completed attempt.
+        elif attempt and attempt.submitted and action == "save":
+            return error("Bài làm đã nộp.")
         elif test.status != "published" or (test.due_at and test.due_at <= timezone.now()):
             return error("Bài kiểm tra đã đóng.")
         else:
-            if not attempt:
+            if attempt and attempt.submitted and action == "start":
+                if request.POST.get("attemptNo") != str(attempt.attempt_no):
+                    return error("Phiên làm bài đã thay đổi. Vui lòng tải lại trang.",409)
+                grant = RetakeGrant.objects.select_for_update().filter(assessment=test, student=pupil, used_at__isnull=True).filter(Q(expires__isnull=True)|Q(expires__gt=timezone.now())).order_by("-pk").first()
+                if not grant or attempt.status != "submitted":
+                    return error("Chưa được phép làm lại bài kiểm tra.",403)
+                attempt = test.attempts.create(student=pupil, attempt_no=attempt.attempt_no + 1, max_score=sum(q.points for q in test.questions.all()))
+                grant.used_at = timezone.now()
+                grant.save(update_fields=["used_at"])
+            elif not attempt:
                 if action != "start":
                     return error("Hãy bắt đầu làm bài.")
                 attempt = test.attempts.create(
-                    student=pupil, max_score=sum(q.points for q in test.questions.all())
+                    student=pupil, attempt_no=1, max_score=sum(q.points for q in test.questions.all())
                 )
             if action != "start":
                 store_answers(attempt, rows(request, "answers"), action == "submit")
     result = {test.pk: summary(test) for test in tests}
     if pupil:
         current = (
-            pupil.assessmentattempt_set.filter(assessment__in=tests)
+            pupil.assessmentattempt_set.filter(assessment__in=tests).order_by("assessment_id","-attempt_no").distinct("assessment_id")
             .select_related("assessment")
             .prefetch_related("answers", "assessment__questions__options")
         )
+        grants = {g.assessment_id: g for g in pupil.retake_grants.filter(
+            assessment__in=tests
+        ).order_by("pk")}
+        now = timezone.now()
         for at in current:
             item = result[at.assessment_id]
+            grant = grants.get(at.assessment_id)
+            available = (item["status"] == "published" and at.status == "submitted"
+                         and grant_state(grant, now) == "available")
             item["attempt"] = dict(
                 status=at.status,
+                attemptNo=at.attempt_no,
+                retakeAvailable=available,
+                retakeExpiresAt=grant.expires.isoformat() if available and grant.expires else None,
                 answers=[
                     dict(
                         question=a.question_id, selected=a.selected, response=a.response

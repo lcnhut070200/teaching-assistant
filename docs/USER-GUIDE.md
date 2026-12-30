@@ -97,7 +97,7 @@ Students can read through the shared link without an account. A private link let
 6. Review submissions, scores and each student's status in the assessment card. Short-text answers remain pending teacher review.
 7. Select **Close assessment** when no more submissions should be accepted.
 
-> **Note:** Published content is locked. Each student has one attempt and can resume an unfinished attempt with the private link.
+> **Note:** Published content is locked. Each student has one initial attempt and can resume an unfinished attempt with the private link.
 
 ## 8. Review results and score short answers
 
@@ -160,7 +160,21 @@ Students can read through the shared link without an account. A private link let
 
 > Anyone with a valid class or individual link can read the message. Never publish grades, private notes or personal links. Withdrawal cannot erase copies readers already made.
 
-## 12. Common issues
+## 12. Grant a retake and compare scores
+
+![Teacher attempt history](user-guide/screenshots/21-retake.png)
+
+1. Open **Kiểm tra**, select the class and click **Cập nhật**. Check the name and student code on an open test. Finish grading any written answers first.
+2. Use **Tùy chọn làm lại** for a private reason or optional start deadline in Vietnam time. The original assessment deadline still applies.
+3. Select **Cho làm lại** on the latest graded attempt. Look for **Đã cấp lượt làm lại**.
+4. Refresh after submission to compare attempts. Reports and CSV count the most recent submission per student, even if its score is lower. An unfinished retake leaves the existing submission in the report. New written answers need grading before the new score counts.
+
+![Student retake on a private link](user-guide/screenshots/22-retry.png)
+
+1. Reopen the individual link and select **Làm lại bài kiểm tra** before the start deadline. The new attempt starts blank and consumes one grant.
+2. Select **Lưu bài làm** to resume later. Submit with **Nộp bài kiểm tra** and **Xác nhận nộp** before the assessment closes.
+
+## 13. Common issues
 
 | Issue | Action |
 |---|---|
@@ -171,6 +185,6 @@ Students can read through the shared link without an account. A private link let
 | Preview expired | Upload and preview the roster again. |
 | Student link does not open | Ask the teacher to verify or rotate the links. |
 
-## 13. Minimum security rules
+## 14. Minimum security rules
 
 Use only the minimum student data needed for class work. Do not share private links. Sign out on shared computers. Delete a roster when it is no longer needed and report suspected link disclosure to the administrator.

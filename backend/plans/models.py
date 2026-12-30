@@ -229,6 +229,7 @@ class AssessmentAttempt(models.Model):
     )
     student = models.ForeignKey(Student, on_delete=models.CASCADE)
     status = models.CharField(max_length=16, default="in_progress")
+    attempt_no = models.PositiveSmallIntegerField(default=1)
     score = models.PositiveSmallIntegerField(default=0)
     max_score = models.PositiveSmallIntegerField(default=0)
     started = models.DateTimeField(auto_now_add=True)
@@ -237,9 +238,23 @@ class AssessmentAttempt(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=["assessment", "student"], name="unique_assessment_attempt"
-            )
+                fields=["assessment", "student", "attempt_no"], name="unique_assessment_attempt"
+            ),
+            models.UniqueConstraint(fields=["assessment", "student"], condition=models.Q(status="in_progress"), name="one_active_assessment_attempt"),
         ]
+
+
+class RetakeGrant(models.Model):
+    assessment = models.ForeignKey(Assessment, on_delete=models.CASCADE, related_name="retake_grants")
+    student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name="retake_grants")
+    request_id = models.UUIDField()
+    created = models.DateTimeField(auto_now_add=True)
+    expires = models.DateTimeField(null=True, blank=True)
+    reason = models.CharField(max_length=500, blank=True)
+    used_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["assessment", "request_id"], name="unique_retake_request")]
 
 
 class AssessmentAnswer(models.Model):
