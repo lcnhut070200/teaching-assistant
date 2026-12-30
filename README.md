@@ -25,6 +25,6 @@ Build the Linux image from the repository root with `docker buildx build --platf
 
 ## License and privacy
 
-See the [user guide](docs/USER-GUIDE.md) for step-by-step instructions and screenshots.
+See the [English user guide](docs/USER-GUIDE.md) for step-by-step instructions and screenshots. Vietnamese users can use the [Markdown guide](docs/USER-GUIDE-VI.md) or the [print-ready PDF guide](docs/USER-GUIDE-VI.pdf).
 
 The application code is available under the [GNU Affero General Public License v3 or later](LICENSE). See [third-party notices](THIRD-PARTY-NOTICES.md), [Privacy Policy](PRIVACY.md) and [Terms of Use](TERMS.md). Review each report before submission. Keep teacher files and personal data out of public issues and commits.
