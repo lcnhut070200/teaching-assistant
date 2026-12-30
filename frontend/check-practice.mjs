@@ -117,6 +117,9 @@ with transaction.atomic():
     teacher = User.objects.create_user(username=name, password=os.environ["PILOT_PASSWORD"])
     year = AcademicYear.objects.create(teacher=teacher, start=2026, first_monday="2026-09-07",
         school="Tiểu học Minh Họa", name="Giáo viên mẫu", schedule=[[0, 0, 1, "4A"],[1,0,1,"4B"]], targets={"4A": 1,"4B":1})
+    year.targets["4C"]=0
+    year.save()
+    StudentRoster.objects.create(year=year, class_code="4C", join_code=token_urlsafe(24)).students.create(student_code="001", display_name="An")
     for code in ("4A","4B"):
         roster = StudentRoster.objects.create(year=year, class_code=code, join_code=token_urlsafe(24))
         roster.students.create(student_code="001", display_name="An")
@@ -172,6 +175,12 @@ try {
     (await (await teacher.request.get(overview)).json()).sets,
     [],
   );
+  await button(form,"Thêm lựa chọn").click();
+  await button(form,"Xóa đáp án 2 câu 1").click();
+  assert(await button(form,"Xóa đáp án 1 câu 1").isDisabled());
+  await form.getByLabel("Đáp án 2 câu 1",{exact:true}).fill(wrong);
+  await button(form,"Thêm câu").click();
+  await button(form,"Xóa câu 2").click();
   await form.locator("#practice-title").fill(title);
   await form
     .locator("#practice-instructions")
@@ -236,7 +245,25 @@ try {
     assert.equal(item.submitted, item.classCode === "4A" ? 1 : 0);
     assert.equal(item.attempts, item.classCode === "4A" ? 2 : 0);
   }
+  await teacher.goto(origin+"?year=2026&step=students&class=4C");
+  const tab=name=>teacher.getByRole("tab",{name,exact:true}).click();
+  await teacher.getByRole("heading",{name:"Quản lý lớp học"}).waitFor();
+  const classes=await capture(teacher,teacher.locator("main"));
+  await tab("Bài tập");
+  await button(teacher,"Chọn từ Kho đề").click();
+  await button(teacher,"Chọn đề").first().click();
+  const dialog=teacher.getByRole("dialog");
+  await dialog.getByText(/In the library/).waitFor();
+  const assignShot=await capture(teacher,dialog);
+  await button(dialog,"Giao đề cho lớp 4C").click();
+  await teacher.getByText("Đã giao đề",{exact:true}).waitFor();
+  const copy=(await (await teacher.request.get(overview)).json()).sets.find(s=>s.classCode==="4C");
+  assert.equal(copy.mode,"practice");
+  assert.equal(copy.questions[0].options[0].correct,true);
+  assert.equal(copy.attempts,0);
   if (process.argv.includes("--screenshots")) {
+    writeFileSync(resolve(root,"docs/user-guide/screenshots/36-classes.png"),classes);
+    writeFileSync(resolve(root,"docs/user-guide/screenshots/37-assign.png"),assignShot);
     const folder = resolve(root, "docs/user-guide/screenshots");
     writeFileSync(resolve(folder, "14-practice.png"), authoring);
     writeFileSync(resolve(folder, "15-feedback.png"), feedback);
