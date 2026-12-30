@@ -29,6 +29,8 @@ See the [English user guide](docs/USER-GUIDE.md) for step-by-step instructions a
 
 Update both guides and the Vietnamese PDF whenever you add or change a user-facing feature. Follow the [guide maintenance policy](docs/USER-GUIDE-MAINTENANCE.md).
 
+Use the [Vietnamese acceptance checklist](docs/ACCEPTANCE-CHECKLIST-VI.md) for a teacher walkthrough.
+
 ## License and privacy
 
 The application code is available under the [GNU Affero General Public License v3 or later](LICENSE). See [third-party notices](THIRD-PARTY-NOTICES.md), [Privacy Policy](PRIVACY.md) and [Terms of Use](TERMS.md). Review each report before submission. Keep teacher files and personal data out of public issues and commits.
