@@ -20,6 +20,7 @@ class ResultsTest(TestCase):
                                  score=n, max_score=2, attempt_no=n)
         path = "/api/years/2026/results/?class=4A"
         self.assertEqual(Client().post(path).status_code, 401)
+        self.assertEqual(self.client.get(path).status_code, 405)
         self.assertEqual(self.client.post(path.replace("4A", "4B")).json()["rows"], [])
         self.assertEqual(self.client.post(path, {"from": "2100-01-01"}).json()["rows"], [])
         self.assertEqual(self.client.post(path, {"search": "else"}).json()["rows"], [])

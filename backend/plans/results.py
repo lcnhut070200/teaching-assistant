@@ -1,7 +1,7 @@
 """Teacher-only online results. Keep pupil searches out of URLs."""
 from django.http import JsonResponse, HttpResponse
 from django.utils import timezone
-from django.views.decorators.http import require_GET, require_http_methods
+from django.views.decorators.http import require_GET, require_POST
 from docx import Document
 from openpyxl import Workbook
 
@@ -24,7 +24,7 @@ def template(request, year, start):
 
 
 @private
-@require_http_methods(["GET", "POST"])
+@require_POST
 def results(request, year, start):
     code = scope(request, year)["class_code"]
     pupils = Student.objects.filter(roster__year=year, roster__class_code=code, active=True)
@@ -34,7 +34,7 @@ def results(request, year, start):
     attempts = AssessmentAttempt.objects.filter(
         assessment__in=tests, student__in=pupils, submitted__isnull=False
     ).select_related("student", "assessment").order_by("-submitted", "-pk")
-    params = request.POST if request.method == "POST" else request.GET
+    params = request.POST
     search = params.get("search", "").strip().casefold()
     first, last = params.get("from", ""), params.get("to", "")
     for a in attempts:
