@@ -147,7 +147,20 @@ Students can read through the shared link without an account. A private link let
 
 > The picker includes unsaved attendance edits. Changing the class, date, report period or eligible group, or reloading the page, resets the round. Draws are temporary and do not change attendance.
 
-## 11. Common issues
+## 11. Publish and withdraw class announcements
+
+![Teacher announcement panel](user-guide/screenshots/19-announcements.png)
+
+1. Open **Học sinh** and select a class with a roster. Verify the class name in **Thông báo lớp**.
+2. Enter a title (up to 200 characters) and message (up to 5,000 characters). Select **Đăng thông báo** and check the publication time.
+3. Students can reopen the class or individual link to read the notice. Save any work before reloading.
+4. Select **Thu hồi** beside the title to hide it on subsequent loads. Teachers retain the publication and withdrawal times.
+
+![Student view on mobile](user-guide/screenshots/20-notice.png)
+
+> Anyone with a valid class or individual link can read the message. Never publish grades, private notes or personal links. Withdrawal cannot erase copies readers already made.
+
+## 12. Common issues
 
 | Issue | Action |
 |---|---|
@@ -158,6 +171,6 @@ Students can read through the shared link without an account. A private link let
 | Preview expired | Upload and preview the roster again. |
 | Student link does not open | Ask the teacher to verify or rotate the links. |
 
-## 8. Minimum security rules
+## 13. Minimum security rules
 
 Use only the minimum student data needed for class work. Do not share private links. Sign out on shared computers. Delete a roster when it is no longer needed and report suspected link disclosure to the administrator.

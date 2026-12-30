@@ -32,7 +32,15 @@ async function work({ join, token }: Access, id?: number, answer?: string) {
     body.set("id", String(id));
     body.set("answer", answer?.trim() ?? "");
   }
-  return api<{ assignments: Assignment[] }>("work/", body);
+  return api<{
+    assignments: Assignment[];
+    announcements?: {
+      id: number;
+      title: string;
+      body: string;
+      publishedAt: string;
+    }[];
+  }>("work/", body);
 }
 
 type AssessmentOption = { id: number; text: string };
@@ -520,6 +528,9 @@ function AssessmentCard({
 }
 
 export default function StudentPage(access: Access) {
+  const [announcements, setAnnouncements] = useState<
+    { id: number; title: string; body: string; publishedAt: string }[]
+  >([]);
   const [items, setItems] = useState<Assignment[]>();
   const [assessments, setAssessments] = useState<Assessment[]>();
   const [practice, setPractice] = useState<PracticeItem[]>();
@@ -537,6 +548,7 @@ export default function StudentPage(access: Access) {
       .then(([result, assessmentResult, practiceResult]) => {
         if (active) {
           setItems(result.assignments);
+          setAnnouncements(result.announcements ?? []);
           setAssessments(assessmentResult.assessments);
           setPractice(practiceResult.sets);
         }
@@ -572,6 +584,30 @@ export default function StudentPage(access: Access) {
               ? "Không chia sẻ liên kết này. Đóng trang khi làm xong trên thiết bị dùng chung."
               : "Em có thể đọc đề tại đây. Hãy mở liên kết riêng giáo viên gửi để nộp bài."}
           </Notice>
+          {!!announcements.length && (
+            <section aria-label="Thông báo lớp" className="grid gap-3">
+              <h2 className="text-xl font-semibold">Thông báo lớp</h2>
+              {announcements.map((item) => (
+                <Card key={item.id}>
+                  <CardHeader>
+                    <CardTitle className="wrap-anywhere">
+                      {item.title}
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="whitespace-pre-wrap wrap-anywhere">
+                      {item.body}
+                    </p>
+                    <p className="mt-2 text-sm text-muted-foreground">
+                      {new Date(item.publishedAt).toLocaleString("vi-VN", {
+                        timeZone: "Asia/Ho_Chi_Minh",
+                      })}
+                    </p>
+                  </CardContent>
+                </Card>
+              ))}
+            </section>
+          )}
           {!items.length && !practice?.length && !assessments?.length && (
             <p>Hiện chưa có bài tập nào.</p>
           )}

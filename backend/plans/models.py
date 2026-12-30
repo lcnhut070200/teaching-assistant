@@ -402,3 +402,23 @@ class AttendanceChange(models.Model):
     changed = models.DateTimeField(auto_now_add=True)
     previous_status = models.CharField(max_length=16, blank=True)
     previous_note = models.CharField(max_length=1000, blank=True)
+
+
+class ClassAnnouncement(models.Model):
+    roster = models.ForeignKey(
+        StudentRoster, on_delete=models.CASCADE, related_name="announcements"
+    )
+    title = models.CharField(max_length=200)
+    body = models.TextField(max_length=5000)
+    request_id = models.CharField(max_length=64, blank=True, default="")
+    published_at = models.DateTimeField(auto_now_add=True)
+    withdrawn_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["roster", "request_id"],
+                condition=~models.Q(request_id=""),
+                name="unique_announcement_request",
+            )
+        ]

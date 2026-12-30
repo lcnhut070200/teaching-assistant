@@ -222,6 +222,7 @@ def students(request, year, start):
                 roster.students.all().delete()
                 roster.studentimport_set.all().delete()
                 roster.studentassignment_set.all().delete()
+                roster.announcements.all().delete()
                 roster.join_code = token_urlsafe(24)
                 roster.version += 1
                 roster.save()
@@ -309,6 +310,15 @@ def assignments(request, year, start):
     )
 
 
+def notice_data(item):
+    return {
+        "id": item.pk,
+        "title": item.title,
+        "body": item.body,
+        "publishedAt": item.published_at.isoformat(),
+    }
+
+
 @never_cache
 @require_POST
 @transaction.atomic
@@ -369,6 +379,12 @@ def work(request):
                     **({"answer": answers.get(a.pk, "")} if pupil else {}),
                 )
                 for a in items
-            ]
+            ],
+            announcements=[
+                notice_data(item)
+                for item in roster.announcements.filter(
+                    withdrawn_at__isnull=True
+                ).order_by("-published_at", "-pk")
+            ],
         )
     )

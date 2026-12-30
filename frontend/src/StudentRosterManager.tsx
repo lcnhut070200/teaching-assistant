@@ -17,6 +17,7 @@ import {
 } from "./components/ui/table";
 import { Notice } from "./Notice";
 import { Assignments } from "./Assignments";
+import { Announcements } from "./Announcements";
 import { Choice } from "./Schedule";
 import { FileUploader } from "./components/shared/FileUploader";
 
@@ -475,6 +476,9 @@ function ClassRoster({ base, classCode }: { base: string; classCode: string }) {
           )}
         </CardContent>
       </Card>
+      {!!data.students.length && (
+        <Announcements key={data.version} base={base} classCode={classCode} />
+      )}
       <Assignments
         key={data.version}
         base={base}

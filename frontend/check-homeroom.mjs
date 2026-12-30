@@ -215,8 +215,16 @@ try {
   );
   for (const i of [0, 1, 2]) await press(i, "Có mặt");
   const weekly = await save();
-  assert.equal(weekly.summary.present, 4);
-  assert.equal(weekly.summary.absent, 0);
+  assert.deepEqual(weekly.summary, {
+    present: 4,
+    absent: 0,
+    late: 1,
+    excused: 1,
+  });
+  const round = [await draw(), await draw(), await draw()];
+  assert.deepEqual(round.sort(), ["001", "002", "003"]);
+  assert(await drawButton.isDisabled());
+  await resetButton.click();
   assert.equal(weekly.students[0].note, privateNote);
   assert.equal(weekly.students[0].attendanceNote, "");
   assert.equal(weekly.students[0].history.length, 2);

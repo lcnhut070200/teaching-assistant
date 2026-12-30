@@ -181,6 +181,24 @@ Chọn **Nhập thủ công**, nhập họ tên, mã học sinh và nhóm, sau �
 
 > **Lưu ý:** Công cụ dùng cả thay đổi điểm danh chưa lưu. Vòng gọi bắt đầu lại khi đổi lớp, ngày, khoảng báo cáo, danh sách đủ điều kiện hoặc tải lại trang. Kết quả gọi không được lưu và không làm thay đổi điểm danh.
 
+## 6.7. Đăng và thu hồi thông báo lớp
+
+![Thông báo phía giáo viên](user-guide/screenshots/19-announcements.png)
+
+1. Mở **Học sinh**, chọn lớp đã nhập danh sách và tìm **Thông báo lớp**. Kiểm tra tên lớp trước khi đăng.
+2. Nhập tiêu đề (tối đa 200 ký tự) và nội dung (tối đa 5.000 ký tự). Chọn **Đăng thông báo** và kiểm tra thời gian đăng bên dưới.
+
+> **Lưu ý:** Bất kỳ ai có liên kết lớp hoặc liên kết cá nhân hợp lệ đều có thể đọc thông báo. Không đăng điểm, ghi chú riêng hay đường dẫn cá nhân.
+
+## 6.8. Xem thông báo từ liên kết học sinh
+
+![Thông báo trên điện thoại](user-guide/screenshots/20-notice.png)
+
+1. Học sinh mở lại liên kết lớp hoặc liên kết riêng để xem **Thông báo lớp**. Nếu đang làm bài, hãy lưu bài trước khi tải lại trang.
+2. Để gỡ thông báo, giáo viên vào **Học sinh**, chọn đúng lớp rồi chọn **Thu hồi** cạnh tiêu đề. Thời gian thu hồi được ghi lại trong danh sách của giáo viên.
+
+> **Lưu ý:** Thông báo sẽ biến mất khi học sinh mở lại trang. Thu hồi không xóa nội dung người đọc đã sao chép.
+
 ## 7. Lỗi thường gặp
 
 | Tình huống | Cách xử lý |
