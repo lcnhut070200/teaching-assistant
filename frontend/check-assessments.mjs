@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { chromium } from "playwright";
 
@@ -201,6 +201,25 @@ try {
   await teacher.getByText(/2 học sinh ·/).waitFor();
   await teacher.getByText(/Đóng bài kiểm tra ·/).waitFor();
   const home = await capture(teacher, teacher.locator("main"));
+  await teacher.goto(origin + "?year=2026&step=assessments");
+  await button(teacher, "Nhập đề Word/PDF").click();
+  const templateDownload = teacher.waitForEvent("download");
+  await button(teacher, "Tải mẫu").click();
+  const template = await templateDownload;
+  await teacher
+    .locator('input[type="file"]')
+    .setInputFiles({
+      name: "sample.docx",
+      mimeType:
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      buffer: readFileSync(await template.path()),
+    });
+  await button(teacher, "Xem trước đề nhập").click();
+  await teacher.getByLabel("Nội dung câu 2").waitFor();
+  assert.equal(
+    await teacher.getByLabel("Nội dung câu 1").inputValue(),
+    "Choose the colour.",
+  );
   if (process.argv.includes("--screenshots")) {
     const folder = resolve(root, "docs/user-guide/screenshots");
     writeFileSync(resolve(folder, "26-missing.png"), missing);

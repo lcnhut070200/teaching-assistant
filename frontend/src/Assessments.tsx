@@ -420,7 +420,15 @@ export function Assessments({
                   }
                 >
                   <SelectTrigger aria-label={`Loại câu ${i + 1}`}>
-                    <SelectValue />
+                    <SelectValue>
+                      {
+                        {
+                          single_choice: "Một đáp án",
+                          multiple_choice: "Nhiều đáp án",
+                          short_text: "Trả lời ngắn",
+                        }[q.type]
+                      }
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="single_choice">Một đáp án</SelectItem>
@@ -540,7 +548,19 @@ export function Assessments({
               onValueChange={(value) => setStatusFilter(value ?? "all")}
             >
               <SelectTrigger aria-label="Lọc trạng thái">
-                <SelectValue />
+                <SelectValue>
+                  {
+                    (
+                      {
+                        all: "Tất cả trạng thái",
+                        draft: "Bản nháp",
+                        published: "Đang mở",
+                        closed: "Đã đóng",
+                        expired: "Đã hết hạn",
+                      } as Record<string, string>
+                    )[statusFilter]
+                  }
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Tất cả trạng thái</SelectItem>
