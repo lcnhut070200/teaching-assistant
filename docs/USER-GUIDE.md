@@ -89,6 +89,8 @@ After signing in with a saved school year, **Home** shows the active school year
 
 Students can read through the shared link without an account. A private link lets one student read, submit and update that student’s answer.
 
+With a private link, activities are grouped into **In progress**, **To do**, **Completed** and **Closed or expired**. Assessment answers save automatically after a pause. Use the question navigation to move between questions. If submission fails, keep the page open and select **Try again**.
+
 > **Note:** A private link is a bearer credential. Never post it in the class group.
 
 ### Student progress and recovery

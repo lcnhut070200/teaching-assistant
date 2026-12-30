@@ -123,6 +123,8 @@ Chọn **Nhập thủ công**, nhập họ tên, mã học sinh và nhóm, sau �
 2. Nhập câu trả lời vào **Bài làm của em**, nhấn **Nộp bài** và đợi dòng **Đã nộp bài**.
 3. Muốn sửa, chỉnh nội dung rồi nhấn **Cập nhật bài nộp**. Đóng trang khi dùng xong trên máy chung.
 
+Khi dùng liên kết riêng, các hoạt động được nhóm thành **Đang làm**, **Cần làm**, **Đã hoàn thành** và **Đã đóng hoặc hết hạn**. Câu trả lời bài kiểm tra được tự lưu sau một khoảng dừng. Dùng thanh điều hướng để chuyển giữa các câu. Nếu nộp bài lỗi, giữ nguyên trang và chọn **Thử nộp lại**.
+
 > **Lưu ý:** Liên kết riêng hoạt động như chìa khóa. Không đăng liên kết này vào nhóm chung.
 
 ### Theo dõi tiến độ và khôi phục

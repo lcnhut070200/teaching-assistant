@@ -114,6 +114,12 @@ Follow the [roadmap](LEARNING-WORKSPACE-ROADMAP.md) and [assessment requirements
 
 **Acceptance gate** A student understands the required action, can submit exactly once safely, can recover from a transient failure and can see only their own permitted result or teacher feedback.
 
+## Phase 2G — UX and workflow refinement
+
+**Status** In progress locally. Teacher Home quick actions, assessment search/filter/duplicate, student task grouping, autosave, question navigation and retry guidance are implemented. Results dashboard and broader Ezthi parity remain unimplemented until their workflows are specified and tested.
+
+**Next slice** Run the teacher pilot with the new home and student flows. Record where teachers lose context between class, authoring, links and results. Only then add a results workspace with filters and export requirements.
+
 ## Phase 3 — Advanced capabilities
 
 **Goal** Add high-value features only after real teacher demand is demonstrated.
