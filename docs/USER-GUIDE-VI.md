@@ -6,14 +6,16 @@ Tài liệu này giúp giáo viên tự sử dụng toàn bộ hệ thống mà 
 
 ![Màn hình đăng nhập](user-guide/screenshots/01-login.png)
 
-1. Mở địa chỉ hệ thống do quản trị viên cung cấp.
+1. Mở [Sổ dạy học](https://teaching-assistant-467661499119.asia-southeast1.run.app/). Nếu đã có tài khoản, nhập tên đăng nhập và mật khẩu rồi nhấn **Đăng nhập**.
 2. Chọn **Đăng ký bằng mã mời**.
+
+## 1.1. Tạo tài khoản giáo viên
 
 ![Màn hình đăng ký](user-guide/screenshots/07-register.png)
 
-3. Nhập tên đăng nhập, mật khẩu, xác nhận mật khẩu và mã mời.
-4. Đọc **Điều khoản sử dụng** và **Chính sách bảo mật**, sau đó đánh dấu đồng ý.
-5. Nhấn **Đăng ký**. Những lần sau, dùng **Đăng nhập**.
+1. Nhập tên đăng nhập, mật khẩu ít nhất 8 ký tự, xác nhận mật khẩu và mã mời.
+2. Đọc **Điều khoản sử dụng** và **Chính sách bảo mật**, sau đó đánh dấu đồng ý.
+3. Nhấn **Đăng ký**. Những lần sau, dùng **Đăng nhập**.
 
 > **Lưu ý:** Mã mời chỉ dùng một lần. Không gửi mật khẩu hoặc mã mời qua nhóm chat.
 
@@ -49,11 +51,21 @@ Tài liệu này giúp giáo viên tự sử dụng toàn bộ hệ thống mà 
 1. Mở **Báo giảng** và chọn tuần.
 2. Kiểm tra từng khối, bài học, ngày dạy và số tiết.
 3. Cập nhật ghi chú hoặc ngày nghỉ nếu cần.
-4. Nhấn **Tiếp tục xem trước**.
+4. Chờ hệ thống lưu thay đổi trước khi chuyển bước.
 5. Xử lý cảnh báo thiếu PPCT, thiếu giáo án hoặc sai tiến độ.
 6. Nhấn **Tiếp tục xuất Word**.
-7. Chọn **Xuất Word mặc định**, **Xuất theo mẫu** hoặc **Tải ZIP**.
-8. Mở file tải xuống và kiểm tra lớp, tuần, bài học, bố cục và font chữ.
+
+## 4.1. Tải báo giảng và ghi nhận đã nộp
+
+![Xuất Word theo khối](user-guide/screenshots/08-export.png)
+
+1. Đánh dấu các khối đã sẵn sàng. Có thể bỏ qua khối chưa đủ tài liệu.
+2. Chọn **Xuất Word mặc định** hoặc **Xuất theo mẫu** nếu đã tải mẫu của trường.
+3. Khi tệp sẵn sàng, chọn **Tải Word**. Chọn **Tải ZIP** để tải nhiều khối cùng lúc, mỗi khối một tệp Word.
+4. Mở tệp và kiểm tra lớp, tuần, bài học, bố cục và phông chữ.
+5. Sau khi gửi tệp cho trường, chọn **Đánh dấu đã nộp** và **Xác nhận**.
+
+> **Lưu ý** — Thao tác đánh dấu chỉ ghi nhận trạng thái. Giáo viên vẫn cần tự gửi tệp cho trường.
 
 ## 5. Quản lý học sinh bằng Excel
 
@@ -65,11 +77,19 @@ Tài liệu này giúp giáo viên tự sử dụng toàn bộ hệ thống mà 
 4. Định dạng cột mã học sinh là **Text** để giữ số 0 ở đầu mã.
 5. Tải một file `.xlsx`, tối đa 5 MB và 500 học sinh.
 6. Nhấn **Xem trước**.
-7. Kiểm tra trạng thái **Thêm mới**, **Cập nhật**, **Giữ nguyên**, **Loại khỏi lớp** và lỗi từng dòng.
-8. Sửa file rồi xem trước lại nếu có lỗi.
-9. Đánh dấu xác nhận quyền quản lý dữ liệu và nhấn **Xác nhận nhập**.
+
+
+## 5.1. Xác nhận danh sách và sửa sai
+
+![Kiểm tra mã và tên trước khi nhập](user-guide/screenshots/10-preview.png)
+
+1. Kiểm tra trạng thái **Thêm mới**, **Cập nhật**, **Giữ nguyên**, **Loại khỏi lớp** và lỗi từng dòng.
+2. Sửa file rồi xem trước lại nếu có lỗi.
+3. Đánh dấu xác nhận quyền quản lý dữ liệu và nhấn **Xác nhận nhập**.
 
 > **Lưu ý:** Không tải ngày sinh, địa chỉ, số điện thoại, email, mã định danh hoặc thông tin sức khỏe. File có macro sẽ bị từ chối.
+
+Mặc định hệ thống giữ học sinh cũ khi bổ sung danh sách. Nếu chọn **Thay thế danh sách**, hãy rà kỹ các dòng **Loại khỏi lớp**. Bài nộp của học sinh bị loại sẽ bị xóa sau lần nhập tiếp theo nếu chưa hoàn tác.
 
 ### Nhập thủ công
 
@@ -82,16 +102,22 @@ Chọn **Nhập thủ công**, nhập họ tên, mã học sinh và nhóm, sau �
 
 ## 6. Giao bài và nhận bài nộp
 
+![Giao bài và chia sẻ liên kết](user-guide/screenshots/09-links.png)
+
 1. Trong **Học sinh**, nhập tên bài và đề bài ở phần **Bài tập**.
 2. Nhấn **Giao bài cho lớp**.
-3. Sao chép **liên kết chung** để học sinh đọc đề.
+3. Mở **Liên kết làm bài**. Sao chép **liên kết chung** để học sinh đọc đề.
 4. Sao chép **liên kết riêng** tương ứng với từng học sinh.
 5. Nhấn **Cập nhật bài nộp** để xem câu trả lời.
 6. Nhấn **Đổi tất cả liên kết** nếu một liên kết riêng bị lộ.
 
+## 6.1. Học sinh làm bài không cần đăng nhập
+
 ![Màn hình học sinh](user-guide/screenshots/04-student.png)
 
-Học sinh có thể đọc đề qua liên kết chung mà không cần tài khoản. Liên kết riêng cho phép đúng học sinh đó xem, nộp và cập nhật bài làm.
+1. Mở liên kết riêng do giáo viên gửi. Nếu chỉ thấy đề bài, hãy xin liên kết riêng.
+2. Nhập câu trả lời vào **Bài làm của em**, nhấn **Nộp bài** và đợi dòng **Đã nộp bài**.
+3. Muốn sửa, chỉnh nội dung rồi nhấn **Cập nhật bài nộp**. Đóng trang khi dùng xong trên máy chung.
 
 > **Lưu ý:** Liên kết riêng hoạt động như chìa khóa. Không đăng liên kết này vào nhóm chung.
 
@@ -106,7 +132,7 @@ Học sinh có thể đọc đề qua liên kết chung mà không cần tài kh
 | Bản xem trước hết hạn | Tải danh sách và xem trước lại. |
 | Liên kết học sinh không mở | Nhờ giáo viên kiểm tra hoặc đổi liên kết mới. |
 
-## 8. Quy tắc bảo mật
+### Quy tắc bảo mật
 
 - Chỉ sử dụng dữ liệu học sinh tối thiểu cần thiết.
 - Không chia sẻ liên kết riêng trong nhóm chung.
