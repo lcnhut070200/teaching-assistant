@@ -233,7 +233,7 @@ During an assessment, the draft saves automatically after an answer changes. Num
 
 ![Create a practice set](user-guide/screenshots/14-practice.png)
 
-1. Open **Practice** and upload a DOCX or PDF with numbered questions, A/B/C/D options and an answer key.
+1. Open **Question bank** and upload a DOCX or PDF with numbered questions, A/B/C/D options and an answer key.
 2. Select **Preview imported questions**. The system reads the text only, stores no source file and never publishes automatically.
 3. Check prompts, answers, explanations and warnings, then correct any issue.
 4. Choose the set type, due date and classes.

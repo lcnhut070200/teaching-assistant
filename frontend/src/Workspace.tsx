@@ -63,7 +63,7 @@ const items = [
   { id: "students", label: "Học sinh", icon: Users },
   { id: "assessments", label: "Kiểm tra", icon: ClipboardCheck },
   { id: "results", label: "Kết quả", icon: ChartColumn },
-  { id: "practice", label: "Ôn tập", icon: BookOpen },
+  { id: "practice", label: "Kho đề", icon: BookOpen },
   { id: "homeroom", label: "Chủ nhiệm", icon: Users },
 ];
 const weeks = Array.from({ length: 35 }, (_, i) => "Tuần " + (i + 1));

@@ -384,7 +384,7 @@ export function Assessments({
               <div className="grid gap-2 rounded border p-3" key={i}>
                 <div className="flex items-center justify-between">
                   <strong>Câu {i + 1}</strong>
-                  {questions.length > 1 && (
+                  {true && (
                     <Button
                       type="button"
                       variant="ghost"
@@ -485,6 +485,23 @@ export function Assessments({
                         />{" "}
                         đúng
                       </Label>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Xóa đáp án ${n + 1} câu ${i + 1}`}
+                        disabled={q.options.length <= 2}
+                        onClick={() =>
+                          update(i, {
+                            options: q.options.filter((_, x) => x !== n),
+                            correct: q.correct
+                              .filter((x) => x !== n)
+                              .map((x) => (x > n ? x - 1 : x)),
+                          })
+                        }
+                      >
+                        <X aria-hidden />
+                      </Button>
                     </div>
                   ))}
                 {(q.type === "single_choice" ||

@@ -275,7 +275,7 @@ Trong bài kiểm tra, hệ thống tự lưu bản nháp sau khi em thay đổi
 
 ![Tạo bộ đề ôn tập](user-guide/screenshots/14-practice.png)
 
-1. Mở **Ôn tập** và tải một file DOCX hoặc PDF có câu hỏi đánh số, lựa chọn A/B/C/D và đáp án.
+1. Mở **Kho đề** và tải một file DOCX hoặc PDF có câu hỏi đánh số, lựa chọn A/B/C/D và đáp án.
 2. Chọn **Xem trước đề nhập**. Hệ thống chỉ đọc văn bản, không lưu file và không tự công bố đề.
 3. Kiểm tra câu hỏi, đáp án, giải thích và các cảnh báo rồi sửa nếu cần.
 4. Chọn loại bộ đề, hạn làm bài và các lớp được giao.

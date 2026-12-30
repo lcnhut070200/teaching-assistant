@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "./components/ui/card";
 import { Choice } from "./Schedule";
 import { Notice } from "./Notice";
 import { PrintAttendance } from "./PrintAttendance";
+import { DatePicker } from "./components/shared/DatePicker";
 
 type Status = "" | "present" | "absent" | "late" | "excused";
 type Pupil = {
@@ -165,14 +166,13 @@ export function Homeroom({
             <CardContent className="flex flex-wrap items-end gap-3 pt-5">
               <div className="grid gap-1">
                 <Label htmlFor="homeroom-date">Ngày xem</Label>
-                <Input
+                <DatePicker
                   id="homeroom-date"
                   disabled={locked}
-                  type="date"
                   value={date}
-                  onChange={(e) => {
+                  onDateChange={(value) => {
                     save.reset();
-                    setDate(e.target.value);
+                    setDate(value);
                   }}
                 />
               </div>

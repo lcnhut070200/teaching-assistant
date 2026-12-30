@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api, request } from "./lib/api";
 import { Button } from "./components/ui/button";
 import { Input } from "./components/ui/input";
+import { DatePicker } from "./components/shared/DatePicker";
 import { Label } from "./components/ui/label";
 import { Choice } from "./Schedule";
 import { Notice } from "./Notice";
@@ -46,6 +47,8 @@ export function Results({
   });
   const { data } = query;
   const [exam, setExam] = useState(0);
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
   const exams = data?.exams ?? [];
   const graded = data?.rows.filter((r) => r.score !== null && r.total) ?? [];
   async function download() {
@@ -100,11 +103,11 @@ export function Results({
         />
         <Label>
           Từ ngày
-          <Input type="date" name="from" />
+          <DatePicker name="from" value={fromDate} onDateChange={setFromDate} />
         </Label>
         <Label>
           Đến ngày
-          <Input type="date" name="to" />
+          <DatePicker name="to" value={toDate} onDateChange={setToDate} />
         </Label>
         <Button type="submit" disabled={query.isFetching}>
           Áp dụng bộ lọc
@@ -114,6 +117,8 @@ export function Results({
           variant="outline"
           onClick={() => {
             setExam(0);
+            setFromDate("");
+            setToDate("");
             setError("");
             setFilters(new FormData());
             void query.refetch();

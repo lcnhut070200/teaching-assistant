@@ -211,7 +211,7 @@ export function Practice({ base, classes, initialClass }: Props) {
   return (
     <section className="grid gap-5">
       <div>
-        <h1 className="text-2xl font-semibold">Ôn tập</h1>
+        <h1 className="text-2xl font-semibold">Kho đề</h1>
         <p className="text-muted-foreground">
           Tạo bộ đề cho học sinh luyện nhiều lần với phản hồi tức thì.
         </p>
@@ -323,7 +323,7 @@ export function Practice({ base, classes, initialClass }: Props) {
           <Card>
             <CardHeader>
               <CardTitle>
-                {mode === "practice" ? "Tạo bộ đề ôn tập" : "Tạo bài kiểm tra"}
+                {mode === "practice" ? "Tạo đề ôn tập" : "Tạo bài kiểm tra"}
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -423,7 +423,7 @@ export function Practice({ base, classes, initialClass }: Props) {
                           }
                         />
                       </Label>
-                      {questions.length > 1 && (
+                      {true && (
                         <Button
                           type="button"
                           variant="ghost"
@@ -521,6 +521,23 @@ export function Practice({ base, classes, initialClass }: Props) {
                               />
                               Đúng
                             </Label>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              aria-label={`Xóa lựa chọn ${n + 1} câu ${i + 1}`}
+                              disabled={q.options.length <= 2}
+                              onClick={() =>
+                                update(i, {
+                                  options: q.options.filter((_, x) => x !== n),
+                                  correct: q.correct
+                                    .filter((x) => x !== n)
+                                    .map((x) => (x > n ? x - 1 : x)),
+                                })
+                              }
+                            >
+                              <X aria-hidden />
+                            </Button>
                           </div>
                         ))}
                         <Button
@@ -588,7 +605,7 @@ export function Practice({ base, classes, initialClass }: Props) {
           <Card>
             <CardHeader>
               <CardTitle>
-                Bộ đề đã tạo{" "}
+                Đề đã tạo{" "}
                 <Button
                   className="ml-2"
                   variant="ghost"
@@ -639,9 +656,7 @@ export function Practice({ base, classes, initialClass }: Props) {
                 </article>
               ))}
               {!query.isPending && !query.data?.sets.length && (
-                <p className="text-sm text-muted-foreground">
-                  Chưa có bộ đề ôn tập.
-                </p>
+                <p className="text-sm text-muted-foreground">Chưa có đề nào.</p>
               )}
             </CardContent>
           </Card>
