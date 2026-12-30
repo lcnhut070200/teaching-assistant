@@ -4,7 +4,7 @@ This plan extends the stable teaching-report MVP while teacher acceptance testin
 
 ## Current status — 30 December 2026
 
-Phases 2A–2G are implemented locally. See the [live reference review](EZTHI-BEHAVIOR-AUDIT.md) for observed differences. Verify an isolated staging environment before the [teacher pilot](ACCEPTANCE-CHECKLIST-VI.md). Production rollout is pending.
+Phases 2A–2G are implemented locally and deployed to an isolated staging environment for teacher acceptance. The staging database and object storage are empty and independent from production. See the [live reference review](EZTHI-BEHAVIOR-AUDIT.md) for observed differences. Production rollout is pending acceptance.
 
 Follow the [roadmap](LEARNING-WORKSPACE-ROADMAP.md) and [assessment requirements](LEARNING-WORKSPACE-PRD.md). Record engineering verification and teacher acceptance separately. Continue independent local development while pilot feedback is pending. Keep production on the last accepted release.
 

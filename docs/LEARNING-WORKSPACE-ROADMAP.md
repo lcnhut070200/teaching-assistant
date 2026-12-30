@@ -8,7 +8,7 @@ Teaching Assistant will help a teacher prepare reports, publish practice work, r
 
 ## Current position
 
-Phases 2A–2G are implemented locally. See the [live reference review](EZTHI-BEHAVIOR-AUDIT.md) for observed differences. Verify an isolated staging environment before the [teacher pilot](ACCEPTANCE-CHECKLIST-VI.md). Production rollout is pending.
+Phases 2A–2G are implemented and available in an isolated staging environment for teacher acceptance. See the [live reference review](EZTHI-BEHAVIOR-AUDIT.md) for observed differences. Production rollout is pending acceptance.
 
 **Deferred scope** OCR or scan-assisted marking, student account registration and multi-school administration are explicitly deferred. They are not part of the current MVP or the next implementation phases and should not receive engineering work until the roadmap is deliberately reprioritized.
 
