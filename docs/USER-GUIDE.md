@@ -16,6 +16,10 @@ This guide helps a teacher complete the full workflow without an onboarding sess
 
 > **Note:** Invitation codes are single-use. Never share passwords or invitation codes in a group chat.
 
+## 1.1. Use the teacher home
+
+After signing in with a saved school year, **Home** shows the active school year, current week, class count and lesson-material readiness. Use the quick actions to continue the weekly plan, manage students, create an assessment, create practice, open homeroom or change setup. Open **Check materials** when a grade is missing PPCT or lesson content.
+
 ## 2. Configure the school year and timetable
 
 ![School-year setup](user-guide/screenshots/02-setup.png)
@@ -103,6 +107,8 @@ With a private link, the **Your progress** panel shows the number of assigned ac
 8. Select **Close assessment** when no more submissions should be accepted.
 
 > **Note:** Published content is locked. Each student has one initial attempt and can resume an unfinished attempt with the private link.
+
+Use the assessment search box and status filter to find a draft, open or closed assessment. Select **Duplicate** to create a new draft with the same questions and answer key. During a student attempt, answers save automatically after a short pause. The question navigator marks answered questions and allows the student to continue on a phone.
 
 ![Students still to submit](user-guide/screenshots/26-missing.png)
 

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, RefreshCw, Send, X } from "lucide-react";
+import { Copy, Plus, RefreshCw, Send, X } from "lucide-react";
 import { api } from "./lib/api";
 import { Button } from "./components/ui/button";
 import { Input } from "./components/ui/input";
@@ -76,6 +76,8 @@ export function Assessments({ base = "", classCode, students = [] }: Props) {
   const [feedback, setFeedback] = useState("");
   const [editing, setEditing] = useState<number | undefined>();
   const [grantError, setGrantError] = useState("");
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
   const [retakeBusy, setRetakeBusy] = useState(false);
   async function grantRetake(id: number, code: string, form: HTMLFormElement) {
     const body = new FormData(form);
@@ -343,7 +345,7 @@ export function Assessments({ base = "", classCode, students = [] }: Props) {
           </div>
         </form>
         <div className="grid gap-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-semibold">Bài kiểm tra của lớp</h3>
             <Button
               variant="outline"
@@ -360,131 +362,198 @@ export function Assessments({ base = "", classCode, students = [] }: Props) {
               <RefreshCw aria-hidden /> Cập nhật
             </Button>
           </div>
-          {(query.data?.assessments ?? []).map((item) => (
-            <article className="rounded-lg border p-4" key={item.id}>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h4 className="font-medium">{item.title}</h4>
-                  <p className="text-sm text-muted-foreground">
-                    {item.questions.length} câu ·{" "}
-                    {item.status === "draft"
-                      ? "Bản nháp"
-                      : item.status === "published"
-                        ? "Đang mở"
-                        : item.status === "expired"
-                          ? "Đã hết hạn"
-                          : "Đã đóng"}
-                  </p>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {item.status !== "draft" && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() =>
-                        setReportId(reportId === item.id ? undefined : item.id)
-                      }
-                    >
-                      Báo cáo
-                    </Button>
-                  )}
-                  {item.status !== "draft" && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() =>
-                        setPaperId(paperId === item.id ? undefined : item.id)
-                      }
-                    >
-                      {paperId === item.id
-                        ? "Đóng bài giấy"
-                        : "Mở nhập bài giấy"}
-                    </Button>
-                  )}
-                  {item.status === "draft" && (
-                    <>
+          <div className="grid gap-2 sm:grid-cols-[1fr_180px]">
+            <Input
+              aria-label="Tìm bài kiểm tra"
+              placeholder="Tìm theo tên bài kiểm tra…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            <Select
+              value={statusFilter}
+              onValueChange={(value) => setStatusFilter(value ?? "all")}
+            >
+              <SelectTrigger aria-label="Lọc trạng thái">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Tất cả trạng thái</SelectItem>
+                <SelectItem value="draft">Bản nháp</SelectItem>
+                <SelectItem value="published">Đang mở</SelectItem>
+                <SelectItem value="closed">Đã đóng</SelectItem>
+                <SelectItem value="expired">Đã hết hạn</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          {(query.data?.assessments ?? [])
+            .filter(
+              (item) =>
+                !search.trim() ||
+                item.title
+                  .toLocaleLowerCase()
+                  .includes(search.trim().toLocaleLowerCase()),
+            )
+            .filter(
+              (item) => statusFilter === "all" || item.status === statusFilter,
+            )
+            .map((item) => (
+              <article className="rounded-lg border p-4" key={item.id}>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h4 className="font-medium">{item.title}</h4>
+                    <p className="text-sm text-muted-foreground">
+                      {item.questions.length} câu ·{" "}
+                      {item.status === "draft"
+                        ? "Bản nháp"
+                        : item.status === "published"
+                          ? "Đang mở"
+                          : item.status === "expired"
+                            ? "Đã hết hạn"
+                            : "Đã đóng"}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {item.status !== "draft" && (
                       <Button
                         size="sm"
                         variant="outline"
-                        disabled={busy}
-                        onClick={() => {
-                          setEditing(item.id);
-                          setTitle(item.title);
-                          setInstructions(item.instructions ?? "");
-                          setQuestions(
-                            item.questions.map((q) => ({
-                              ...q,
-                              type:
-                                (q as Question & { kind?: Question["type"] })
-                                  .kind ?? q.type,
-                              options: (q.options ?? []).map((option) =>
-                                typeof option === "string"
-                                  ? option
-                                  : ((option as { text?: string }).text ?? ""),
-                              ),
-                              correct: (q.options ?? [])
-                                .map((option, n) =>
-                                  (option as { correct?: boolean }).correct
-                                    ? n
-                                    : -1,
-                                )
-                                .filter((n) => n >= 0),
-                            })),
-                          );
-                        }}
+                        onClick={() =>
+                          setReportId(
+                            reportId === item.id ? undefined : item.id,
+                          )
+                        }
                       >
-                        Chỉnh sửa
+                        Báo cáo
                       </Button>
+                    )}
+                    {item.status !== "draft" && (
                       <Button
+                        variant="outline"
                         size="sm"
-                        disabled={busy}
-                        onClick={() => submit("publish", item.id)}
+                        onClick={() =>
+                          setPaperId(paperId === item.id ? undefined : item.id)
+                        }
                       >
-                        Mở cho học sinh
+                        {paperId === item.id
+                          ? "Đóng bài giấy"
+                          : "Mở nhập bài giấy"}
                       </Button>
-                    </>
-                  )}
-                  {item.status === "published" && (
+                    )}
+                    {item.status === "draft" && (
+                      <>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={busy}
+                          onClick={() => {
+                            setEditing(item.id);
+                            setTitle(item.title);
+                            setInstructions(item.instructions ?? "");
+                            setQuestions(
+                              item.questions.map((q) => ({
+                                ...q,
+                                type:
+                                  (q as Question & { kind?: Question["type"] })
+                                    .kind ?? q.type,
+                                options: (q.options ?? []).map((option) =>
+                                  typeof option === "string"
+                                    ? option
+                                    : ((option as { text?: string }).text ??
+                                      ""),
+                                ),
+                                correct: (q.options ?? [])
+                                  .map((option, n) =>
+                                    (option as { correct?: boolean }).correct
+                                      ? n
+                                      : -1,
+                                  )
+                                  .filter((n) => n >= 0),
+                              })),
+                            );
+                          }}
+                        >
+                          Chỉnh sửa
+                        </Button>
+                        <Button
+                          size="sm"
+                          disabled={busy}
+                          onClick={() => submit("publish", item.id)}
+                        >
+                          Mở cho học sinh
+                        </Button>
+                      </>
+                    )}
                     <Button
                       size="sm"
                       variant="outline"
                       disabled={busy}
-                      onClick={() => submit("close", item.id)}
+                      onClick={() => {
+                        setEditing(undefined);
+                        setTitle(item.title + " (bản sao)");
+                        setInstructions(item.instructions ?? "");
+                        setQuestions(
+                          item.questions.map((q) => ({
+                            ...q,
+                            options: (q.options ?? []).map((option) =>
+                              typeof option === "string"
+                                ? option
+                                : ((option as { text?: string }).text ?? ""),
+                            ),
+                            correct: (q.options ?? [])
+                              .map((option, n) =>
+                                (option as { correct?: boolean }).correct
+                                  ? n
+                                  : -1,
+                              )
+                              .filter((n) => n >= 0),
+                          })),
+                        );
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                      }}
                     >
-                      Đóng bài
+                      <Copy aria-hidden /> Sao chép
                     </Button>
-                  )}
+                    {item.status === "published" && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={busy}
+                        onClick={() => submit("close", item.id)}
+                      >
+                        Đóng bài
+                      </Button>
+                    )}
+                  </div>
                 </div>
-              </div>
-              <AttemptList
-                item={item}
-                students={query.data?.students ?? students}
-                busy={busy}
-                grant={grantRetake}
-              />
-              {paperId === item.id && (
-                <div className="mt-4 border-t pt-4">
-                  <PaperResults
-                    base={base}
-                    classCode={classCode}
-                    assessmentId={item.id}
-                    title={item.title}
-                    questions={item.questions}
-                    students={query.data?.students ?? students}
-                  />
-                </div>
-              )}
-              {reportId === item.id && (
-                <div className="mt-4 border-t pt-4">
-                  <AssessmentReport
-                    base={base}
-                    assessmentId={item.id}
-                    listPath={path}
-                  />
-                </div>
-              )}
-            </article>
-          ))}
+                <AttemptList
+                  item={item}
+                  students={query.data?.students ?? students}
+                  busy={busy}
+                  grant={grantRetake}
+                />
+                {paperId === item.id && (
+                  <div className="mt-4 border-t pt-4">
+                    <PaperResults
+                      base={base}
+                      classCode={classCode}
+                      assessmentId={item.id}
+                      title={item.title}
+                      questions={item.questions}
+                      students={query.data?.students ?? students}
+                    />
+                  </div>
+                )}
+                {reportId === item.id && (
+                  <div className="mt-4 border-t pt-4">
+                    <AssessmentReport
+                      base={base}
+                      assessmentId={item.id}
+                      listPath={path}
+                    />
+                  </div>
+                )}
+              </article>
+            ))}
         </div>
       </CardContent>
     </Card>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Send, ClipboardCheck, BookOpen } from "lucide-react";
 import {
   Dialog,
@@ -135,6 +135,7 @@ function PracticeCard({
   const [answers, setAnswers] = useState<Record<number, number[]>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  useLeaveWarning(Object.values(answers).some(picks=>picks.length>0));
   const submit = async () => {
     if (!access.token) return setError("Cần liên kết cá nhân để luyện tập.");
     setBusy(true);
@@ -305,6 +306,18 @@ function PracticeCard({
   );
 }
 
+function useLeaveWarning(enabled: boolean) {
+  useEffect(() => {
+    if(!enabled) return;
+    function warn(event: BeforeUnloadEvent) {
+      event.preventDefault();
+      event.returnValue = "";
+    }
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload",warn);
+  },[enabled]);
+}
+
 function AssessmentCard({
   access,
   assessment,
@@ -314,6 +327,7 @@ function AssessmentCard({
   assessment: Assessment;
   onUpdated: (item: Assessment) => void;
 }) {
+
   const [answers, setAnswers] = useState<
     Record<number, { selected: number[]; response: string }>
   >(() =>
@@ -328,6 +342,10 @@ function AssessmentCard({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [confirming, setConfirming] = useState(false);
+  const [saved, setSaved] = useState(answers);
+  const [saving, setSaving] = useState(false);
+  const pending = useRef(false);
+  const dirty = saved !== answers;
   const started = Boolean(assessment.attempt);
   const closed = assessment.status !== "published";
   const submitted = started && assessment.attempt?.status !== "in_progress";
@@ -336,7 +354,10 @@ function AssessmentCard({
       (q) => !answers[q.id]?.selected.length && !answers[q.id]?.response.trim(),
     ).length ?? 0;
   async function refresh(action: "start" | "save" | "submit") {
-    setBusy(true);
+    if(pending.current) return;
+    pending.current = true;
+    if(action === "save") setSaving(true);
+    else setBusy(true);
     setError("");
     setNotice("");
     try {
@@ -353,31 +374,37 @@ function AssessmentCard({
         assessment.attempt?.attemptNo,
       );
       const next = result.assessments.find((a) => a.id === assessment.id);
-      if (next) {
-        onUpdated(next);
-        setAnswers(
-          Object.fromEntries(
-            (next.attempt?.answers ?? []).map((a) => [
-              a.question,
-              { selected: a.selected, response: a.response },
-            ]),
-          ),
-        );
+      if (!next?.attempt) throw new Error("Hãy kiểm tra lại trạng thái bài.");
+      onUpdated(next);
+      if (action === "save") setSaved(answers);
+      else {
+        const restored = Object.fromEntries(next.attempt.answers.map(a => [a.question, {selected:a.selected,response:a.response}]));
+        setAnswers(restored);
+        setSaved(restored);
       }
       setNotice(
         action === "submit"
           ? ""
           : action === "save"
-            ? "Đã lưu bản nháp."
+            ? ""
             : "Đã bắt đầu bài kiểm tra.",
       );
     } catch (e) {
       setError((e as Error).message);
     } finally {
+      pending.current = false;
+      setSaving(false);
       setBusy(false);
     }
   }
   const questions = assessment.questions ?? [];
+  const editing = started && !submitted && !closed;
+  useEffect(() => {
+    if(!editing || !dirty || saving || busy || confirming || error) return;
+    const timer = window.setTimeout(() => void refresh("save"),1200);
+    return () => window.clearTimeout(timer);
+  },[answers,dirty,editing,saving,busy,confirming,error]);
+  useLeaveWarning(editing && (dirty || busy));
   return (
     <Card>
       <CardHeader>
@@ -416,8 +443,20 @@ function AssessmentCard({
         {started && !closed && !submitted && (
           <p role="status">
             Đã trả lời {questions.length - unanswered}/{questions.length} câu.
-            Chọn Lưu bài làm để tiếp tục sau.
+            {" "}{saving ? "Đang lưu…" : dirty ? "Chưa lưu thay đổi." : "Bài làm được lưu tự động."}
           </p>
+        )}
+        {editing && questions.length > 1 && (
+          <nav className="flex flex-wrap gap-2" aria-label={"Điều hướng câu hỏi • "+assessment.title}>
+            {questions.map((q,i) => {
+              const done = !!(answers[q.id]?.selected.length || answers[q.id]?.response.trim());
+              return <Button type="button" key={q.id} variant={done?"secondary":"outline"} className="min-h-10 min-w-10"
+                aria-label={`Đến câu ${i+1}, ${done?"đã trả lời":"chưa trả lời"}`}
+                onClick={()=>document.getElementById("question-"+q.id)?.focus()}>
+                {i+1}{done?" ✓":""}
+              </Button>
+            })}
+          </nav>
         )}
         {!access.token && !closed && (
           <Notice tone="info" title="Bài kiểm tra">
@@ -472,10 +511,13 @@ function AssessmentCard({
           !closed &&
           !submitted &&
           questions.map((q, i) => {
+
             const value = answers[q.id] ?? { selected: [], response: "" };
             return (
               <div
                 key={q.id}
+                id={"question-"+q.id}
+                tabIndex={-1}
                 role="group"
                 aria-label={`Câu ${i + 1}`}
                 className="grid min-w-0 gap-2 rounded-lg border p-3 wrap-anywhere"
@@ -498,7 +540,7 @@ function AssessmentCard({
                     value={value.response}
                     disabled={busy}
                     onChange={(e) => {
-                      setNotice("");
+                      setError(""); setNotice("");
                       setAnswers({
                         ...answers,
                         [q.id]: { ...value, response: e.target.value },
@@ -526,7 +568,7 @@ function AssessmentCard({
                                 : checked
                                   ? value.selected.filter((id) => id !== o.id)
                                   : [...value.selected, o.id];
-                            setNotice("");
+                            setError(""); setNotice("");
                             setAnswers({
                               ...answers,
                               [q.id]: { ...value, selected },
@@ -546,12 +588,12 @@ function AssessmentCard({
           <div className="flex flex-wrap gap-2">
             <Button
               variant="outline"
-              disabled={busy}
+              disabled={busy || saving}
               onClick={() => void refresh("save")}
             >
               Lưu bài làm
             </Button>
-            <Button disabled={busy} onClick={() => setConfirming(true)}>
+            <Button disabled={busy || saving} onClick={() => setConfirming(true)}>
               Nộp bài kiểm tra
             </Button>
             <Dialog open={confirming} onOpenChange={setConfirming}>
@@ -810,6 +852,7 @@ function Answer({
   const [draft, setDraft] = useState(saved);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  useLeaveWarning(saved !== draft.trim());
   const id = "answer-" + assignment.id;
   return (
     <form

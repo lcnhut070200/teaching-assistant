@@ -19,6 +19,10 @@ Tài liệu này giúp giáo viên tự sử dụng toàn bộ hệ thống mà 
 
 > **Lưu ý:** Mã mời chỉ dùng một lần. Không gửi mật khẩu hoặc mã mời qua nhóm chat.
 
+## 1.2. Sử dụng Trang chủ giáo viên
+
+Sau khi đăng nhập vào năm học đã lưu, **Trang chủ** hiển thị năm học, tuần hiện tại, số lớp và tình trạng tài liệu. Dùng các nút nhanh để tiếp tục báo giảng, quản lý học sinh, tạo bài kiểm tra, tạo bộ ôn tập, mở lớp chủ nhiệm hoặc thay đổi thiết lập. Chọn **Kiểm tra tài liệu** khi một khối còn thiếu PPCT hoặc giáo án.
+
 ## 2. Thiết lập năm học và thời khóa biểu
 
 ![Thiết lập năm học](user-guide/screenshots/02-setup.png)
@@ -139,6 +143,8 @@ Kiểm tra tên lớp và thẻ **Tiến độ của em**. **Đang làm** đếm
 8. Chọn **Đóng bài** khi không nhận thêm bài làm.
 
 > **Lưu ý:** Đề đã mở không thể sửa nội dung. Mỗi học sinh có một lượt ban đầu và có thể tiếp tục bản nháp bằng liên kết riêng.
+
+Dùng ô tìm kiếm và bộ lọc trạng thái để tìm bản nháp, bài đang mở hoặc bài đã đóng. Chọn **Sao chép** để tạo bản nháp mới giữ nguyên câu hỏi và đáp án. Trong lúc học sinh làm bài, câu trả lời được tự lưu sau một khoảng dừng ngắn. Thanh điều hướng câu hỏi đánh dấu câu đã trả lời và phù hợp với màn hình điện thoại.
 
 ## 6.2.1. Tiếp tục và nộp bài kiểm tra
 
