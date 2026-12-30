@@ -421,24 +421,29 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
       <div className="grid gap-5">
         <div className="flex flex-wrap items-center gap-3">
           <Badge variant="secondary">Tiếng Anh</Badge>
-          <Choice
-            label="Năm học"
-            disabled={busy || setup || uploading}
-            options={years.map((y) => y + " – " + (y + 1))}
-            value={years.indexOf(year)}
-            change={async (i) => {
-              if (!(await canLeave())) return;
-              setCategory(undefined);
-              chooseClass("");
-              setSelectedGrade(0);
-              setCurrentPage("home");
-              setYear(years[i]);
-              setWeek(undefined);
-              remember(years[i], undefined, "home");
-              saveYear.reset();
-              save.reset();
-            }}
-          />
+          <div className="grid gap-1">
+            <span className="px-1 text-xs font-medium text-muted-foreground">
+              Năm học đang chọn
+            </span>
+            <Choice
+              label="Năm học đang chọn"
+              disabled={busy || setup || uploading}
+              options={years.map((y) => y + " – " + (y + 1))}
+              value={years.indexOf(year)}
+              change={async (i) => {
+                if (!(await canLeave())) return;
+                setCategory(undefined);
+                chooseClass("");
+                setSelectedGrade(0);
+                setCurrentPage("home");
+                setYear(years[i]);
+                setWeek(undefined);
+                remember(years[i], undefined, "home");
+                saveYear.reset();
+                save.reset();
+              }}
+            />
+          </div>
           {["files", "week", "export", "utilities"].includes(active) && (
             <Choice
               label="Tuần học"
@@ -579,7 +584,14 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
             )}
             {(active === "settings" || classDirty) && (
               <div hidden={active !== "settings"} className="min-w-0">
-                <h1 className="mb-4 text-2xl font-semibold">Năm học</h1>
+                <h1 className="mb-2 text-2xl font-semibold">
+                  Thiết lập năm học {year}–{year + 1}
+                </h1>
+                <p className="mb-4 text-muted-foreground">
+                  Bạn đang thiết lập năm học đã chọn ở phía trên. Nếu có nhiều
+                  năm học, hãy đổi năm trước khi nhập ngày bắt đầu và danh sách
+                  lớp.
+                </p>
                 <PlanForm
                   key={base}
                   year={year}
