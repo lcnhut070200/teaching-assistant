@@ -102,7 +102,7 @@ Follow the [roadmap](LEARNING-WORKSPACE-ROADMAP.md) and [assessment requirements
 
 ## Phase 2F — Student workspace pilot
 
-**Status** Implemented locally. Teacher acceptance pending. The backend suite passed 110 tests and skipped one optional benchmark. Browser checks covered private progress, saved drafts, retry after a lost response, pending submissions, retakes and practice feedback. The frontend build and Storybook accessibility checks passed.
+**Status** Implemented locally. Teacher acceptance pending. The backend suite ran 110 tests, with 109 passing and one optional benchmark skipped. Browser checks covered private progress, saved drafts, retry after a lost response, pending submissions, retakes and practice feedback. The frontend build and Storybook accessibility checks passed.
 
 **Pilot** Use two synthetic pupils. Save one draft, refresh the teacher view and verify one pupil is working and one has yet to start. Submit the draft, verify one submission, then rotate links and check that old links fail. Record observations without copying private links.
 
