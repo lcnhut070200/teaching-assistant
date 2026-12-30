@@ -114,7 +114,7 @@ During an assessment, the draft saves automatically after an answer changes. Num
 
 Use the assessment search box and status filter to find a draft, open or closed assessment. Select **Duplicate** to create a new draft with the same questions and answer key. During a student attempt, answers save automatically after a short pause. The question navigator marks answered questions and allows the student to continue on a phone.
 
-To start from an existing document, upload a DOCX or PDF in the import panel and select **Preview imported questions**. Review every parsed prompt, option and answer before saving the draft. You can also download the plain-text template.
+To start from an existing document, upload a DOCX or PDF in the import panel and select **Preview imported questions**. Review every parsed prompt, option and answer before saving the draft. You can also download the Word template.
 
 Open **Results** to filter submitted attempts by assessment, student and date. The table shows attempt number, Vietnam time and score. Select **Download Excel** to export only the currently filtered rows.
 

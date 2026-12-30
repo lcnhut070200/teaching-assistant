@@ -150,7 +150,7 @@ Trong bài kiểm tra, hệ thống tự lưu bản nháp sau khi em thay đổi
 
 Dùng ô tìm kiếm và bộ lọc trạng thái để tìm bản nháp, bài đang mở hoặc bài đã đóng. Chọn **Sao chép** để tạo bản nháp mới giữ nguyên câu hỏi và đáp án. Trong lúc học sinh làm bài, câu trả lời được tự lưu sau một khoảng dừng ngắn. Thanh điều hướng câu hỏi đánh dấu câu đã trả lời và phù hợp với màn hình điện thoại.
 
-Để bắt đầu từ tài liệu có sẵn, tải DOCX hoặc PDF trong khu vực nhập đề rồi chọn **Xem trước đề nhập**. Kiểm tra từng câu hỏi, lựa chọn và đáp án đã nhận dạng trước khi lưu bản nháp. Bạn cũng có thể tải mẫu văn bản đơn giản.
+Để bắt đầu từ tài liệu có sẵn, tải DOCX hoặc PDF trong khu vực nhập đề rồi chọn **Xem trước đề nhập**. Kiểm tra từng câu hỏi, lựa chọn và đáp án đã nhận dạng trước khi lưu bản nháp. Bạn cũng có thể tải mẫu Word.
 
 Mở **Kết quả** để lọc lượt nộp theo bài kiểm tra, học sinh và ngày. Bảng hiển thị lần làm, thời gian Việt Nam và điểm. Chọn **Tải Excel** để xuất đúng các dòng đang hiển thị.
 
