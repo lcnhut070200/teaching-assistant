@@ -230,6 +230,19 @@ Chọn **Nhập thủ công**, nhập họ tên, mã học sinh và nhóm, sau �
 
 > **Lưu ý:** Lượt nộp được cộng theo từng bài trong ngày, gồm cả lần làm lại. Giờ hiển thị là giờ nộp gần nhất theo giờ Việt Nam. Nhật ký chỉ hiển thị tiêu đề thông báo. Không đưa thông tin cá nhân vào tiêu đề.
 
+## 6.12. In phiếu và nhập kết quả bài giấy
+
+![Nhập kết quả bài giấy](user-guide/screenshots/24-paper-results.png)
+
+1. Trong **Kiểm tra**, chọn bài đã mở hoặc đã đóng rồi chọn **Mở nhập bài giấy**.
+2. Nhập đủ đáp án tham khảo cho từng câu và chọn **Lưu đáp án**. Chọn **In phiếu trả lời** để in phiếu trống cho học sinh hoặc **In đáp án** để in bản dành cho giáo viên.
+3. Nhập điểm và nhận xét cho từng học sinh rồi chọn **Lưu điểm bài giấy**. Nếu thay đổi kết quả đã lưu, xác nhận lần lưu thứ hai.
+4. Kiểm tra thông báo thành công và tải lại trang để xác nhận dữ liệu đã được lưu.
+
+> **Lưu ý:** Kết quả bài giấy tách biệt với bài làm trực tuyến, không ghi đè điểm trực tuyến và không xuất hiện trong báo cáo trực tuyến. Chức năng này không tự chấm hoặc quét phiếu.
+
+> Khi sửa đáp án hoặc kết quả đã lưu, cần nhấn lưu lần thứ hai để xác nhận. Nếu dữ liệu đã bị thay đổi ở tab khác, hãy tải lại bài giấy rồi nhập lại phần sửa.
+
 ## 7. Lỗi thường gặp
 
 | Tình huống | Cách xử lý |

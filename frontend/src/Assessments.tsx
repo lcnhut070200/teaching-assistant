@@ -9,6 +9,7 @@ import { Label } from "./components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "./components/ui/card";
 import { Notice } from "./Notice";
 import { AssessmentReport } from "./AssessmentReport";
+import { PaperResults } from "./PaperResults";
 import { Checkbox } from "./components/ui/checkbox";
 import {
   Select,
@@ -30,7 +31,7 @@ type Assessment = {
   title: string;
   instructions?: string;
   status: "draft" | "published" | "closed";
-  questions: Question[];
+  questions: (Question & { id: number })[];
   completion?: number;
   submissions?: number;
   attempts?: {
@@ -61,6 +62,7 @@ const blank = (): Question => ({
 /** Teacher assessment authoring. The API accepts GET /assessments/?class=CODE and FormData actions create, publish, close. */
 export function Assessments({ base = "", classCode, students = [] }: Props) {
   const [reportId, setReportId] = useState<number>();
+  const [paperId, setPaperId] = useState<number>();
   const path = `${base}assessments/?class=${encodeURIComponent(classCode)}`;
   const client = useQueryClient();
   const query = useQuery({
@@ -372,7 +374,7 @@ export function Assessments({ base = "", classCode, students = [] }: Props) {
                         : "Đã đóng"}
                   </p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   {item.status !== "draft" && (
                     <Button
                       size="sm"
@@ -382,6 +384,19 @@ export function Assessments({ base = "", classCode, students = [] }: Props) {
                       }
                     >
                       Báo cáo
+                    </Button>
+                  )}
+                  {item.status !== "draft" && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        setPaperId(paperId === item.id ? undefined : item.id)
+                      }
+                    >
+                      {paperId === item.id
+                        ? "Đóng bài giấy"
+                        : "Mở nhập bài giấy"}
                     </Button>
                   )}
                   {item.status === "draft" && (
@@ -445,6 +460,18 @@ export function Assessments({ base = "", classCode, students = [] }: Props) {
                 busy={busy}
                 grant={grantRetake}
               />
+              {paperId === item.id && (
+                <div className="mt-4 border-t pt-4">
+                  <PaperResults
+                    base={base}
+                    classCode={classCode}
+                    assessmentId={item.id}
+                    title={item.title}
+                    questions={item.questions}
+                    students={query.data?.students ?? students}
+                  />
+                </div>
+              )}
               {reportId === item.id && (
                 <div className="mt-4 border-t pt-4">
                   <AssessmentReport

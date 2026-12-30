@@ -437,3 +437,24 @@ class ClassAnnouncement(models.Model):
                 name="unique_announcement_request",
             )
         ]
+
+
+class PaperAnswerKey(models.Model):
+    assessment = models.OneToOneField(Assessment, on_delete=models.CASCADE, related_name="paper_key")
+    answers = models.JSONField(default=list)
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+
+
+class PaperResult(models.Model):
+    assessment = models.ForeignKey(Assessment, on_delete=models.CASCADE, related_name="paper_results")
+    student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name="paper_results")
+    score = models.PositiveSmallIntegerField(default=0)
+    max_score = models.PositiveSmallIntegerField(default=0)
+    answers = models.JSONField(default=list)
+    comment = models.TextField(max_length=1000, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["assessment", "student"], name="unique_paper_result")]

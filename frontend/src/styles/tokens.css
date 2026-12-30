@@ -272,3 +272,20 @@
   #attendance-print * { color: black; overflow: visible; white-space: normal; overflow-wrap: anywhere; }
   #attendance-print tr { break-inside: avoid; }
 }
+
+#paper-print { display: none; }
+@media print {
+  body:has(#paper-print) > :not(#paper-print) { display: none !important; }
+  #paper-print {
+    display: block;
+    color: black;
+    background: white;
+    font: 12pt/1.45 Arial, sans-serif;
+    overflow-wrap: anywhere;
+  }
+  #paper-print header { break-after: avoid; border-bottom: 2pt solid; padding-bottom: 3mm; }
+  #paper-print article { break-inside: avoid; padding: 4mm 0; border-bottom: 0.5pt solid #aaa; }
+  #paper-print .paper-option { display: flex; gap: 3mm; margin: 2mm 0; break-inside: avoid; }
+  #paper-print .paper-box { flex: none; height: 4mm; width: 4mm; margin-top: 1mm; border: 1pt solid; }
+  #paper-print .paper-lines { height: 10mm; margin-top: 10mm; border-block: 0.5pt dotted; }
+}

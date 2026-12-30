@@ -184,7 +184,20 @@ Students can read through the shared link without an account. A private link let
 
 > Daily submission totals include retakes. Each test shows its latest submission time for the day in Vietnam time. The timeline includes titles, so keep personal information out of them. It excludes private notes, announcement bodies and individual links.
 
-## 14. Common issues
+## 14. Print paper sheets and enter paper results
+
+![Paper answer entry](user-guide/screenshots/24-paper-results.png)
+
+1. In **Kiểm tra**, open a published or closed assessment and select **Mở nhập bài giấy**.
+2. Enter every reference answer and select **Lưu đáp án**. Use **In phiếu trả lời** for blank student sheets or **In đáp án** for the teacher copy.
+3. Enter a score and comment for each student and select **Lưu điểm bài giấy**. Confirm a second save when replacing an existing result.
+4. Check the success message and reload to verify the saved result.
+
+> Paper results are separate from online attempts and online reports. This version does not scan or automatically grade paper.
+
+> Editing a saved key or result requires a second confirmation click. If another tab changed the same record, reload the paper panel before editing again.
+
+## 15. Common issues
 
 | Issue | Action |
 |---|---|
@@ -195,6 +208,6 @@ Students can read through the shared link without an account. A private link let
 | Preview expired | Upload and preview the roster again. |
 | Student link does not open | Ask the teacher to verify or rotate the links. |
 
-## 15. Minimum security rules
+## 16. Minimum security rules
 
 Use only the minimum student data needed for class work. Do not share private links. Sign out on shared computers. Delete a roster when it is no longer needed and report suspected link disclosure to the administrator.

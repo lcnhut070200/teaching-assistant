@@ -80,7 +80,7 @@ Follow the [roadmap](LEARNING-WORKSPACE-ROADMAP.md) and [assessment requirements
 
 **Next steps**
 
-1. Add printable answer sheets, answer keys and manual entry before optional scanning.
+1. Add printable answer sheets, answer keys and manual entry before optional scanning. **Implemented locally:** paper sheets and manual results are separate from online attempts. Browser checks cover privacy, mobile layout, print content, reload and class isolation. Saved keys and scores use optimistic version checks. OCR and automatic paper grading remain out of scope until a separate reliability review.
 2. Test ambiguous marks, upload failure and recovery.
 
 **Goal** Support recurring classroom coordination without adding school-wide administration.
