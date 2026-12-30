@@ -30,7 +30,7 @@ type Assessment = {
   id: number;
   title: string;
   instructions?: string;
-  status: "draft" | "published" | "closed";
+  status: "draft" | "published" | "closed" | "expired";
   questions: (Question & { id: number })[];
   completion?: number;
   submissions?: number;
@@ -371,7 +371,9 @@ export function Assessments({ base = "", classCode, students = [] }: Props) {
                       ? "Bản nháp"
                       : item.status === "published"
                         ? "Đang mở"
-                        : "Đã đóng"}
+                        : item.status === "expired"
+                          ? "Đã hết hạn"
+                          : "Đã đóng"}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -509,14 +511,40 @@ function AttemptList({
   );
   const latest = new Map<string, (typeof attempts)[number]>();
   for (const a of attempts) if (!latest.has(a.code)) latest.set(a.code, a);
-  const count = new Set(
+  // A pending retake must not erase the first completed submission.
+  const submitted = new Set(
     attempts.filter((a) => a.status !== "in_progress").map((a) => a.code),
-  ).size;
+  );
+  const missing = students.filter((s) => !submitted.has(s.code));
+  const unfinished = item.status === "published" ? "Đang làm" : "Dở dang";
+  const started = missing.filter((s) => latest.has(s.code)).length;
   return (
     <>
-      <p className="mt-2 text-sm">
-        Đã nộp: {count}/{students.length}
-      </p>
+      <div className="mt-2 grid gap-1 text-sm">
+        <p>
+          Đã nộp: {submitted.size}/{students.length}
+        </p>
+        {!students.length ? (
+          <p>Lớp chưa có học sinh.</p>
+        ) : missing.length ? (
+          <details>
+            <summary className="cursor-pointer font-medium">
+              Chưa nộp: {missing.length} · Chưa bắt đầu:{" "}
+              {missing.length - started} · {unfinished}: {started}
+            </summary>
+            <ul className="mt-2 grid gap-1 wrap-anywhere">
+              {missing.map((s) => (
+                <li key={s.code}>
+                  {s.name} ({s.code}) ·{" "}
+                  {latest.has(s.code) ? unfinished : "Chưa bắt đầu"}
+                </li>
+              ))}
+            </ul>
+          </details>
+        ) : (
+          <p>Cả lớp đã nộp bài.</p>
+        )}
+      </div>
       <ul className="mt-2 grid gap-2 text-sm">
         {attempts.map((a) => {
           const current = latest.get(a.code) === a;
@@ -530,7 +558,7 @@ function AttemptList({
               <span>
                 {name} ({a.code}) · Lần {a.attemptNo ?? 1}:{" "}
                 {a.status === "in_progress"
-                  ? "Đang làm"
+                  ? unfinished
                   : a.score + "/" + a.maxScore}{" "}
                 · {current ? "Hiện tại" : "Lần trước"}
                 {a.status === "needs_review" ? " · Chờ chấm" : ""}

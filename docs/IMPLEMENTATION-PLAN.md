@@ -4,9 +4,7 @@ This plan extends the stable teaching-report MVP while teacher acceptance testin
 
 ## Current status — 30 December 2026
 
-The local implementation has completed Phases 2A–2E. The latest commit, `52d7243 Add CSV paper score import`, adds preview-first CSV import for paper scores with atomic confirmation, formula-safe validation, class isolation, optimistic conflict checks and retry safety. Backend, frontend and browser verification passed. Production remains on the last accepted release until teacher pilot acceptance is recorded.
-
-The next implementation target is Phase 2F, the student workspace pilot. This work will clarify the student entry and assignment states, improve feedback and recovery on mobile, and add evidence for expired or rotated links. OCR, student accounts and multi-school administration are deferred and receive no implementation work in this plan.
+Phases 2A–2F are implemented locally. The next step is the [teacher pilot](ACCEPTANCE-CHECKLIST-VI.md). Production rollout is pending. OCR, student accounts and multi-school administration remain deferred.
 
 Follow the [roadmap](LEARNING-WORKSPACE-ROADMAP.md) and [assessment requirements](LEARNING-WORKSPACE-PRD.md). Record engineering verification and teacher acceptance separately. Continue independent local development while pilot feedback is pending. Keep production on the last accepted release.
 
@@ -88,7 +86,7 @@ Follow the [roadmap](LEARNING-WORKSPACE-ROADMAP.md) and [assessment requirements
 
 **CSV import** Implemented locally. UTF-8 CSV files have preview-only validation, atomic confirmation, formula-safe rejection, class isolation, version conflict protection and no partial writes. Browser checks cover invalid rows, duplicates, unknown students, mobile layout, reload, retry after a lost response and online isolation.
 
-**Next steps** Run the teacher pilot and collect observations from the existing student and teacher journeys. Then implement Phase 2F. Keep manual entry and CSV import as the supported paper workflows.
+**Next steps** Run the teacher pilot and collect observations from the existing student and teacher journeys. Keep manual entry and CSV import as the supported paper workflows.
 
 **Goal** Support recurring classroom coordination without adding school-wide administration.
 
@@ -104,11 +102,13 @@ Follow the [roadmap](LEARNING-WORKSPACE-ROADMAP.md) and [assessment requirements
 
 ## Phase 2F — Student workspace pilot
 
-**Status** Planned. This is the next development phase after teacher pilot feedback.
+**Status** Implemented locally. Teacher acceptance pending. The backend suite passed 110 tests and skipped one optional benchmark. Browser checks covered private progress, saved drafts, retry after a lost response, pending submissions, retakes and practice feedback. The frontend build and Storybook accessibility checks passed.
+
+**Pilot** Use two synthetic pupils. Save one draft, refresh the teacher view and verify one pupil is working and one has yet to start. Submit the draft, verify one submission, then rotate links and check that old links fail. Record observations without copying private links.
 
 **Goal** Make the account-free student journey understandable, recoverable and safe on mobile while giving teachers useful assignment-status evidence.
 
-**Deliverables** Clear student entry state, assignment progress and completion state, private result/feedback state, expired-link and rotated-link messages, failed-submit recovery, and teacher indicators for incomplete submissions.
+**Deliverables** Clear student entry state, assignment progress and completion state, private practice feedback and assessment submission status, deadline and invalid-link guidance, failed-submit recovery, and teacher indicators for incomplete submissions.
 
 **Verification** Browser journeys for first open, resume, submit, retry after a lost response, expired link, rotated link and cross-student isolation. Include keyboard, mobile and empty-state checks. Update both user guides and the Vietnamese PDF.
 

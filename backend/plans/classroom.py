@@ -371,6 +371,7 @@ def work(request):
     )
     return JsonResponse(
         dict(
+            classCode=roster.class_code,
             assignments=[
                 dict(
                     id=a.pk,

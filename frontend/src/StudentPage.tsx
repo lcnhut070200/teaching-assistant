@@ -13,6 +13,7 @@ import { Button } from "./components/ui/button";
 import { Textarea } from "./components/ui/textarea";
 import { Label } from "./components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "./components/ui/card";
+import { Badge } from "./components/ui/badge";
 import { Notice } from "./Notice";
 import { ThemePicker } from "./components/shared/ThemePicker";
 
@@ -33,6 +34,7 @@ async function work({ join, token }: Access, id?: number, answer?: string) {
     body.set("answer", answer?.trim() ?? "");
   }
   return api<{
+    classCode: string;
     assignments: Assignment[];
     announcements?: {
       id: number;
@@ -121,14 +123,15 @@ async function practiceRequest(
 }
 function PracticeCard({
   access,
-  initial,
+  item,
+  onUpdated,
 }: {
   access: Access;
-  initial: PracticeItem;
+  item: PracticeItem;
+  onUpdated: (item: PracticeItem) => void;
 }) {
-  const [item, setItem] = useState(initial);
   const [key, setKey] = useState(() => crypto.randomUUID());
-  const [review, setReview] = useState(!!initial.latest);
+  const [review, setReview] = useState(!!item.latest);
   const [answers, setAnswers] = useState<Record<number, number[]>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -148,7 +151,7 @@ function PracticeCard({
       );
       const next = result.sets.find((x) => x.id === item.id);
       if (next) {
-        setItem(next);
+        onUpdated(next);
         setReview(true);
       }
       setAnswers({});
@@ -162,12 +165,14 @@ function PracticeCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
+        <CardTitle className="flex items-center gap-2 wrap-anywhere">
           <BookOpen aria-hidden />
           {item.title}
         </CardTitle>
         {item.instructions && (
-          <p className="text-sm text-muted-foreground">{item.instructions}</p>
+          <p className="text-sm text-muted-foreground wrap-anywhere">
+            {item.instructions}
+          </p>
         )}
       </CardHeader>
       <CardContent className="grid gap-4">
@@ -243,7 +248,10 @@ function PracticeCard({
           item.status === "published" && (
             <>
               {questions.map((q, i) => (
-                <div key={q.id} className="grid gap-2 rounded-lg border p-3">
+                <div
+                  key={q.id}
+                  className="grid min-w-0 gap-2 rounded-lg border p-3 wrap-anywhere"
+                >
                   <p className="font-medium">
                     Câu {i + 1} · {q.points} điểm
                   </p>
@@ -255,6 +263,7 @@ function PracticeCard({
                       <Button
                         type="button"
                         key={o.id}
+                        className="h-auto min-h-10 justify-start py-2 text-left whitespace-pre-wrap wrap-anywhere"
                         variant={checked ? "secondary" : "outline"}
                         aria-pressed={checked}
                         disabled={busy}
@@ -298,17 +307,18 @@ function PracticeCard({
 
 function AssessmentCard({
   access,
-  assessment: initial,
+  assessment,
+  onUpdated,
 }: {
   access: Access;
   assessment: Assessment;
+  onUpdated: (item: Assessment) => void;
 }) {
-  const [assessment, setAssessment] = useState(initial);
   const [answers, setAnswers] = useState<
     Record<number, { selected: number[]; response: string }>
   >(() =>
     Object.fromEntries(
-      (initial.attempt?.answers ?? []).map((a) => [
+      (assessment.attempt?.answers ?? []).map((a) => [
         a.question,
         { selected: a.selected, response: a.response },
       ]),
@@ -344,7 +354,7 @@ function AssessmentCard({
       );
       const next = result.assessments.find((a) => a.id === assessment.id);
       if (next) {
-        setAssessment(next);
+        onUpdated(next);
         setAnswers(
           Object.fromEntries(
             (next.attempt?.answers ?? []).map((a) => [
@@ -391,7 +401,24 @@ function AssessmentCard({
         )}
       </CardHeader>
       <CardContent className="grid gap-5">
-        {closed && <p>Đã đóng bài kiểm tra.</p>}
+        {closed && (
+          <Notice
+            tone="warning"
+            title={
+              assessment.status === "expired"
+                ? "Bài kiểm tra đã hết hạn"
+                : "Đã đóng bài kiểm tra."
+            }
+          >
+            Không thể nộp thêm bài. Nếu cần hỗ trợ, hãy liên hệ giáo viên.
+          </Notice>
+        )}
+        {started && !closed && !submitted && (
+          <p role="status">
+            Đã trả lời {questions.length - unanswered}/{questions.length} câu.
+            Chọn Lưu bài làm để tiếp tục sau.
+          </p>
+        )}
         {!access.token && !closed && (
           <Notice tone="info" title="Bài kiểm tra">
             Mở liên kết cá nhân để bắt đầu và nộp bài.
@@ -557,7 +584,8 @@ function AssessmentCard({
         {notice && <Notice tone="success" title={notice} />}
         {error && (
           <Notice tone="error" title="Không thể cập nhật bài">
-            {error}
+            {error} Nếu mất kết nối khi nộp, hãy giữ trang này và nộp lại khi có
+            mạng.
           </Notice>
         )}
       </CardContent>
@@ -573,6 +601,8 @@ export default function StudentPage(access: Access) {
   const [assessments, setAssessments] = useState<Assessment[]>();
   const [practice, setPractice] = useState<PracticeItem[]>();
   const [error, setError] = useState("");
+  const [retry, setRetry] = useState(0);
+  const [classCode, setClassCode] = useState("");
   useEffect(() => {
     let active = true;
     api("session/")
@@ -585,6 +615,7 @@ export default function StudentPage(access: Access) {
       )
       .then(([result, assessmentResult, practiceResult]) => {
         if (active) {
+          setClassCode(result.classCode);
           setItems(result.assignments);
           setAnnouncements(result.announcements ?? []);
           setAssessments(assessmentResult.assessments);
@@ -597,7 +628,7 @@ export default function StudentPage(access: Access) {
     return () => {
       active = false;
     };
-  }, [access.join, access.token]);
+  }, [access.join, access.token, retry]);
   return (
     <main className="mx-auto grid max-w-3xl gap-4 p-4 sm:p-6">
       <header className="flex items-center justify-between gap-2">
@@ -607,13 +638,33 @@ export default function StudentPage(access: Access) {
         <ThemePicker />
       </header>
       {error ? (
-        <Notice tone="error" title="Không mở được bài tập">
-          {error}
-        </Notice>
+        <>
+          <Notice tone="error" title="Không mở được bài tập">
+            {error}
+          </Notice>
+          {(error.includes("Liên kết") || error.includes("liên kết")) && (
+            <p className="text-sm text-muted-foreground">
+              Hãy yêu cầu giáo viên gửi lại liên kết mới. Không nhập hoặc chia
+              sẻ mã liên kết ở nơi công khai.
+            </p>
+          )}
+          <Button
+            className="w-full sm:w-fit"
+            onClick={() => {
+              setError("");
+              setRetry((n) => n + 1);
+            }}
+          >
+            Thử tải lại
+          </Button>
+        </>
       ) : !items ? (
         <p role="status">Đang tải bài tập…</p>
       ) : (
         <>
+          {classCode && (
+            <p className="font-medium wrap-anywhere">Lớp {classCode}</p>
+          )}
           <Notice
             tone="info"
             title={access.token ? "Liên kết cá nhân" : "Liên kết chung của lớp"}
@@ -622,6 +673,43 @@ export default function StudentPage(access: Access) {
               ? "Không chia sẻ liên kết này. Đóng trang khi làm xong trên thiết bị dùng chung."
               : "Em có thể đọc đề tại đây. Hãy mở liên kết riêng giáo viên gửi để nộp bài."}
           </Notice>
+          {access.token && (
+            <Card aria-label="Tiến độ học tập">
+              <CardHeader>
+                <CardTitle className="text-base">Tiến độ của em</CardTitle>
+              </CardHeader>
+              <CardContent className="grid gap-3 sm:grid-cols-3">
+                <div className="flex items-center justify-between gap-2 rounded-md border p-3">
+                  <span>Tổng bài</span>
+                  <Badge variant="secondary">
+                    {(items?.length ?? 0) +
+                      (assessments?.length ?? 0) +
+                      (practice?.length ?? 0)}
+                  </Badge>
+                </div>
+                <div className="flex items-center justify-between gap-2 rounded-md border p-3">
+                  <span>Đang làm</span>
+                  <Badge variant="secondary">
+                    {assessments?.filter(
+                      (a) =>
+                        a.status === "published" &&
+                        a.attempt?.status === "in_progress",
+                    ).length ?? 0}
+                  </Badge>
+                </div>
+                <div className="flex items-center justify-between gap-2 rounded-md border p-3">
+                  <span>Đã nộp</span>
+                  <Badge variant="secondary">
+                    {(items?.filter((a) => Boolean(a.answer)).length ?? 0) +
+                      (assessments?.filter(
+                        (a) => a.attempt && a.attempt.status !== "in_progress",
+                      ).length ?? 0) +
+                      (practice?.filter((a) => Boolean(a.latest)).length ?? 0)}
+                  </Badge>
+                </div>
+              </CardContent>
+            </Card>
+          )}
           {!!announcements.length && (
             <section aria-label="Thông báo lớp" className="grid gap-3">
               <h2 className="text-xl font-semibold">Thông báo lớp</h2>
@@ -652,21 +740,56 @@ export default function StudentPage(access: Access) {
           {items.map((a) => (
             <Card key={a.id}>
               <CardHeader>
-                <CardTitle>
+                <CardTitle className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="wrap-anywhere">{a.title}</h2>
+                  {access.token && (
+                    <Badge variant={a.answer ? "secondary" : "outline"}>
+                      {a.answer ? "Đã nộp" : "Chưa nộp"}
+                    </Badge>
+                  )}
                 </CardTitle>
               </CardHeader>
               <CardContent className="grid gap-4">
                 <p className="whitespace-pre-wrap wrap-anywhere">{a.prompt}</p>
-                {access.token && <Answer access={access} assignment={a} />}
+                {access.token && (
+                  <Answer
+                    access={access}
+                    assignment={a}
+                    onSaved={(answer) =>
+                      setItems((prev) =>
+                        prev?.map((row) =>
+                          row.id === a.id ? { ...row, answer } : row,
+                        ),
+                      )
+                    }
+                  />
+                )}
               </CardContent>
             </Card>
           ))}
           {assessments?.map((test) => (
-            <AssessmentCard key={test.id} access={access} assessment={test} />
+            <AssessmentCard
+              key={test.id}
+              access={access}
+              assessment={test}
+              onUpdated={(next) =>
+                setAssessments((prev) =>
+                  prev?.map((row) => (row.id === next.id ? next : row)),
+                )
+              }
+            />
           ))}
           {practice?.map((item) => (
-            <PracticeCard key={item.id} access={access} initial={item} />
+            <PracticeCard
+              key={item.id}
+              access={access}
+              item={item}
+              onUpdated={(next) =>
+                setPractice((prev) =>
+                  prev?.map((row) => (row.id === next.id ? next : row)),
+                )
+              }
+            />
           ))}
         </>
       )}
@@ -677,9 +800,11 @@ export default function StudentPage(access: Access) {
 function Answer({
   access,
   assignment,
+  onSaved,
 }: {
   access: Access;
   assignment: Assignment;
+  onSaved: (answer: string) => void;
 }) {
   const [saved, setSaved] = useState(assignment.answer ?? "");
   const [draft, setDraft] = useState(saved);
@@ -697,6 +822,7 @@ function Answer({
         try {
           await work(access, assignment.id, draft);
           setSaved(draft.trim());
+          onSaved(draft.trim());
         } catch (e) {
           setError((e as Error).message);
         } finally {

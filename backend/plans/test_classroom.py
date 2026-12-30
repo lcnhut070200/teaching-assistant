@@ -82,6 +82,7 @@ class ClassroomTest(TestCase):
                 "/api/work/", dict(join=data["join"], action="read") | kwargs
             )
 
+        self.assertEqual(call().json()["classCode"], "4A")
         self.assertNotIn("answer", call().json()["assignments"][0])
         answer = dict(action="submit", id=data["assignments"][0]["id"], answer="Hello")
         self.assertEqual(call(**answer).status_code, 403)

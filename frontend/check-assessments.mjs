@@ -107,6 +107,10 @@ try {
   const item = teacher.locator("article").filter({ hasText: title });
   await button(item, "Mở cho học sinh").click();
   await item.getByText(/Đang mở/).waitFor();
+  const pending = item.locator("details").filter({ hasText: "Chưa nộp:" });
+  await pending
+    .getByText("Chưa nộp: 2 · Chưa bắt đầu: 2 · Đang làm: 0")
+    .waitFor();
   const response = await teacher.request.get(
     origin + "api/years/2026/assignments/?class=4A",
   );
@@ -133,16 +137,44 @@ try {
   const saved = student.waitForResponse(origin + "api/attempts/");
   await button(student, "Lưu bài làm").click();
   assert((await saved).ok());
+  await teacher.reload();
+  await pending
+    .getByText("Chưa nộp: 2 · Chưa bắt đầu: 1 · Đang làm: 1")
+    .click();
+  await pending.getByText("An (001) · Đang làm").waitFor();
+  await pending.getByText("Bình (002) · Chưa bắt đầu").waitFor();
+  const progress = student.locator('[aria-label="Tiến độ học tập"]');
+  await progress.getByText("Đang làm").locator("..").getByText("1").waitFor();
+  const missing = await capture(teacher, pending);
   await student.reload();
   await choice.waitFor();
   assert.equal(await choice.getAttribute("aria-pressed"), "true");
   const attempt = await capture(student, student.locator("main"));
+  await student.route(
+    "**/api/attempts/",
+    async (route) => {
+      const accepted = await route.fetch();
+      assert(accepted.ok());
+      await route.abort("failed");
+    },
+    { times: 1 },
+  );
+  await button(student, "Nộp bài kiểm tra").click();
+  await button(student, "Xác nhận nộp").click();
+  await student.getByText("Không thể cập nhật bài").waitFor();
+  assert.equal(await choice.getAttribute("aria-pressed"), "true");
   await button(student, "Nộp bài kiểm tra").click();
   await button(student, "Xác nhận nộp").click();
   await student.getByText("Đã nộp bài kiểm tra").waitFor();
+  await progress.getByText("Đã nộp").locator("..").getByText("1").waitFor();
   assert(!leaked, "Student credential appeared in a request URL");
   await teacher.reload();
   await item.getByText(/Đã nộp: 1/).waitFor();
+  await pending
+    .getByText("Chưa nộp: 1 · Chưa bắt đầu: 1 · Đang làm: 0")
+    .click();
+  await pending.getByText("Bình (002) · Chưa bắt đầu").waitFor();
+  assert.equal(await pending.locator("li").count(), 1);
   const result = await teacher.request.get(
     origin + "api/years/2026/assessments/?class=4A",
   );
@@ -157,7 +189,7 @@ try {
 
   if (process.argv.includes("--screenshots")) {
     const folder = resolve(root, "docs/user-guide/screenshots");
-    writeFileSync(resolve(folder, "11-assessment.png"), authoring);
+    writeFileSync(resolve(folder, "26-missing.png"), missing);
     writeFileSync(resolve(folder, "12-attempt.png"), attempt);
   }
   console.log(

@@ -45,6 +45,17 @@ Checklist này dùng cho một giáo viên nghiệm thu trên dữ liệu mẫu.
 - [ ] Giáo viên bấm **Cập nhật bài nộp**, kiểm tra câu trả lời hiển thị đúng học sinh.
 - [ ] Đổi tất cả liên kết. Liên kết cũ phải hết hiệu lực.
 
+## D.1. Kiểm thử tiến độ học sinh
+
+- [ ] Tạo lớp mẫu có hai học sinh. Mở một bài kiểm tra và một bộ ôn tập.
+- [ ] Mở liên kết chung trên điện thoại. Kiểm tra đúng lớp và không thấy tiến độ cá nhân.
+- [ ] Dùng liên kết riêng của học sinh thứ nhất, trả lời một câu, lưu và mở lại để kiểm tra bản nháp.
+- [ ] Tải lại trang giáo viên, mở **Chưa nộp**. Một em đang làm, một em chưa bắt đầu.
+- [ ] Nộp bài rồi kiểm tra giáo viên thấy 1/2 đã nộp. Học sinh thứ hai không xem được bài của bạn.
+- [ ] Nộp lượt ôn tập và kiểm tra kết quả, giải thích. Đổi liên kết và xác nhận liên kết cũ mất hiệu lực.
+- [ ] Ghi ngày, thiết bị, kết quả và lỗi gặp phải. Không chụp liên kết riêng.
+
+
 ## E. Kết quả kiểm thử tự động
 
 Lệnh đã chạy trong phase này:

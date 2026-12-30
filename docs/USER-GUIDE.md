@@ -87,6 +87,10 @@ Students can read through the shared link without an account. A private link let
 
 > **Note:** A private link is a bearer credential. Never post it in the class group.
 
+### Student progress and recovery
+
+With a private link, the **Your progress** panel shows the number of assigned activities, open assessments in progress and submitted activities. Each written assignment also shows **Submitted** or **Not submitted**. If loading fails, select **Reload**. If the link has expired or was rotated, ask the teacher for a new private link. A failed submission keeps the answer on screen so it can be retried.
+
 ## 7. Create an online assessment
 
 1. Open **Assessments** and select a class.
@@ -95,9 +99,20 @@ Students can read through the shared link without an account. A private link let
 4. Share the class link for the assessment information and the matching private link with each student.
 5. A student selects **Start assessment**, can select **Save answers**, then selects **Submit assessment** and **Confirm submission**.
 6. Review submissions, scores and each student's status in the assessment card. Short-text answers remain pending teacher review.
-7. Select **Close assessment** when no more submissions should be accepted.
+7. Refresh the page and expand **Chưa nộp** to distinguish students who have yet to start from those still working. A pending retake preserves the first submission in the count.
+8. Select **Close assessment** when no more submissions should be accepted.
 
 > **Note:** Published content is locked. Each student has one initial attempt and can resume an unfinished attempt with the private link.
+
+![Students still to submit](user-guide/screenshots/26-missing.png)
+
+### Resume and submit on a phone
+
+![Private assessment progress](user-guide/screenshots/12-attempt.png)
+
+1. Reopen the private link to resume saved answers and check the answered question count.
+2. If the connection drops during submission, keep the page open and retry the same submission when online. Wait for confirmation.
+3. Contact the teacher if the deadline has passed or the assessment has closed.
 
 ## 8. Review results and score short answers
 

@@ -121,7 +121,13 @@ Chọn **Nhập thủ công**, nhập họ tên, mã học sinh và nhóm, sau �
 
 > **Lưu ý:** Liên kết riêng hoạt động như chìa khóa. Không đăng liên kết này vào nhóm chung.
 
+### Theo dõi tiến độ và khôi phục
+
+Kiểm tra tên lớp và thẻ **Tiến độ của em**. **Đang làm** đếm bài kiểm tra còn mở đã bắt đầu. Nếu trang tải lỗi, chọn **Thử tải lại**. Nếu liên kết mất hiệu lực, xin giáo viên gửi liên kết mới.
+
 ## 6.2. Tạo bài kiểm tra trực tuyến
+
+![Theo dõi bài chưa nộp](user-guide/screenshots/26-missing.png)
 
 1. Mở **Kiểm tra** và chọn lớp.
 2. Nhập tên bài, hướng dẫn và thêm câu hỏi một đáp án, nhiều đáp án hoặc trả lời ngắn.
@@ -129,9 +135,18 @@ Chọn **Nhập thủ công**, nhập họ tên, mã học sinh và nhóm, sau �
 4. Gửi liên kết lớp để học sinh xem thông tin và gửi liên kết riêng cho từng học sinh làm bài.
 5. Học sinh chọn **Bắt đầu làm bài**, có thể chọn **Lưu bài làm**, sau đó chọn **Nộp bài kiểm tra** và **Xác nhận nộp**.
 6. Xem số bài đã nộp, điểm và trạng thái từng học sinh trong thẻ bài kiểm tra. Câu trả lời ngắn hiển thị trạng thái chờ chấm.
-7. Chọn **Đóng bài** khi không nhận thêm bài làm.
+7. Tải lại trang rồi mở **Chưa nộp** để xem ai chưa bắt đầu hoặc đang làm. Học sinh đã nộp lần đầu vẫn được tính khi đang làm lại.
+8. Chọn **Đóng bài** khi không nhận thêm bài làm.
 
 > **Lưu ý:** Đề đã mở không thể sửa nội dung. Mỗi học sinh có một lượt ban đầu và có thể tiếp tục bản nháp bằng liên kết riêng.
+
+## 6.2.1. Tiếp tục và nộp bài kiểm tra
+
+![Tiến độ kiểm tra trên điện thoại](user-guide/screenshots/12-attempt.png)
+
+1. Mở lại liên kết riêng để tiếp tục từ lần lưu gần nhất. Kiểm tra số câu đã trả lời trước khi nộp.
+2. Nếu mất kết nối khi nộp, giữ nguyên trang và thử nộp lại khi có mạng. Chờ thông báo **Đã nộp bài kiểm tra**.
+3. Khi bài đã hết hạn hoặc đã đóng, liên hệ giáo viên nếu cần hỗ trợ.
 
 ## 6.3. Xem báo cáo và chấm câu trả lời ngắn
 

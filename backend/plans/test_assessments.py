@@ -42,6 +42,35 @@ class AssessmentTest(TestCase):
         self.assertEqual(first['assessments'][0]['attempt']['status'],'submitted')
         self.assertEqual(second['assessments'][0]['attempt']['status'],'submitted')
         self.assertEqual(first['assessments'][0]['attempt']['answers'][0]['selected'],[good])
+    def test_private_draft_deadline_and_rotation(self):
+        from django.utils import timezone
+        from .classroom import credential
+
+        test = Assessment.objects.get(pk=self.create()["id"])
+        self.client.post(self.url, {"action": "publish", "id": test.pk})
+        guest = Client()
+        url = "/api/attempts/"
+        access = dict(join=self.roster.join_code, token=credential(self.roster, self.student), id=test.pk)
+        self.assertEqual(guest.post(url, dict(access, action="start")).status_code, 200)
+        question = test.questions.get()
+        answers = [{"question": question.pk, "selected": [question.options.first().pk]}]
+        payload = dict(access, action="save", answers=json.dumps(answers))
+        self.assertEqual(guest.post(url, payload).status_code, 200)
+        other = self.roster.students.create(student_code="S2", display_name="Bình")
+        for token in ["", credential(self.roster, other)]:
+            result = guest.post(url, dict(access, token=token)).json()["assessments"][0]
+            self.assertNotIn("attempt", result)
+            self.assertNotIn("questions", result)
+        test.refresh_from_db()
+        test.due_at = timezone.now()
+        test.save(update_fields=["due_at"])
+        self.assertEqual(guest.post(url, access).json()["assessments"][0]["status"], "expired")
+        self.assertEqual(guest.post(url, dict(payload, action="submit")).status_code, 400)
+        self.assertIsNone(test.attempts.get().submitted)
+        self.client.post("/api/years/2026/assignments/?class=4A", {"action": "rotate"})
+        for path in [url, "/api/work/", "/api/practice-attempts/"]:
+            self.assertEqual(guest.post(path, dict(access, action="read")).status_code, 404)
+
     def test_student_cannot_access_other_class(self):
         self.assertEqual(Client().post('/api/attempts/',{'join':'bad','token':'x','id':1,'action':'read'}).status_code,404)
 

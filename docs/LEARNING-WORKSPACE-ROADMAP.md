@@ -8,9 +8,7 @@ Teaching Assistant will help a teacher prepare reports, publish practice work, r
 
 ## Current position
 
-The assessment, practice, homeroom and classroom-operations slices are implemented locally and committed through `52d7243`. This includes announcements, retakes, activity history, printable paper answer sheets, manual paper results and validated CSV paper-score import. Automated backend, frontend and browser checks pass. The release is awaiting teacher-pilot acceptance and has not been deployed to production.
-
-The next delivery is a student-focused pilot pass. We will improve the student journey, assignment status and feedback using real teacher observations while keeping the no-account link model.
+Phases 2A–2F are implemented locally. The next step is a [teacher pilot](ACCEPTANCE-CHECKLIST-VI.md) with synthetic data. Record feedback and address blocking issues before production rollout.
 
 **Deferred scope** OCR or scan-assisted marking, student account registration and multi-school administration are explicitly deferred. They are not part of the current MVP or the next implementation phases and should not receive engineering work until the roadmap is deliberately reprioritized.
 
@@ -76,10 +74,12 @@ Homeroom is a separate workflow from teaching English, assigning practice or run
 
 ## Phase 2F — Student workspace pilot
 
+**Status** Implemented locally. Teacher acceptance pending. Students see class, progress, draft and submission states. Teachers can expand the list of missing submissions. Practice explanations remain private. Assessment score publication remains a Phase 3 candidate.
+
 - Make the student entry page explain the current assignment, class and required action clearly.
 - Show assignment progress and completion state without exposing private classmates' data.
 - Improve answer review, retry and teacher feedback states on small screens.
-- Add teacher-facing evidence for link rotation, expired assignments and incomplete submissions.
+- Show teachers incomplete submissions and expired assessments. Verify old links stop working after rotation.
 - Keep student access account-free for the current product scope.
 
 **Acceptance gate** A student can open an assignment, understand what to do, submit safely, recover from a failed request and see only their own result or the feedback explicitly published by the teacher.

@@ -40,6 +40,7 @@ try {
         answer = form.get("answer");
       return route.fulfill({
         json: {
+          classCode: "4A",
           assignments: [
             {
               id: 1,
@@ -55,10 +56,24 @@ try {
     await page.goto(root + "#join=fake-class");
     await page.getByText("Say hello").waitFor();
     assert.equal(await page.getByRole("textbox").count(), 0);
+    await page.route("**/api/work/", (route) => route.abort(), { times: 1 });
     await page.goto(root + "#join=fake-class&token=fake-student");
+    await page.getByRole("button", { name: "Thử tải lại" }).press("Enter");
+    await page.getByText("Lớp 4A").waitFor();
     const box = page.locator("#answer-1");
     await box.waitFor();
     assert.equal(await box.inputValue(), answer);
+    if (width === 1280 && process.argv.includes("--screenshots")) {
+      await page.evaluate(() => document.fonts.ready);
+      await page
+        .locator("main")
+        .screenshot({
+          path: new URL(
+            "../docs/user-guide/screenshots/04-student.png",
+            import.meta.url,
+          ).pathname,
+        });
+    }
     await page.locator("#answer-2").fill("draft");
     await box.fill("hello");
     await page.getByRole("button", { name: "Cập nhật bài nộp" }).click();
@@ -70,6 +85,13 @@ try {
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     );
+    await page.getByRole("button", { name: "Nộp bài", exact: true }).click();
+    await page
+      .locator('[aria-label="Tiến độ học tập"]')
+      .getByText("Đã nộp")
+      .locator("..")
+      .getByText("2")
+      .waitFor();
     await page.goto(root + "#join=fake-class&token=revoked");
     await page.getByText("Liên kết hết hạn").waitFor();
     assert.equal(await page.getByRole("textbox").count(), 0);
