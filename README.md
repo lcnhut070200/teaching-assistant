@@ -27,7 +27,7 @@ Build the Linux image from the repository root with `docker buildx build --platf
 
 See the [English user guide](docs/USER-GUIDE.md) for step-by-step instructions and screenshots. Vietnamese users can use the [Markdown guide](docs/USER-GUIDE-VI.md) or the [print-ready PDF guide](docs/USER-GUIDE-VI.pdf).
 
-Update both guides and the Vietnamese PDF whenever you add or change a user-facing feature. Follow the [guide maintenance policy](docs/USER-GUIDE-MAINTENANCE.md).
+Update both guides and the Vietnamese PDF whenever you add or change a user-facing feature. The [learning workspace roadmap](docs/LEARNING-WORKSPACE-ROADMAP.md) defines the next feature slices. Follow the [guide maintenance policy](docs/USER-GUIDE-MAINTENANCE.md).
 
 Use the [Vietnamese acceptance checklist](docs/ACCEPTANCE-CHECKLIST-VI.md) for a teacher walkthrough.
 
