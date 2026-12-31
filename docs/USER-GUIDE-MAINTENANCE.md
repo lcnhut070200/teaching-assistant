@@ -27,3 +27,23 @@ For refactors, dependency upgrades, deployment-only changes or internal fixes wi
 A user-facing pull request is incomplete when the guide, screenshots or printable PDF omit the changed workflow. Reviewers should test the documented steps from a clean account or a safe fixture before approving.
 
 Before publication, follow the [release checks](RELEASE-CHECKS.md) and verify that the guide screenshots match the tested build.
+
+## Refresh all screenshots
+
+The PDF generator embeds existing PNGs. Run the browser fixtures first against the disposable pilot database served on port 5188. The reporting fixture needs the local grade 4 teaching materials. Run from the repository root.
+
+```sh
+(
+  set -e
+  export POSTGRES_DB=ta_pilot_1798604284
+  (cd frontend && GUIDE=1 node check-onboarding.mjs && GUIDE=1 node check-workflow.mjs)
+  GUIDE=1 node frontend/check-page-layout.mjs
+  for task in auth homeroom paper paper-csv retakes assessments practice student-entry student-sections reminders assessment-reports
+  do
+    node "frontend/check-$task.mjs" --screenshots
+  done
+  node frontend/generate-user-guide-pdf.mjs
+)
+```
+
+Review the edited year and roster confirmation images as well as the empty and first-use states. When a guide changes after a release, attach the revised PDF to that release.

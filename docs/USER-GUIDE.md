@@ -54,7 +54,7 @@ Open the palette menu **Giao diện** at the top to try **Xanh ngọc tươi** (
 
 ![Sign-in screen](user-guide/screenshots/01-login.png)
 
-1. Open the application address provided by the administrator.
+1. Open the application address provided by the administrator. Terms, privacy and source links appear at the bottom of the login and registration pages.
 2. Choose **Register with invitation code**.
 
 ![Registration screen](user-guide/screenshots/07-register.png)
@@ -71,6 +71,10 @@ Open the palette menu **Giao diện** at the top to try **Xanh ngọc tươi** (
 1. Select the school year in the navbar, or choose **+ Add school year** there to create one. Your teacher name comes from the signed-in account.
 2. Select any first school day and continue to classes. Save the class to save the date. For a Wednesday start, Monday and Tuesday periods are initially marked off. Review them in the preview. Week 2 starts the following Monday.
 3. Open **Tài khoản giáo viên** in the header to set your name for all report signatures. Save and export Word again after a change.
+
+When editing a saved year, check the start date and select a class name to edit it. Save any changes before opening **Quản lý học sinh**.
+
+![Edit a saved school year](user-guide/screenshots/year-edit.png)
 
 ## 2.1. Create a class
 
@@ -194,7 +198,13 @@ This is a separate **weekly report** branch. It is not required to create classe
 
 ### Undo and clear
 
-**Undo latest import** restores the previous confirmed roster and rotates student links. **Xóa danh sách** trong nhóm công cụ quản lý danh sách removes the roster, assignments and submissions after confirmation.
+Open **Thao tác khác** beside the Excel download button.
+
+- When available, **Hoàn tác** restores the previous roster and rotates student links after confirmation.
+- Select **Xóa danh sách** to review the class and pupil count. To remove just one pupil, cancel and select **Xóa** on that pupil’s row.
+- **Xóa vĩnh viễn** permanently deletes the roster, assignments and submissions for the class.
+
+![Check the class before clearing its roster](user-guide/screenshots/roster-clear.png)
 
 ## 6. Create assignments and receive submissions
 

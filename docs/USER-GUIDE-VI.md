@@ -61,7 +61,7 @@ Dùng nút bảng màu **Giao diện** ở đầu trang để thử **Xanh ngọ
 ![Màn hình đăng nhập](user-guide/screenshots/01-login.png)
 
 1. Mở [Sổ dạy học](https://teaching-assistant-467661499119.asia-southeast1.run.app/). Nếu đã có tài khoản, nhập tên đăng nhập và mật khẩu rồi nhấn **Đăng nhập**.
-2. Chọn **Đăng ký bằng mã mời**.
+2. Chọn **Đăng ký bằng mã mời**. Các liên kết điều khoản, bảo mật và mã nguồn nằm cuối trang đăng nhập và đăng ký.
 
 ## 1.1. Tạo tài khoản giáo viên
 
@@ -80,6 +80,10 @@ Dùng nút bảng màu **Giao diện** ở đầu trang để thử **Xanh ngọ
 1. Chọn năm học trên thanh điều hướng, hoặc chọn **+ Thêm năm học** ở đó để tạo năm mới. Chọn **Ngày bắt đầu tuần 1** rồi nhấn **Tiếp tục thiết lập lớp**. Ngày này được lưu khi bạn lưu lớp.
 2. Ví dụ, nếu bắt đầu vào thứ Tư 09/09/2026, các tiết thứ Hai và thứ Ba được đánh dấu nghỉ trước. Bạn có thể điều chỉnh trong **Xem trước**. Tuần 2 bắt đầu vào thứ Hai 14/09.
 3. Để đặt tên trên báo giảng, mở biểu tượng **Tài khoản giáo viên** ở đầu trang. Nhập họ và tên, chọn **Lưu thông tin tài khoản** rồi xuất lại Word. Tên này áp dụng cho mọi năm học.
+
+Khi chỉnh sửa năm học đã lưu, kiểm tra ngày bắt đầu tuần 1. Chọn tên lớp để sửa hoặc **Quản lý học sinh** để mở danh sách. Nếu vừa thay đổi thông tin, hãy chọn **Lưu lớp học** trước.
+
+![Chỉnh sửa năm học và các lớp theo khối](user-guide/screenshots/year-edit.png)
 
 ## 2.1. Tạo lớp học
 
@@ -227,8 +231,13 @@ Chọn **Thêm học sinh**, nhập họ tên, mã học sinh và nhóm, sau đ�
 
 ### Hoàn tác hoặc xóa
 
-- **Hoàn tác** khôi phục danh sách trước đó và đổi liên kết học sinh.
-- **Xóa danh sách** trong nhóm công cụ quản lý danh sách xóa danh sách, bài tập và bài nộp của lớp sau bước xác nhận.
+Trong **Danh sách học sinh**, mở **Thao tác khác** cạnh nút tải Excel.
+
+- Chọn **Hoàn tác** rồi **Xác nhận** để khôi phục danh sách trước đó và đổi liên kết học sinh. Tùy chọn này chỉ hiện khi có thể khôi phục.
+- Chọn **Xóa danh sách** để xem tên lớp và số học sinh. Nếu chỉ muốn xóa một em, nhấn **Hủy** rồi dùng **Xóa** ở dòng của em đó.
+- **Xóa vĩnh viễn** xóa danh sách, bài tập và bài nộp của lớp. Bạn không thể hoàn tác thao tác này.
+
+![Kiểm tra lớp trước khi xóa](user-guide/screenshots/roster-clear.png)
 
 ## 6. Giao bài và nhận bài nộp
 
