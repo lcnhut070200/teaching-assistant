@@ -109,7 +109,7 @@ with transaction.atomic():
   ]) {
     await teacher.goto(origin + path + "?year=2026&class=4A");
     const card = teacher.locator('[aria-label="Nhắc học sinh chưa nộp"]');
-    await card.locator("summary").click();
+    await card.getByRole("button",{name:"Chọn học sinh để nhắc riêng"}).click();
     if (key === "focus") {
       assert(!(await card.innerText()).includes("Chi (003)"));
       await button(card, "Đang làm").click();

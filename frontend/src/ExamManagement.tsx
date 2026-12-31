@@ -1,3 +1,4 @@
+import { Disclosure } from "./components/shared/Disclosure";
 import {
   pageTabs,
   PageBreadcrumb,
@@ -459,16 +460,13 @@ export function ExamManagement({
           {item.status === "published" && graded.length > 0 && (
             <Card>
               <CardContent>
-                <details>
-                  <summary className="cursor-pointer font-semibold">
-                    Quản lý lượt làm lại
-                  </summary>
+                <Disclosure title={<> Quản lý lượt làm lại </>}>
                   <p className="my-3 text-sm text-muted-foreground">
                     Chỉ cấp lượt mới sau khi đã chấm xong lần làm gần nhất của
                     học sinh.
                   </p>
                   {renderList("scores")}
-                </details>
+                </Disclosure>
               </CardContent>
             </Card>
           )}
@@ -505,10 +503,10 @@ function GradingPanel({
   return (
     <Card>
       <CardContent>
-        <details onToggle={(event) => setOpen(event.currentTarget.open)}>
-          <summary className="cursor-pointer font-semibold">
-            Chấm tự luận và nhận xét
-          </summary>
+        <Disclosure
+          onOpenChange={setOpen}
+          title={<> Chấm tự luận và nhận xét </>}
+        >
           {open && (
             <AssessmentReport
               base={base}
@@ -518,7 +516,7 @@ function GradingPanel({
               }
             />
           )}
-        </details>
+        </Disclosure>
       </CardContent>
     </Card>
   );

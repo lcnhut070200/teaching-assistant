@@ -153,9 +153,9 @@ try {
   await student.getByText("Đã nộp bài kiểm tra").waitFor();
   assert(!leaked, "Student credential appeared in a request URL");
   await teacher.reload();
-  await item.getByText(/Đã nộp: 1/).waitFor();
+  await item.getByText(/Đã nộp/).waitFor();
   const attemptRow = item;
-  await item.getByText(/Tùy chọn làm lại/).click();
+  await item.getByRole("button",{name:"Tùy chọn làm lại"}).click();
   await item.locator('[name="reason"]').fill("Ôn lại từ vựng");
   await item.getByRole("checkbox",{name:/Chia sẻ lý do/}).click();
   await button(attemptRow, "Cho làm lại").click();
@@ -201,7 +201,25 @@ try {
   await button(student,"Cập nhật kết quả").click();
   await history.getByText(/Tăng 1 điểm/).waitFor();
   const historyShot = await capture(student,history);
-  const teacherShot = await capture(teacher, item);
+  const panel = item.getByRole("region",{name:"Tiến độ nộp bài"});
+  const toggle=panel.getByRole("button",{name:/Bài đã nộp/});
+  assert.match(await toggle.innerText(),/1 học sinh · 2 lượt/);
+  const dim=teacher.viewportSize();
+  await teacher.setViewportSize({width:375,height:812});
+  await toggle.press("Space");
+  assert.equal(await toggle.getAttribute("aria-expanded"),"false");
+  await toggle.press("Enter");
+  assert.equal(await toggle.getAttribute("aria-expanded"),"true");
+  const retry=panel.getByRole("button",{name:/Tùy chọn làm lại/});
+  await retry.click();
+  await panel.locator('[name="reason"]').fill("Học lại bài");
+  await retry.click();
+  await retry.click();
+  assert.equal(await panel.locator('[name="reason"]').inputValue(),"Học lại bài");
+  await capture(teacher,panel);
+  await retry.click();
+  await teacher.setViewportSize(dim);
+  const teacherShot = await capture(teacher, panel);
   const result = await teacher.request.get(
     origin + "api/years/2026/assessments/?class=4A",
   );

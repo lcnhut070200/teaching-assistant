@@ -166,10 +166,10 @@ try {
   await press(0, "Có mặt");
   await press(1, "Vắng");
   await press(2, "Có phép");
-  await teacher.locator("details").first().locator("summary").click();
+  await teacher.locator('[data-slot="collapsible"]').first().getByRole("button").first().click();
   await field("Ghi chú điểm danh An").fill(note);
   await tab("Học sinh");
-  await teacher.getByText(/^An · 001/).first().click();
+  await teacher.getByRole("button",{name:/An · 001/}).click();
   await field("Ghi chú riêng An").fill(privateNote);
   await field("Nhóm An").fill("Tổ 1");
   await field("Vai trò An").fill("Lớp trưởng");

@@ -30,7 +30,7 @@ Before publication, follow the [release checks](RELEASE-CHECKS.md) and verify th
 
 ## Refresh all screenshots
 
-The PDF generator embeds existing PNGs. Run the browser fixtures first against the disposable pilot database served on port 5188. The reporting fixture needs the local grade 4 teaching materials. Run from the repository root.
+The PDF generator embeds existing PNGs. The application uses the same Disclosure component for expandable sections, so capture the open and closed states when a section changes. Run the browser fixtures first against the disposable pilot database served on port 5188. The reporting fixture needs the local grade 4 teaching materials. Run from the repository root.
 
 ```sh
 (

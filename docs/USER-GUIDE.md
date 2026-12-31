@@ -247,7 +247,7 @@ During an assessment, the draft saves automatically after an answer changes. Num
 4. Share the class link for the assessment information and the matching private link with each student.
 5. A student selects **Start assessment**, can select **Save answers**, then selects **Submit assessment** and **Confirm submission**.
 6. Review submissions, scores and each student's status in the assessment card. Short-text answers remain pending teacher review.
-7. Refresh the page and expand **Chưa nộp** to distinguish students who have yet to start from those still working. A pending retake preserves the first submission in the count.
+7. Under the exam questions, find **Tiến độ nộp bài**. Expand **Chưa nộp bài** to distinguish students who have yet to start from those still working. A pending retake preserves the first submission in the count.
 8. Select **Đóng đề** on the exam card or detail page and confirm. Select **Hủy** to continue accepting submissions.
 
 If **Chỉnh sửa** reports locked content, select **Xem đề** to review it. Select **Nhân bản → Nhân bản thành đề thi**, choose one class and confirm with **Nhân bản vào lớp này**. Without classes, select **Tạo bản nháp**. Check the new schedule and result visibility before publishing. For objective questions, **Nhân bản thành đề ôn tập** creates a practice draft. Use **Xóa → Xóa bản nháp** to remove an unwanted exam draft.
@@ -411,8 +411,8 @@ In **Ôn tập**, search by title or filter by class and status. Each pupil coun
 
 ![Teacher attempt history](user-guide/screenshots/21-retake.png)
 
-1. Open **Đề thi**, select the class and click **Cập nhật**. Check the name and student code on an open test. Finish grading any written answers first.
-2. Use **Tùy chọn làm lại** for a private reason or optional start deadline in Vietnam time. The original assessment deadline still applies.
+1. Open the active exam and find **Tiến độ nộp bài → Bài đã nộp**. Each pupil has one row with their name, code and scores, most recent first. Finish grading any written answers first.
+2. Expand **Tùy chọn làm lại** on the pupil’s row. Optionally enter a reason and a start deadline in Vietnam time. The original assessment deadline still applies.
 3. Select **Cho làm lại** on the latest graded attempt. Look for **Đã cấp lượt làm lại**.
 4. Refresh after submission to compare attempts. Reports and CSV count the most recent submission per student, even if its score is lower. An unfinished retake leaves the existing submission in the report. New written answers need grading before the new score counts.
 

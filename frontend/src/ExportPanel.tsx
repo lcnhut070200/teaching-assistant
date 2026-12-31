@@ -1,3 +1,4 @@
+import { Disclosure } from "./components/shared/Disclosure";
 import { useState } from "react";
 import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
 import { FileArchive } from "lucide-react";
@@ -556,10 +557,9 @@ function SubmissionControl({
       )}
       {latest?.ready && version(latest)}
       {history.length > 0 && (
-        <details>
-          <summary className="cursor-pointer">Lịch sử xuất</summary>
+        <Disclosure title={<> Lịch sử xuất </>}>
           {history.map(version)}
-        </details>
+        </Disclosure>
       )}
       {mutation.error && (
         <Notice tone="error" title="Không cập nhật được trạng thái nộp">

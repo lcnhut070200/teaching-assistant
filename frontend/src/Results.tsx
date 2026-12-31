@@ -1,3 +1,4 @@
+import { Disclosure } from "./components/shared/Disclosure";
 import { SearchField, filterGrid } from "./components/layout/PageChrome";
 import { LibraryStats } from "./LibraryStats";
 import { PageHeader } from "./components/layout/PageChrome";
@@ -322,10 +323,9 @@ export function Results({
           {!!data.classStats?.length && (
             <Card>
               <CardContent className="grid min-w-0 gap-4">
-                <details>
-                  <summary className="cursor-pointer font-semibold">
-                    Tổng hợp theo lớp ({data.classStats.length})
-                  </summary>
+                <Disclosure
+                  title={<> Tổng hợp theo lớp ({data.classStats.length}) </>}
+                >
                   <p className="my-3 text-sm text-muted-foreground">
                     Mỗi học sinh có ít nhất một lượt nộp khớp bộ lọc được tính
                     một lần vào tỷ lệ tham gia.
@@ -358,11 +358,8 @@ export function Results({
                       ))}
                     </TableBody>
                   </Table>
-                </details>
-                <details className="border-t pt-4">
-                  <summary className="cursor-pointer font-semibold">
-                    Chi tiết theo học sinh ({data.size})
-                  </summary>
+                </Disclosure>
+                <Disclosure title={<> Chi tiết theo học sinh ({data.size}) </>}>
                   <p className="my-3 text-sm text-muted-foreground">
                     Dùng bộ lọc phía trên để tìm tên hoặc mã học sinh. Dấu gạch
                     ngang cho biết chưa có dữ liệu khớp bộ lọc.
@@ -404,7 +401,7 @@ export function Results({
                       </TableBody>
                     </Table>
                   </div>
-                </details>
+                </Disclosure>
               </CardContent>
             </Card>
           )}

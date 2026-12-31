@@ -1,7 +1,8 @@
+import { Disclosure } from "./components/shared/Disclosure";
 import { AssignSet } from "./AssignSet";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
-import { Copy, RefreshCw, Trash2 } from "lucide-react";
+import { ChevronDown, Copy, RefreshCw, Trash2 } from "lucide-react";
 import { api } from "./lib/api";
 import { Button } from "./components/ui/button";
 import { Input } from "./components/ui/input";
@@ -58,6 +59,7 @@ function Teacher({ base, classCode, students, onOpenPractice }: Props) {
     queryFn: () => api<Data>(path),
     gcTime: 0,
   });
+  const panelId = useId();
   const [privateOpen, showPrivate] = useState(false);
   const [change, setChange] = useState<Change>();
   const [feedback, setFeedback] = useState("");
@@ -195,15 +197,21 @@ function Teacher({ base, classCode, students, onOpenPractice }: Props) {
                 </div>
                 {data.join && (
                   <Button
+                    aria-controls={panelId}
                     aria-expanded={privateOpen}
                     onClick={() => showPrivate(!privateOpen)}
                   >
                     {privateOpen
                       ? "Ẩn liên kết riêng"
                       : "Lấy liên kết riêng cho học sinh"}
+                    <ChevronDown
+                      aria-hidden
+                      className={privateOpen ? "rotate-180" : ""}
+                    />
                   </Button>
                 )}
                 <ul
+                  id={panelId}
                   hidden={!privateOpen || !data.join}
                   className="mt-3 max-h-64 overflow-auto"
                   aria-label="Liên kết riêng"
@@ -290,10 +298,14 @@ function Teacher({ base, classCode, students, onOpenPractice }: Props) {
                   </Button>
                 </div>
                 <p className="whitespace-pre-wrap wrap-anywhere">{a.prompt}</p>
-                <details>
-                  <summary className="cursor-pointer font-medium">
-                    Bài đã nộp · {a.submissions.length}/{students.length}
-                  </summary>
+                <Disclosure
+                  title={
+                    <>
+                      {" "}
+                      Bài đã nộp · {a.submissions.length}/{students.length}{" "}
+                    </>
+                  }
+                >
                   {a.submissions.length === 0 && <p>Chưa có bài nộp.</p>}
                   {a.submissions.map((s) => (
                     <div
@@ -306,7 +318,7 @@ function Teacher({ base, classCode, students, onOpenPractice }: Props) {
                       <p className="whitespace-pre-wrap">{s.answer}</p>
                     </div>
                   ))}
-                </details>
+                </Disclosure>
               </article>
             ))}
           </>

@@ -1,3 +1,4 @@
+import { Disclosure } from "./components/shared/Disclosure";
 import { PageToolbar, pageTabs } from "./components/layout/PageChrome";
 import { useEffect, useState } from "react";
 import { Download, RefreshCw, Save } from "lucide-react";
@@ -333,13 +334,15 @@ export function Homeroom({
                   Chọn học sinh để sửa ghi chú riêng, tổ, vai trò và chỗ ngồi.
                 </p>
                 {rows.map((p, i) => (
-                  <details
+                  <Disclosure
                     key={p.code}
-                    className="rounded-xl border p-3 bg-card"
+                    title={
+                      <>
+                        {" "}
+                        {p.name} · {p.code} {p.group && " · " + p.group}{" "}
+                      </>
+                    }
                   >
-                    <summary className="cursor-pointer font-medium">
-                      {p.name} · {p.code} {p.group && " · " + p.group}
-                    </summary>
                     <div className="mt-3 grid gap-2">
                       {" "}
                       <Textarea
@@ -377,7 +380,7 @@ export function Homeroom({
                         />
                       </div>
                     </div>
-                  </details>
+                  </Disclosure>
                 ))}
               </TabsContent>
               <TabsContent
@@ -444,10 +447,7 @@ export function Homeroom({
                             ))}
                           </div>
                         </div>
-                        <details>
-                          <summary className="cursor-pointer text-sm font-medium">
-                            Ghi chú và lịch sử
-                          </summary>
+                        <Disclosure title={<> Ghi chú và lịch sử </>}>
                           <div className="mt-3 grid gap-3">
                             <Input
                               disabled={busy}
@@ -460,10 +460,7 @@ export function Homeroom({
                               }
                             />
                             {p.history?.length ? (
-                              <details className="rounded border px-3 py-2 text-sm">
-                                <summary className="cursor-pointer font-medium">
-                                  Lịch sử điểm danh
-                                </summary>
+                              <Disclosure title={<> Lịch sử điểm danh </>}>
                                 <ul className="mt-2 grid gap-1 text-muted-foreground">
                                   {p.history.map((entry) => (
                                     <li key={entry.date}>
@@ -479,10 +476,10 @@ export function Homeroom({
                                     </li>
                                   ))}
                                 </ul>
-                              </details>
+                              </Disclosure>
                             ) : null}
                           </div>
-                        </details>
+                        </Disclosure>
                       </article>
                     ))}
                   </CardContent>

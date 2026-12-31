@@ -1,3 +1,4 @@
+import { Disclosure } from "./components/shared/Disclosure";
 import {
   PublicationSettings,
   publicationDefaults,
@@ -1678,153 +1679,198 @@ function AttemptList({
   const missing = students.filter((s) => !submitted.has(s.code));
   const unfinished = item.status === "published" ? "Đang làm" : "Dở dang";
   const started = missing.filter((s) => latest.has(s.code)).length;
-  return (
-    <>
-      {filter === "all" && (
-        <div className="mt-2 grid gap-1 text-sm">
-          <p>
-            Đã nộp: {submitted.size}/{students.length}
-          </p>
-          {!students.length ? (
-            <p>Lớp chưa có học sinh.</p>
-          ) : missing.length ? (
-            <details>
-              <summary className="cursor-pointer font-medium">
-                Chưa nộp: {missing.length} · Chưa bắt đầu:{" "}
-                {missing.length - started} · {unfinished}: {started}
-              </summary>
-              <ul className="mt-2 grid gap-1 wrap-anywhere">
-                {missing.map((s) => (
-                  <li key={s.code}>
-                    {s.name} ({s.code}) ·{" "}
-                    {latest.has(s.code) ? unfinished : "Chưa bắt đầu"}
-                  </li>
-                ))}
-              </ul>
-            </details>
-          ) : (
-            <p>Cả lớp đã nộp bài.</p>
-          )}
+  const visible = attempts.filter((a) =>
+    filter === "live" ? a.status === "in_progress" : a.status !== "in_progress",
+  );
+  const byStudent = new Map<string, typeof attempts>();
+  for (const attempt of visible) {
+    const group = byStudent.get(attempt.code);
+    if (group) group.push(attempt);
+    else byStudent.set(attempt.code, [attempt]);
+  }
+  const names = new Map(
+    students.map((student) => [student.code, student.name]),
+  );
+  function mark(attempt: (typeof attempts)[number]) {
+    const state =
+      attempt.status === "in_progress"
+        ? unfinished
+        : attempt.status === "needs_review"
+          ? "Chờ chấm"
+          : attempt.score == null
+            ? "Chưa có điểm"
+            : attempt.score + "/" + attempt.maxScore + " điểm";
+    return (
+      <span key={attempt.id} className="flex flex-wrap items-center gap-2">
+        <Badge variant="secondary">
+          Lần {attempt.attemptNo ?? 1} · {state}
+        </Badge>
+        {!!attempt.violations && (
+          <Badge variant="destructive">{attempt.violations} lần vi phạm</Badge>
+        )}
+      </span>
+    );
+  }
+  const rows = Array.from(byStudent.values(), (group) => {
+    const a = group[0];
+
+    const current = latest.get(a.code) === a;
+    const available = a.retakeStatus === "available";
+    const name = names.get(a.code) ?? a.code;
+    return (
+      <li
+        className="grid min-w-0 gap-2 py-3 first:pt-0 last:pb-0"
+        key={a.code + ":" + a.attemptNo}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="grid min-w-0 gap-1">
+            <strong className="wrap-anywhere">{name}</strong>
+            <span className="text-xs text-muted-foreground">
+              {a.code}
+              {!current && " · " + unfinished + " lượt mới"}
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {group.map(mark)}
+          </div>
         </div>
-      )}
-      <ul className="mt-2 grid gap-2 text-sm">
-        {filter !== "all" &&
-          !attempts.some(
-            (a) => (a.status === "in_progress") === (filter === "live"),
-          ) && (
-            <li>
-              {filter === "live"
-                ? "Không có học sinh đang thi."
-                : "Chưa có bài nộp."}
-            </li>
-          )}
-        {attempts
-          .filter(
-            (a) =>
-              filter === "all" ||
-              (a.status === "in_progress") === (filter === "live"),
-          )
-          .sort((a, b) =>
-            filter === "scores" ? (b.score ?? 0) - (a.score ?? 0) : 0,
-          )
-          .map((a) => {
-            const current = latest.get(a.code) === a;
-            const available = a.retakeStatus === "available";
-            const name =
-              students.find((s) => s.code === a.code)?.name ?? a.code;
-            return (
+        {current &&
+          a.status === "submitted" &&
+          item.status === "published" &&
+          (available ? (
+            <p className="mt-2 text-sm text-muted-foreground">
+              Đã cấp lượt làm lại
+              {a.retakeExpiresAt
+                ? " · Hạn " +
+                  new Date(a.retakeExpiresAt).toLocaleString("vi-VN", {
+                    timeZone: "Asia/Ho_Chi_Minh",
+                  })
+                : ""}
+            </p>
+          ) : (
+            <form
+              className="grid min-w-0 gap-2"
+              onChange={(e) => {
+                delete e.currentTarget.dataset.requestId;
+              }}
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!busy) void grant(item.id, a.code, e.currentTarget);
+              }}
+            >
+              <Input type="hidden" name="attemptNo" value={a.attemptNo} />
+              {a.retakeStatus === "expired" && (
+                <span className="text-sm text-muted-foreground">
+                  Lượt làm lại đã hết hạn
+                </span>
+              )}
+              <Disclosure
+                title={
+                  <>
+                    Tùy chọn làm lại
+                    <span className="sr-only">
+                      {" "}
+                      cho {name} ({a.code})
+                    </span>
+                  </>
+                }
+              >
+                <div className="grid gap-3">
+                  <DateTimeField
+                    name="expiresAt"
+                    disabled={busy}
+                    label="Hạn bắt đầu (giờ Việt Nam)"
+                  />
+                  <Label className="grid">
+                    Lý do (tùy chọn)
+                    <Textarea name="reason" maxLength={500} disabled={busy} />
+                  </Label>
+                  <Label>
+                    <Checkbox name="shareReason" value="1" disabled={busy} />
+                    Chia sẻ lý do với học sinh
+                  </Label>
+                </div>
+
+                <Button
+                  type="submit"
+                  className="mt-3"
+                  variant="outline"
+                  disabled={busy}
+                >
+                  Cho làm lại
+                </Button>
+              </Disclosure>
+            </form>
+          ))}
+      </li>
+    );
+  });
+  const list = rows.length ? (
+    <ul className="max-h-[32rem] min-w-0 divide-y overflow-auto px-1 text-sm">
+      {rows}
+    </ul>
+  ) : (
+    <p className="text-sm text-muted-foreground">
+      {filter === "live" ? "Không có học sinh đang thi." : "Chưa có bài nộp."}
+    </p>
+  );
+  if (filter !== "all") return list;
+  return (
+    <section
+      aria-label="Tiến độ nộp bài"
+      className="mt-6 grid min-w-0 gap-3 border-t pt-5"
+    >
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-lg font-semibold">Tiến độ nộp bài</h3>
+        <Badge variant="secondary">
+          Đã nộp: {submitted.size}/{students.length}
+        </Badge>
+      </header>
+      {!students.length ? (
+        <p>Lớp chưa có học sinh.</p>
+      ) : missing.length ? (
+        <Disclosure
+          title={
+            <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span>Chưa nộp bài ({missing.length})</span>
+              <span className="font-normal text-muted-foreground">
+                Chưa bắt đầu {missing.length - started} · {unfinished} {started}
+              </span>
+            </span>
+          }
+        >
+          <ul className="max-h-72 divide-y overflow-auto">
+            {missing.map((s) => (
               <li
-                className="grid gap-2 border-t pt-2"
-                key={a.code + ":" + a.attemptNo}
+                className="flex flex-wrap items-center justify-between gap-2 py-2"
+                key={s.code}
               >
                 <span>
-                  {name} ({a.code}) · Lần {a.attemptNo ?? 1}:{" "}
-                  {a.status === "in_progress"
-                    ? unfinished
-                    : a.score + "/" + a.maxScore}{" "}
-                  · {current ? "Hiện tại" : "Lần trước"}
-                  {!!a.violations && (
-                    <Badge variant="destructive">
-                      {a.violations} lần vi phạm
-                    </Badge>
-                  )}
-                  {a.status === "needs_review" ? " · Chờ chấm" : ""}
+                  {s.name} ({s.code})
                 </span>
-                {current &&
-                  a.status === "submitted" &&
-                  item.status === "published" &&
-                  (available ? (
-                    <span>
-                      Đã cấp lượt làm lại
-                      {a.retakeExpiresAt
-                        ? " · Hạn " +
-                          new Date(a.retakeExpiresAt).toLocaleString("vi-VN", {
-                            timeZone: "Asia/Ho_Chi_Minh",
-                          })
-                        : ""}
-                    </span>
-                  ) : (
-                    <form
-                      className="flex flex-wrap items-center gap-3"
-                      onChange={(e) => {
-                        delete e.currentTarget.dataset.requestId;
-                      }}
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        if (!busy) void grant(item.id, a.code, e.currentTarget);
-                      }}
-                    >
-                      <Input
-                        type="hidden"
-                        name="attemptNo"
-                        value={a.attemptNo}
-                      />
-                      {a.retakeStatus === "expired" && (
-                        <span>Lượt làm lại đã hết hạn</span>
-                      )}
-                      <details>
-                        <summary className="cursor-pointer">
-                          Tùy chọn làm lại
-                        </summary>
-                        <div className="grid gap-2 py-2">
-                          <DateTimeField
-                            name="expiresAt"
-                            disabled={busy}
-                            label="Hạn bắt đầu (giờ Việt Nam)"
-                          />
-                          <Label className="grid">
-                            Lý do (tùy chọn)
-                            <Textarea
-                              name="reason"
-                              maxLength={500}
-                              disabled={busy}
-                            />
-                          </Label>
-                          <Label>
-                            <Checkbox
-                              name="shareReason"
-                              value="1"
-                              disabled={busy}
-                            />
-                            Chia sẻ lý do với học sinh
-                          </Label>
-                        </div>
-                      </details>
-                      <Button
-                        type="submit"
-                        size="sm"
-                        variant="outline"
-                        disabled={busy}
-                      >
-                        Cho làm lại
-                      </Button>
-                    </form>
-                  ))}
+                <Badge variant={latest.has(s.code) ? "secondary" : "outline"}>
+                  {latest.has(s.code) ? unfinished : "Chưa bắt đầu"}
+                </Badge>
               </li>
-            );
-          })}
-      </ul>
-    </>
+            ))}
+          </ul>
+        </Disclosure>
+      ) : (
+        <p className="text-sm text-success">Cả lớp đã nộp bài.</p>
+      )}
+      {visible.length > 0 && (
+        <Disclosure
+          defaultOpen
+          title={
+            <>
+              Bài đã nộp ({byStudent.size} học sinh · {visible.length} lượt)
+            </>
+          }
+        >
+          {list}
+        </Disclosure>
+      )}
+    </section>
   );
 }
 
@@ -1853,7 +1899,7 @@ function PublishedSettings({
       <PublicationSettings value={value} disabled={busy} onChange={setValue} />
       <Button
         type="submit"
-        className="w-fit max-w-full h-auto whitespace-normal"
+        className="w-fit max-w-full min-h-8 h-auto whitespace-normal"
         disabled={busy}
       >
         Lưu cài đặt công bố kết quả

@@ -1,3 +1,4 @@
+import { Disclosure } from "./components/shared/Disclosure";
 import { useState } from "react";
 import { Bell, Copy } from "lucide-react";
 import { Button } from "./components/ui/button";
@@ -132,10 +133,7 @@ export function TeacherReminders({
             Sao chép nhắc cả lớp
           </Button>
         </div>
-        <details>
-          <summary className="cursor-pointer font-medium text-primary">
-            Chọn học sinh để nhắc riêng
-          </summary>
+        <Disclosure title={<> Chọn học sinh để nhắc riêng </>}>
           <p className="my-2">
             Chỉ gửi liên kết riêng cho đúng học sinh. Hệ thống không tự gửi tin
             nhắn.
@@ -191,7 +189,7 @@ export function TeacherReminders({
               </li>
             ))}
           </ul>
-        </details>
+        </Disclosure>
         {message && (
           <p role="status" className="text-success">
             {message}

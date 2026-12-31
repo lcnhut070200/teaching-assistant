@@ -14,6 +14,8 @@ const controls = new Set([
   "progress",
   "fieldset",
   "legend",
+  "details",
+  "summary",
 ]);
 const violations = [];
 const catalog = new Set(

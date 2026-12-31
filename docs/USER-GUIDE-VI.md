@@ -289,7 +289,7 @@ Trong bài kiểm tra, hệ thống tự lưu bản nháp sau khi em thay đổi
 4. Gửi liên kết lớp để học sinh xem thông tin và gửi liên kết riêng cho từng học sinh làm bài.
 5. Học sinh chọn **Bắt đầu làm bài**, có thể chọn **Lưu bài làm**, sau đó chọn **Nộp bài kiểm tra** và **Xác nhận nộp**.
 6. Xem số bài đã nộp, điểm và trạng thái từng học sinh trong thẻ bài kiểm tra. Câu trả lời ngắn hiển thị trạng thái chờ chấm.
-7. Tải lại trang rồi mở **Chưa nộp** để xem ai chưa bắt đầu hoặc đang làm. Học sinh đã nộp lần đầu vẫn được tính khi đang làm lại.
+7. Trong chi tiết đề, cuộn đến **Tiến độ nộp bài** dưới phần câu hỏi. Nhấn hàng **Chưa nộp bài** để xem ai chưa bắt đầu hoặc đang làm. Nhấn lại để thu gọn. Học sinh đã nộp lần đầu vẫn được tính khi đang làm lại.
 8. Chọn **Đóng đề** ở danh sách hoặc chi tiết đề rồi xác nhận. Chọn **Hủy** để tiếp tục nhận bài.
 
 **Dùng lại đề thi**
@@ -475,10 +475,10 @@ Trong **Ôn tập**, tìm theo tên hoặc lọc theo lớp và trạng thái. M
 
 ![So sánh hai lần nộp bài](user-guide/screenshots/21-retake.png)
 
-1. Mở **Đề thi**, chọn lớp và nhấn **Cập nhật**. Tìm bài đang mở, kiểm tra tên và mã học sinh. Nếu có câu trả lời ngắn, chấm xong trước khi cấp lượt.
-2. Mở **Tùy chọn làm lại** nếu muốn nhập lý do riêng hoặc hạn bắt đầu theo giờ Việt Nam. Để trống hạn nếu chỉ áp dụng thời hạn chung của bài.
+1. Mở chi tiết đề đang thi. Trong **Tiến độ nộp bài → Bài đã nộp**, tìm đúng tên và mã học sinh. Mỗi em có một dòng, điểm lần gần nhất đứng trước. Nếu có câu trả lời ngắn, chấm xong trước khi cấp lượt.
+2. Mở **Tùy chọn làm lại** trên dòng của học sinh. Bạn có thể nhập lý do riêng hoặc hạn bắt đầu theo giờ Việt Nam. Để trống hạn nếu chỉ áp dụng thời hạn chung của bài.
 3. Nhấn **Cho làm lại** ở lần gần nhất. Kiểm tra dòng **Đã cấp lượt làm lại**.
-4. Sau khi học sinh nộp, nhấn **Cập nhật** để so sánh các lần làm. Báo cáo và CSV tính lần nộp mới nhất của từng học sinh, kể cả khi điểm thấp hơn.
+4. Sau khi học sinh nộp, tải lại trang để so sánh các lần làm. Báo cáo và CSV tính lần nộp mới nhất của từng học sinh, kể cả khi điểm thấp hơn.
 
 > **Lưu ý:** Khi học sinh đang làm lại, báo cáo vẫn tính bài đã nộp trước đó. Nếu lượt mới cần chấm, điểm mới sẽ được tính sau khi chấm xong.
 

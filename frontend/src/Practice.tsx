@@ -1,3 +1,4 @@
+import { Disclosure } from "./components/shared/Disclosure";
 import {
   PageHeader,
   PageBreadcrumb,
@@ -749,48 +750,42 @@ export function Practice({
                 </Notice>
               ))}
               {!setup && !!query.data?.bank.length && (
-                <details>
-                  <summary className="cursor-pointer">
-                    Ngân hàng câu hỏi ({query.data.bank.length})
-                  </summary>
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>Ngân hàng câu hỏi</CardTitle>
-                    </CardHeader>
-                    <CardContent className="grid gap-2">
-                      {query.data.bank.map((item, index) => (
-                        <div
-                          className="flex items-center justify-between gap-2 rounded border p-2"
-                          key={`${item.prompt}-${index}`}
+                <Disclosure
+                  title={<> Ngân hàng câu hỏi ({query.data.bank.length}) </>}
+                >
+                  <div className="grid max-h-80 gap-2 overflow-auto">
+                    {query.data.bank.map((item, index) => (
+                      <div
+                        className="flex items-center justify-between gap-2 rounded border p-2"
+                        key={`${item.prompt}-${index}`}
+                      >
+                        <p className="truncate text-sm">{item.prompt}</p>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setApproved(false);
+                            if (item.kind === "short_text")
+                              changeMode("assessment");
+                            const next = editable(item);
+                            setQuestions((old) =>
+                              adding
+                                ? [
+                                    ...old.slice(0, -1),
+                                    next,
+                                    old[old.length - 1],
+                                  ]
+                                : [...old, next],
+                            );
+                          }}
                         >
-                          <p className="truncate text-sm">{item.prompt}</p>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => {
-                              setApproved(false);
-                              if (item.kind === "short_text")
-                                changeMode("assessment");
-                              const next = editable(item);
-                              setQuestions((old) =>
-                                adding
-                                  ? [
-                                      ...old.slice(0, -1),
-                                      next,
-                                      old[old.length - 1],
-                                    ]
-                                  : [...old, next],
-                              );
-                            }}
-                          >
-                            Dùng câu hỏi
-                          </Button>
-                        </div>
-                      ))}
-                    </CardContent>
-                  </Card>
-                </details>
+                          Dùng câu hỏi
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                </Disclosure>
               )}
               <div className="grid min-w-0 gap-4">
                 {setup && (

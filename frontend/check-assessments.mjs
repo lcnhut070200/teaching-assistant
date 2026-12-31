@@ -233,10 +233,8 @@ with transaction.atomic():
   await button(item, "Mở cho học sinh").click();
   await button(item, "Mở đề cho lớp 4A").click();
   await item.getByText(/Đang mở/).waitFor();
-  const pending = item.locator("details").filter({ hasText: "Chưa nộp:" });
-  await pending
-    .getByText("Chưa nộp: 2 · Chưa bắt đầu: 2 · Đang làm: 0")
-    .waitFor();
+  const pending = item.locator('[data-slot="collapsible"]').filter({ hasText: "Chưa nộp bài" });
+  await pending.getByText("Chưa nộp bài (2)", {exact:true}).waitFor();
   const response = await teacher.request.get(
     origin + "api/years/2026/assignments/?class=4A",
   );
@@ -271,15 +269,15 @@ with transaction.atomic():
   await button(student, "Lưu bài làm").click();
   assert((await saved).ok());
   await teacher.reload();
-  await pending
-    .getByText("Chưa nộp: 2 · Chưa bắt đầu: 1 · Đang làm: 1")
-    .click();
-  await pending.getByText("An (001) · Đang làm").waitFor();
-  await pending.getByText("Bình (002) · Chưa bắt đầu").waitFor();
+  await pending.getByRole("button",{name:/Chưa nộp bài/}).click();
+  await pending.getByText("An (001)").waitFor();
+  await pending.getByText("Bình (002)").waitFor();
   const progress = student.locator('[aria-label="Tiến độ học tập"]');
   await student.getByRole("link",{name:/Danh sách đề thi/}).click();
   await progress.getByText("Đang làm").locator("..").getByText("1").waitFor();
-  const missing = await capture(teacher, pending);
+  await pending.getByText(/Chưa bắt đầu 1 · Đang làm 1/).waitFor();
+  assert.equal(await pending.locator("li").count(),2);
+  const missing = await capture(teacher, item.getByRole("region",{name:"Tiến độ nộp bài"}));
   await student.getByRole("link",{name:"Tiếp tục"}).click();
   await choice.waitFor();
   await student.reload();
@@ -307,10 +305,8 @@ with transaction.atomic():
   assert(!leaked, "Student credential appeared in a request URL");
   await teacher.reload();
   await item.getByText(/Đã nộp: 1/).waitFor();
-  await pending
-    .getByText("Chưa nộp: 1 · Chưa bắt đầu: 1 · Đang làm: 0")
-    .click();
-  await pending.getByText("Bình (002) · Chưa bắt đầu").waitFor();
+  await pending.getByRole("button",{name:/Chưa nộp bài/}).click();
+  await pending.getByText("Bình (002)").waitFor();
   assert.equal(await pending.locator("li").count(), 1);
   const result = await teacher.request.get(
     origin + "api/years/2026/assessments/?class=4A",
@@ -374,10 +370,10 @@ with transaction.atomic():
 
   await teacher.goto(origin + "?year=2026&step=results");
   await teacher.getByRole("cell", {name:"An (001)",exact:true}).waitFor();
-  await teacher.getByText(/^Tổng hợp theo lớp/).click();
-  await teacher.getByText(/^Chi tiết theo học sinh/).click();
-  await teacher.locator("details").getByText("An (001)", {exact:true}).waitFor();
-  await teacher.locator("details").getByText(/\(002\)/).waitFor();
+  await teacher.getByRole("button", {name:/Tổng hợp theo lớp/}).click();
+  await teacher.getByRole("button", {name:/Chi tiết theo học sinh/}).click();
+  await teacher.locator('[data-slot="collapsible"]').getByText("An (001)", {exact:true}).waitFor();
+  await teacher.locator('[data-slot="collapsible"]').getByText(/\(002\)/).waitFor();
   const history = await capture(teacher, teacher.locator("main"));
   const download = teacher.waitForEvent("download");
   await teacher.getByRole("button", { name: /Tải Excel/ }).click();
