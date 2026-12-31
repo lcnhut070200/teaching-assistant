@@ -100,15 +100,19 @@ try {
     .filter({ has: teacher.locator("#assessment-title") });
   await button(teacher,"Soạn đề thủ công").click();
   await form.locator("#assessment-title").fill(title);
+  await button(form,"Tạo đề thi và chuyển sang soạn câu hỏi").click();
   await form.locator("#assessment-instructions").fill("Chọn một đáp án đúng.");
   await form.getByLabel("Nội dung câu 1").fill(prompt);
   await form.getByLabel("Đáp án 1 câu 1",{exact:true}).fill(answer);
   await form.getByLabel("Đáp án 2 câu 1",{exact:true}).fill("In the playground.");
-  await form.getByRole("checkbox").first().click();
+  await form.getByLabel("Đáp án 3 câu 1",{exact:true}).fill("In the garden.");
+  await form.getByLabel("Đáp án 4 câu 1",{exact:true}).fill("At home.");
+  await form.getByRole("radio",{name:"Đáp án 1 đúng"}).click();
 
-  await button(form, "Lưu bản nháp").click();
+  await button(form, "Cập nhật bản nháp").click();
   const item = teacher.locator("article").filter({ hasText: title });
   await button(item, "Mở cho học sinh").click();
+  await button(item, "Mở đề cho lớp 4A").click();
   await item.getByText(/Đang mở/).waitFor();
   const response = await teacher.request.get(
     origin + "api/years/2026/assignments/?class=4A",
@@ -130,16 +134,17 @@ try {
   assert.equal(await student.getByText(prompt).count(), 0);
   assert.equal(await button(student, "Bắt đầu làm bài").count(), 0);
   await student.goto(origin + "#" + new URLSearchParams({ join, token }));
+  await student.getByRole("link",{name:"Làm bài",exact:true}).click();
   await button(student, "Bắt đầu làm bài").click();
-  const choice = student.getByRole("button", { name: /In the library/ });
-  const wrong = button(student, "In the playground.");
+  const choice = student.getByRole("radio", { name: /In the library/ });
+  const wrong = student.getByRole("radio",{name:"In the playground."});
   await wrong.click();
   const saved = student.waitForResponse(origin + "api/attempts/");
   await button(student, "Lưu bài làm").click();
   assert((await saved).ok());
   await student.reload();
   await choice.waitFor();
-  assert.equal(await wrong.getAttribute("aria-pressed"), "true");
+  assert.equal(await wrong.getAttribute("aria-checked"), "true");
 
   await button(student, "Nộp bài kiểm tra").click();
   await button(student, "Xác nhận nộp").click();
@@ -175,7 +180,7 @@ try {
   const retryShot = await capture(student, student.locator("main"));
   await button(student, "Làm lại bài kiểm tra").click();
   await wrong.waitFor();
-  assert.equal(await wrong.getAttribute("aria-pressed"), "false");
+  assert.equal(await wrong.getAttribute("aria-checked"), "false");
   await choice.click();
   await button(student, "Nộp bài kiểm tra").click();
   await button(student, "Xác nhận nộp").click();
@@ -198,7 +203,8 @@ try {
   assert.equal(submitted.status, "submitted");
   assert.equal(submitted.score, submitted.maxScore);
   assert(submitted.score > 0);
-  await button(item, "Đóng bài").click();
+  await button(item, "Đóng đề").click();
+  await button(teacher, "Đóng đề").click();
   await item.getByText(/Đã đóng/).waitFor();
 
   if (process.argv.includes("--screenshots")) {

@@ -1,3 +1,6 @@
+import { PersonalLinkForm } from "./PersonalLinkForm";
+import { Checkbox } from "./components/ui/checkbox";
+import { RadioGroup, RadioGroupItem } from "./components/ui/radio-group";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { Send, ClipboardCheck, BookOpen } from "lucide-react";
 import {
@@ -9,13 +12,15 @@ import {
   DialogClose,
 } from "./components/ui/dialog";
 import { api } from "./lib/api";
-import { Button } from "./components/ui/button";
+import { Button, buttonVariants } from "./components/ui/button";
+
 import { Textarea } from "./components/ui/textarea";
 import { Label } from "./components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "./components/ui/card";
 import { Badge } from "./components/ui/badge";
 import { Notice } from "./Notice";
 import { ThemePicker } from "./components/shared/ThemePicker";
+import { Tabs, TabsList, TabsTrigger } from "./components/ui/tabs";
 
 type Assignment = {
   id: number;
@@ -23,7 +28,12 @@ type Assignment = {
   prompt: string;
   answer?: string;
 };
-type Access = { join: string; token: string };
+type Access = {
+  focus?: number;
+  practiceFocus?: number;
+  join: string;
+  token: string;
+};
 async function work({ join, token }: Access, id?: number, answer?: string) {
   const body = new FormData();
   body.set("join", join);
@@ -36,36 +46,43 @@ async function work({ join, token }: Access, id?: number, answer?: string) {
   return api<{
     classCode: string;
     assignments: Assignment[];
-    announcements?: {
-      id: number;
-      title: string;
-      body: string;
-      publishedAt: string;
-    }[];
   }>("work/", body);
 }
 
-type AssessmentOption = { id: number; text: string };
+type AssessmentOption = { id: number; text: string; correct?: boolean };
 type AssessmentQuestion = {
   id: number;
   prompt: string;
   kind: "single_choice" | "multiple_choice" | "short_text";
   points: number;
   options: AssessmentOption[];
+  explanation?: string;
 };
 type Assessment = {
   id: number;
   title: string;
   instructions: string;
   status: string;
-  dueAt?: string;
+  startAt?: string | null;
+  dueAt?: string | null;
+  durationMinutes?: number | null;
+  requireFullscreen?: boolean;
+  blockTabSwitch?: boolean;
+  maxViolations?: number;
+  showScore?: boolean;
+  showAnswers?: boolean;
+  clockOffset: number;
   questions?: AssessmentQuestion[];
   attempt?: {
     status: string;
+    score?: number | null;
+    maxScore?: number | null;
     attemptNo?: number;
+    endsAt?: string | null;
     retakeAvailable?: boolean;
     retakeExpiresAt?: string | null;
     answers: { question: number; selected: number[]; response: string }[];
+    violations?: number;
   };
 };
 type PracticeItem = {
@@ -88,12 +105,92 @@ type PracticeItem = {
     }[];
   };
 };
+
+function Choices({
+  question,
+  selected,
+  disabled,
+  correct,
+  onChange,
+}: {
+  question: AssessmentQuestion;
+  selected: number[];
+  disabled: boolean;
+  correct?: number[];
+  onChange: (ids: number[]) => void;
+}) {
+  const single = question.kind === "single_choice";
+  const rows = question.options.map((option, index) => {
+    const picked = selected.includes(option.id);
+    const right = correct?.includes(option.id);
+    const state = right
+      ? "border-success-border bg-success-surface text-success"
+      : correct && picked
+        ? "border-error-border bg-error-surface text-error"
+        : picked
+          ? "border-primary bg-primary/10"
+          : "border-input";
+    return (
+      <Label
+        key={option.id}
+        className={
+          "min-h-12 gap-3 rounded-lg border px-3 py-2 text-base leading-snug " +
+          state +
+          (disabled ? "" : " cursor-pointer hover:border-primary")
+        }
+      >
+        {single ? (
+          <RadioGroupItem value={option.id} aria-label={option.text} />
+        ) : (
+          <Checkbox
+            disabled={disabled}
+            aria-label={option.text}
+            checked={picked}
+            onCheckedChange={(value) =>
+              onChange(
+                value
+                  ? [...selected, option.id]
+                  : selected.filter((x) => x !== option.id),
+              )
+            }
+          />
+        )}
+        <span aria-hidden className="font-bold">
+          {String.fromCharCode(65 + index)}.
+        </span>
+        <span className="min-w-0 flex-1 whitespace-pre-wrap wrap-anywhere">
+          {option.text}
+        </span>
+        {right ? (
+          <span className="text-sm">Đúng</span>
+        ) : correct && picked ? (
+          <span className="text-sm">Sai</span>
+        ) : null}
+      </Label>
+    );
+  });
+  return single ? (
+    <RadioGroup
+      aria-label={question.prompt}
+      disabled={disabled}
+      value={selected[0] ?? null}
+      onValueChange={(value) => onChange([Number(value)])}
+    >
+      {rows}
+    </RadioGroup>
+  ) : (
+    <div className="grid gap-2" role="group" aria-label={question.prompt}>
+      {rows}
+    </div>
+  );
+}
 async function attemptRequest(
   access: Access,
   action: string,
   id?: number,
   answers?: unknown[],
   attemptNo?: number,
+  violations?: number,
 ) {
   const body = new FormData();
   body.set("join", access.join);
@@ -102,24 +199,43 @@ async function attemptRequest(
   if (id !== undefined) body.set("id", String(id));
   if (answers) body.set("answers", JSON.stringify(answers));
   if (attemptNo !== undefined) body.set("attemptNo", String(attemptNo));
-  return api<{ assessments: Assessment[] }>("attempts/", body);
+  if (violations !== undefined) body.set("violations", String(violations));
+  const data = await api<{ assessments: Assessment[]; serverNow: string }>(
+    "attempts/",
+    body,
+  );
+  const clockOffset = data.serverNow
+    ? Date.parse(data.serverNow) - Date.now()
+    : 0;
+  return {
+    assessments: data.assessments.map((item) => ({ ...item, clockOffset })),
+  };
 }
 async function practiceRequest(
   access: Access,
   key?: string,
   id?: number,
   answers?: unknown[],
+  action: "read" | "submit" | "check" = id === undefined ? "read" : "submit",
 ) {
   const body = new FormData();
   body.set("join", access.join);
-  body.set("action", id === undefined ? "read" : "submit");
+  body.set("action", action);
   if (access.token) body.set("token", access.token);
   if (id !== undefined) {
     body.set("id", String(id));
     body.set("requestId", key!);
     body.set("answers", JSON.stringify(answers ?? []));
   }
-  return api<{ sets: PracticeItem[] }>("practice-attempts/", body);
+  return api<{
+    sets: PracticeItem[];
+    checked?: {
+      question: number;
+      correct: boolean;
+      correctOptions: number[];
+      explanation: string;
+    };
+  }>("practice-attempts/", body);
 }
 function PracticeCard({
   access,
@@ -133,9 +249,40 @@ function PracticeCard({
   const [key, setKey] = useState(() => crypto.randomUUID());
   const [review, setReview] = useState(!!item.latest);
   const [answers, setAnswers] = useState<Record<number, number[]>>({});
+  const [current, setCurrent] = useState(0);
+  const practiceQuestion = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (current > 0) practiceQuestion.current?.focus();
+  }, [current]);
+  const [checked, setChecked] = useState<{
+    correct: boolean;
+    correctOptions: number[];
+    explanation: string;
+  }>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   useLeaveWarning(Object.values(answers).some((picks) => picks.length > 0));
+  const checkAnswer = async () => {
+    const q = questions[current];
+    const selected = answers[q.id] ?? [];
+    if (!selected.length || !access.token) return;
+    setBusy(true);
+    setError("");
+    try {
+      const result = await practiceRequest(
+        access,
+        key,
+        item.id,
+        [{ question: q.id, selected }],
+        "check",
+      );
+      if (result.checked) setChecked(result.checked);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
   const submit = async () => {
     if (!access.token) return setError("Cần liên kết cá nhân để luyện tập.");
     setBusy(true);
@@ -187,7 +334,14 @@ function PracticeCard({
           </p>
         )}
         {error && (
-          <Notice tone="error" title="Chưa nộp được">
+          <Notice
+            tone="error"
+            title={
+              access.token
+                ? "Chưa xử lý được câu trả lời"
+                : "Chưa vào được bộ đề"
+            }
+          >
             {error}
           </Notice>
         )}
@@ -198,9 +352,15 @@ function PracticeCard({
           />
         )}
         {!access.token ? (
-          <Notice tone="info" title="Bộ đề ôn tập">
-            Mở liên kết riêng để luyện tập và xem giải thích.
-          </Notice>
+          access.practiceFocus ? (
+            item.status === "published" && (
+              <PersonalLinkForm join={access.join} id={item.id} practice />
+            )
+          ) : (
+            <Notice tone="info" title="Bộ đề ôn tập">
+              Mở liên kết riêng để luyện tập và xem giải thích.
+            </Notice>
+          )
         ) : review && item.latest ? (
           <>
             <Notice
@@ -237,6 +397,8 @@ function PracticeCard({
             {item.status === "published" && (
               <Button
                 onClick={() => {
+                  setCurrent(0);
+                  setChecked(undefined);
                   setReview(false);
                   setKey(crypto.randomUUID());
                 }}
@@ -248,56 +410,80 @@ function PracticeCard({
         ) : (
           item.status === "published" && (
             <>
-              {questions.map((q, i) => (
-                <div
-                  key={q.id}
-                  className="grid min-w-0 gap-2 rounded-lg border p-3 wrap-anywhere"
-                >
-                  <p className="font-medium">
-                    Câu {i + 1} · {q.points} điểm
-                  </p>
-                  <p>{q.prompt}</p>
-                  {q.options.map((o) => {
-                    const selected = answers[q.id] ?? [];
-                    const checked = selected.includes(o.id);
-                    return (
-                      <Button
-                        type="button"
-                        key={o.id}
-                        className="h-auto min-h-10 justify-start py-2 text-left whitespace-pre-wrap wrap-anywhere"
-                        variant={checked ? "secondary" : "outline"}
-                        aria-pressed={checked}
-                        disabled={busy}
-                        onClick={() =>
-                          setAnswers({
-                            ...answers,
-                            [q.id]:
-                              q.kind === "single_choice"
-                                ? checked
-                                  ? []
-                                  : [o.id]
-                                : checked
-                                  ? selected.filter((x) => x !== o.id)
-                                  : [...selected, o.id],
-                          })
-                        }
+              {(() => {
+                const q = questions[current];
+                if (!q) return <p>Đề chưa có câu hỏi.</p>;
+                const result = checked;
+                const selected = answers[q.id] ?? [];
+                return (
+                  <div
+                    key={q.id}
+                    tabIndex={-1}
+                    ref={practiceQuestion}
+                    className="grid min-w-0 gap-3 rounded-lg border p-4 wrap-anywhere"
+                  >
+                    <p className="font-medium">
+                      Câu {current + 1} / {questions.length} · {q.points} điểm
+                    </p>
+                    <p>{q.prompt}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {q.kind === "single_choice"
+                        ? "Chọn một đáp án."
+                        : "Chọn tất cả đáp án đúng."}
+                    </p>
+                    <Choices
+                      question={q}
+                      selected={selected}
+                      disabled={busy || !!result}
+                      correct={result?.correctOptions}
+                      onChange={(ids) =>
+                        setAnswers({ ...answers, [q.id]: ids })
+                      }
+                    />
+                    {result && (
+                      <Notice
+                        tone={result.correct ? "success" : "error"}
+                        title={result.correct ? "Chính xác" : "Chưa chính xác"}
                       >
-                        {o.text}
+                        {!result.correct && (
+                          <p>
+                            Đáp án đúng ·{" "}
+                            {q.options
+                              .filter((o) =>
+                                result.correctOptions.includes(o.id),
+                              )
+                              .map((o) => o.text)
+                              .join(", ")}
+                          </p>
+                        )}
+                        {result.explanation}
+                      </Notice>
+                    )}
+                    {!result ? (
+                      <Button
+                        onClick={() => void checkAnswer()}
+                        disabled={busy || !selected.length}
+                      >
+                        Kiểm tra đáp án
                       </Button>
-                    );
-                  })}
-                </div>
-              ))}
-              <Button
-                onClick={() => void submit()}
-                disabled={
-                  busy ||
-                  !questions.length ||
-                  questions.some((q) => !answers[q.id]?.length)
-                }
-              >
-                Nộp lượt luyện tập
-              </Button>
+                    ) : current < questions.length - 1 ? (
+                      <Button
+                        onClick={() => {
+                          setChecked(undefined);
+                          setCurrent((n) => n + 1);
+                        }}
+                      >
+                        Câu tiếp theo
+                      </Button>
+                    ) : null}
+                  </div>
+                );
+              })()}
+              {checked && current === questions.length - 1 && (
+                <Button onClick={() => void submit()} disabled={busy}>
+                  Nộp lượt luyện tập
+                </Button>
+              )}
             </>
           )
         )}
@@ -344,16 +530,46 @@ function AssessmentCard({
   const [saved, setSaved] = useState(answers);
   const [saving, setSaving] = useState(false);
   const [retrySubmit, setRetrySubmit] = useState(false);
+  const [violations, setViolations] = useState(
+    assessment.attempt?.violations ?? 0,
+  );
+  const [fullscreenActive, setFullscreenActive] = useState(
+    () => !assessment.requireFullscreen || Boolean(document.fullscreenElement),
+  );
+  const [clock, setClock] = useState(Date.now);
   const pending = useRef(false);
   const dirty = saved !== answers;
   const started = Boolean(assessment.attempt);
-  const closed = assessment.status !== "published";
   const submitted = started && assessment.attempt?.status !== "in_progress";
+  const now = clock + assessment.clockOffset;
+  const start = assessment.startAt ? Date.parse(assessment.startAt) : 0;
+  const scheduled = assessment.status === "scheduled" && now < start;
+  const endAt = (!submitted && assessment.attempt?.endsAt) || assessment.dueAt;
+  const remaining = endAt
+    ? Math.max(0, Math.ceil((Date.parse(endAt) - now) / 1000))
+    : null;
+  const closed =
+    scheduled ||
+    remaining === 0 ||
+    (assessment.status !== "scheduled" && assessment.status !== "published");
+  useEffect(() => {
+    if (!scheduled && (closed || !endAt || submitted)) return;
+    const timer = window.setInterval(() => setClock(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [scheduled, closed, endAt, submitted]);
+  useEffect(() => {
+    if (closed) setConfirming(false);
+    if (assessment.status === "published" && remaining === 0)
+      onUpdated({ ...assessment, status: "expired" });
+  }, [closed, remaining, assessment.status]);
   const unanswered =
     assessment.questions?.filter(
       (q) => !answers[q.id]?.selected.length && !answers[q.id]?.response.trim(),
     ).length ?? 0;
-  async function refresh(action: "start" | "save" | "submit") {
+  async function refresh(
+    action: "start" | "save" | "submit",
+    violationOverride?: number,
+  ) {
     if (pending.current) return;
     pending.current = true;
     setRetrySubmit(false);
@@ -373,10 +589,17 @@ function AssessmentCard({
         assessment.id,
         action === "start" ? undefined : rows,
         assessment.attempt?.attemptNo,
+        violations,
       );
       const next = result.assessments.find((a) => a.id === assessment.id);
       if (!next?.attempt) throw new Error("Hãy kiểm tra lại trạng thái bài.");
+      setClock(Date.now());
       onUpdated(next);
+      setViolations((n) =>
+        action === "start"
+          ? (next.attempt?.violations ?? 0)
+          : Math.max(n, next.attempt?.violations ?? 0),
+      );
       if (action === "save") setSaved(answers);
       else {
         const restored = Object.fromEntries(
@@ -406,12 +629,87 @@ function AssessmentCard({
   }
   const questions = assessment.questions ?? [];
   const editing = started && !submitted && !closed;
+  const supervision = Boolean(
+    assessment.blockTabSwitch || assessment.requireFullscreen,
+  );
   useEffect(() => {
     if (!editing || !dirty || saving || busy || confirming || error) return;
     const timer = window.setTimeout(() => void refresh("save"), 1200);
     return () => window.clearTimeout(timer);
   }, [answers, dirty, editing, saving, busy, confirming, error]);
-  useLeaveWarning(editing && (dirty || busy));
+  const limit = assessment.maxViolations ?? 3;
+  const forced = supervision && violations >= limit;
+  const paused =
+    editing && (forced || (assessment.requireFullscreen && !fullscreenActive));
+  const unsynced =
+    editing && violations > (assessment.attempt?.violations ?? 0);
+  const [fullscreenError, setFullscreenError] = useState("");
+  useLeaveWarning(editing && (dirty || busy || unsynced));
+  useEffect(() => {
+    // Serialize supervision saves with any pending autosave. Read the latest
+    // answers from this render, never from an old event handler.
+    if (unsynced && !saving && !busy && !error)
+      void refresh(forced ? "submit" : "save");
+  }, [unsynced, saving, busy, error, forced, violations]);
+  useEffect(() => {
+    if (!editing || !supervision) return;
+    let away = false;
+    function changed() {
+      const fullscreen = Boolean(document.fullscreenElement);
+      setFullscreenActive(fullscreen);
+      const outside = Boolean(
+        (assessment.blockTabSwitch && document.hidden) ||
+        (assessment.requireFullscreen && !fullscreen),
+      );
+      if (outside && !away) {
+        setConfirming(false);
+        setViolations((count) => Math.min(count + 1, limit));
+      }
+      away = outside;
+    }
+    // Reopening a saved test requires fullscreen again but isn't a new exit.
+    away = Boolean(assessment.requireFullscreen && !document.fullscreenElement);
+    setFullscreenActive(Boolean(document.fullscreenElement));
+    document.addEventListener("visibilitychange", changed);
+    document.addEventListener("fullscreenchange", changed);
+    return () => {
+      document.removeEventListener("visibilitychange", changed);
+      document.removeEventListener("fullscreenchange", changed);
+    };
+  }, [
+    editing,
+    supervision,
+    limit,
+    assessment.blockTabSwitch,
+    assessment.requireFullscreen,
+  ]);
+  async function recoverFullscreen() {
+    setFullscreenError("");
+    if (
+      !document.fullscreenEnabled ||
+      !document.documentElement.requestFullscreen
+    ) {
+      setFullscreenError(
+        "Trình duyệt không hỗ trợ toàn màn hình. Hãy dùng trình duyệt khác hoặc liên hệ giáo viên.",
+      );
+      return false;
+    }
+    try {
+      if (!document.fullscreenElement)
+        await document.documentElement.requestFullscreen();
+      setFullscreenActive(Boolean(document.fullscreenElement));
+      return Boolean(document.fullscreenElement);
+    } catch {
+      setFullscreenError(
+        "Hãy cho phép toàn màn hình trong trình duyệt để tiếp tục.",
+      );
+      return false;
+    }
+  }
+  async function startExam() {
+    if (assessment.requireFullscreen && !(await recoverFullscreen())) return;
+    await refresh("start");
+  }
   return (
     <Card>
       <CardHeader>
@@ -419,7 +717,22 @@ function AssessmentCard({
           <ClipboardCheck aria-hidden />
           {assessment.title}
         </CardTitle>
-        {assessment.dueAt && (
+        {!editing && assessment.startAt && (
+          <p>
+            Mở đề ·{" "}
+            {new Date(assessment.startAt).toLocaleString("vi-VN", {
+              timeZone: "Asia/Ho_Chi_Minh",
+            })}{" "}
+            (giờ Việt Nam)
+          </p>
+        )}
+        {!editing && assessment.durationMinutes && (
+          <p>
+            Thời gian làm bài: {assessment.durationMinutes} phút. Hãy nộp trước
+            khi hết giờ hoặc đến hạn đóng đề.
+          </p>
+        )}
+        {!editing && assessment.dueAt && (
           <p>
             Hạn làm bài ·{" "}
             {new Date(assessment.dueAt).toLocaleString("vi-VN", {
@@ -435,11 +748,16 @@ function AssessmentCard({
         )}
       </CardHeader>
       <CardContent className="grid gap-5">
-        {closed && (
+        {scheduled && (
+          <Notice tone="info" title="Chưa đến giờ làm bài">
+            Em có thể bắt đầu khi đến giờ mở đề.
+          </Notice>
+        )}
+        {closed && !scheduled && (
           <Notice
             tone="warning"
             title={
-              assessment.status === "expired"
+              assessment.status === "expired" || remaining === 0
                 ? "Bài kiểm tra đã hết hạn"
                 : "Đã đóng bài kiểm tra."
             }
@@ -447,17 +765,80 @@ function AssessmentCard({
             Không thể nộp thêm bài. Nếu cần hỗ trợ, hãy liên hệ giáo viên.
           </Notice>
         )}
-        {started && !closed && !submitted && (
-          <p role="status">
-            Đã trả lời {questions.length - unanswered}/{questions.length} câu.{" "}
-            {saving
-              ? "Đang lưu…"
-              : dirty
-                ? "Chưa lưu thay đổi."
-                : "Tự động lưu khi em trả lời."}
-          </p>
+        {supervision &&
+          !closed &&
+          access.token &&
+          (!submitted || assessment.attempt?.retakeAvailable) && (
+            <Notice
+              tone={editing && violations ? "warning" : "info"}
+              title="Quy định phòng thi"
+            >
+              {assessment.requireFullscreen &&
+                "Bài thi yêu cầu toàn màn hình. "}
+              {assessment.blockTabSwitch && "Không chuyển sang tab khác. "}
+              Bài tự nộp sau {limit} lần vi phạm.
+              {editing && violations > 0 && (
+                <p>
+                  Đã ghi nhận {violations}/{limit} lần rời màn hình.
+                </p>
+              )}
+              {error && unsynced && (
+                <Button
+                  variant="outline"
+                  onClick={() => void refresh(forced ? "submit" : "save")}
+                >
+                  Thử gửi lại
+                </Button>
+              )}
+            </Notice>
+          )}
+        {submitted && forced && (
+          <Notice
+            tone="warning"
+            title="Bài đã tự nộp vì đạt giới hạn vi phạm."
+          />
         )}
-        {editing && questions.length > 1 && (
+        {fullscreenError && <Notice tone="error" title={fullscreenError} />}
+        {editing &&
+          !forced &&
+          assessment.requireFullscreen &&
+          !fullscreenActive && (
+            <Notice tone="warning" title="Cần bật toàn màn hình">
+              Bài thi đang yêu cầu toàn màn hình để giảm gián đoạn.
+              <Button
+                className="mt-2"
+                variant="outline"
+                onClick={() => void recoverFullscreen()}
+              >
+                Bật lại toàn màn hình
+              </Button>
+            </Notice>
+          )}
+        {started && !closed && !submitted && (
+          <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card p-3 text-sm shadow-sm">
+            {remaining !== null && (
+              <strong
+                role="timer"
+                className={
+                  remaining <= 300
+                    ? "text-warning tabular-nums"
+                    : "text-primary tabular-nums"
+                }
+              >
+                Còn {Math.floor(remaining / 60)} phút {remaining % 60} giây
+              </strong>
+            )}
+            <p role="status">
+              Đã trả lời {questions.length - unanswered}/{questions.length} câu.{" "}
+              {saving
+                ? "Đang lưu…"
+                : dirty
+                  ? "Chưa lưu thay đổi."
+                  : "Tự động lưu khi em trả lời."}
+            </p>
+          </div>
+        )}
+        {editing && !paused && questions.length > 1 && (
           <nav
             className="flex flex-wrap gap-2"
             aria-label={"Điều hướng câu hỏi • " + assessment.title}
@@ -484,13 +865,16 @@ function AssessmentCard({
             })}
           </nav>
         )}
-        {!access.token && !closed && (
-          <Notice tone="info" title="Bài kiểm tra">
+        {!access.token && !closed && assessment.id === access.focus && (
+          <PersonalLinkForm join={access.join} id={assessment.id} />
+        )}
+        {!access.token && !closed && assessment.id !== access.focus && (
+          <Notice tone="info" title="Đề thi">
             Mở liên kết cá nhân để bắt đầu và nộp bài.
           </Notice>
         )}
         {access.token && !closed && !started && (
-          <Button onClick={() => void refresh("start")} disabled={busy}>
+          <Button onClick={() => void startExam()} disabled={busy}>
             Bắt đầu làm bài
           </Button>
         )}
@@ -501,6 +885,67 @@ function AssessmentCard({
               : "Bài làm đã được ghi nhận."}
           </Notice>
         )}
+        {submitted && closed && assessment.attempt?.score != null && (
+          <Notice tone="info" title="Kết quả bài kiểm tra">
+            Điểm của em: {assessment.attempt.score}/
+            {assessment.attempt.maxScore}.
+          </Notice>
+        )}
+        {submitted &&
+          closed &&
+          questions.some((q) => q.explanation !== undefined) && (
+            <section
+              className="grid gap-3 wrap-anywhere"
+              aria-label="Đáp án và lời giải"
+            >
+              <h3 className="text-lg font-semibold">Đáp án và lời giải</h3>
+              {questions.map((q, index) => {
+                const answer = assessment.attempt?.answers.find(
+                  (a) => a.question === q.id,
+                );
+                return (
+                  <div key={q.id} className="grid gap-2 rounded-lg border p-3">
+                    <p className="font-medium">
+                      Câu {index + 1} · {q.points} điểm
+                    </p>
+                    <p className="whitespace-pre-wrap">{q.prompt}</p>
+                    {q.kind === "short_text" ? (
+                      <p className="whitespace-pre-wrap">
+                        Trả lời của em: {answer?.response || "(bỏ trống)"}
+                      </p>
+                    ) : (
+                      !answer?.selected.length && <p>Em chưa chọn đáp án.</p>
+                    )}
+                    {q.options.map((option) => (
+                      <p
+                        key={option.id}
+                        className="flex flex-wrap items-center gap-2"
+                      >
+                        <span className="whitespace-pre-wrap">
+                          {option.text}
+                        </span>
+                        {option.correct && <Badge>Đáp án đúng</Badge>}
+                        {answer?.selected.includes(option.id) && (
+                          <Badge
+                            variant={
+                              option.correct ? "secondary" : "destructive"
+                            }
+                          >
+                            Em đã chọn
+                          </Badge>
+                        )}
+                      </p>
+                    ))}
+                    {q.explanation && (
+                      <p className="whitespace-pre-wrap text-sm text-muted-foreground">
+                        Lời giải: {q.explanation}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </section>
+          )}
         {access.token &&
           submitted &&
           assessment.attempt?.retakeAvailable &&
@@ -519,7 +964,7 @@ function AssessmentCard({
               </p>
               <Button
                 variant="outline"
-                onClick={() => void refresh("start")}
+                onClick={() => void startExam()}
                 disabled={busy}
               >
                 Làm lại bài kiểm tra
@@ -536,6 +981,7 @@ function AssessmentCard({
         {started &&
           !closed &&
           !submitted &&
+          !paused &&
           questions.map((q, i) => {
             const value = answers[q.id] ?? { selected: [], response: "" };
             return (
@@ -545,7 +991,7 @@ function AssessmentCard({
                 tabIndex={-1}
                 role="group"
                 aria-label={`Câu ${i + 1}`}
-                className="grid min-w-0 gap-2 rounded-lg border p-3 wrap-anywhere"
+                className="grid min-w-0 scroll-mt-32 gap-3 rounded-lg border p-4 wrap-anywhere"
               >
                 <p className="font-medium">
                   Câu {i + 1} · {q.points} điểm
@@ -574,45 +1020,25 @@ function AssessmentCard({
                     }}
                   />
                 ) : (
-                  <div className="grid gap-2">
-                    {q.options.map((o) => {
-                      const checked = value.selected.includes(o.id);
-                      return (
-                        <Button
-                          key={o.id}
-                          type="button"
-                          variant={checked ? "secondary" : "outline"}
-                          className="h-auto min-h-10 justify-start py-2 text-left whitespace-pre-wrap wrap-anywhere"
-                          aria-pressed={checked}
-                          disabled={busy}
-                          onClick={() => {
-                            const selected =
-                              q.kind === "single_choice"
-                                ? checked
-                                  ? []
-                                  : [o.id]
-                                : checked
-                                  ? value.selected.filter((id) => id !== o.id)
-                                  : [...value.selected, o.id];
-                            setError("");
-                            setNotice("");
-                            setAnswers({
-                              ...answers,
-                              [q.id]: { ...value, selected },
-                            });
-                          }}
-                        >
-                          {o.text}
-                        </Button>
-                      );
-                    })}
-                  </div>
+                  <Choices
+                    question={q}
+                    selected={value.selected}
+                    disabled={busy}
+                    onChange={(selected) => {
+                      setError("");
+                      setNotice("");
+                      setAnswers({
+                        ...answers,
+                        [q.id]: { ...value, selected },
+                      });
+                    }}
+                  />
                 )}
               </div>
             );
           })}
-        {started && !closed && !submitted && (
-          <div className="flex flex-wrap gap-2">
+        {editing && !paused && (
+          <div className="flex flex-wrap justify-between gap-2">
             <Button
               variant="outline"
               disabled={busy || saving}
@@ -678,12 +1104,20 @@ function AssessmentCard({
 }
 
 export default function StudentPage(access: Access) {
-  const [announcements, setAnnouncements] = useState<
-    { id: number; title: string; body: string; publishedAt: string }[]
-  >([]);
   const [items, setItems] = useState<Assignment[]>();
   const [assessments, setAssessments] = useState<Assessment[]>();
   const [practice, setPractice] = useState<PracticeItem[]>();
+  const focused = Boolean(access.focus || access.practiceFocus);
+  const params = new URLSearchParams(location.hash.slice(1));
+  const section = params.get("section");
+  function link(category: string, id?: number) {
+    const hash = new URLSearchParams({ join: access.join });
+    if (access.token) hash.set("token", access.token);
+    hash.set("section", category);
+    if (id)
+      hash.set(category === "practice" ? "practice" : "focus", String(id));
+    return "#" + hash.toString();
+  }
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
   const [classCode, setClassCode] = useState("");
@@ -699,9 +1133,37 @@ export default function StudentPage(access: Access) {
       )
       .then(([result, assessmentResult, practiceResult]) => {
         if (active) {
+          if (access.practiceFocus) {
+            const set = practiceResult.sets.find(
+              (x) => x.id === access.practiceFocus,
+            );
+            if (!set)
+              throw new Error(
+                "Không tìm thấy bộ đề ôn tập trong lớp. Hãy kiểm tra lại liên kết riêng.",
+              );
+            setClassCode(result.classCode);
+            setItems([]);
+            setAssessments([]);
+            setPractice([set]);
+            return;
+          }
+          if (access.focus) {
+            const exam = assessmentResult.assessments.find(
+              (x) => x.id === access.focus,
+            );
+            if (!exam)
+              throw new Error(
+                "Không tìm thấy đề thi trong lớp của em. Hãy kiểm tra lại liên kết riêng.",
+              );
+            setClassCode(result.classCode);
+            setItems([]);
+            setPractice([]);
+            setAssessments([exam]);
+            return;
+          }
           setClassCode(result.classCode);
           setItems(result.assignments);
-          setAnnouncements(result.announcements ?? []);
+
           setAssessments(assessmentResult.assessments);
           setPractice(practiceResult.sets);
         }
@@ -712,7 +1174,7 @@ export default function StudentPage(access: Access) {
     return () => {
       active = false;
     };
-  }, [access.join, access.token, retry]);
+  }, [access.join, access.token, access.focus, access.practiceFocus, retry]);
   const order = [
     "Đang làm bài kiểm tra",
     "Cần làm",
@@ -721,6 +1183,8 @@ export default function StudentPage(access: Access) {
   ];
   const tasks = [
     ...(items ?? []).map((a) => ({
+      category: "assignments" as const,
+      entry: a,
       status: a.answer ? order[2] : order[1],
       card: (
         <Card key={"a" + a.id}>
@@ -754,12 +1218,14 @@ export default function StudentPage(access: Access) {
       ),
     })),
     ...(assessments ?? []).map((test) => ({
+      category: "assessments" as const,
+      entry: test,
       status:
         test.attempt &&
         test.attempt.status !== "in_progress" &&
         !test.attempt.retakeAvailable
           ? order[2]
-          : test.status !== "published"
+          : test.status !== "published" && test.status !== "scheduled"
             ? order[3]
             : test.attempt?.status === "in_progress"
               ? order[0]
@@ -778,6 +1244,8 @@ export default function StudentPage(access: Access) {
       ),
     })),
     ...(practice ?? []).map((item) => ({
+      category: "practice" as const,
+      entry: item,
       status: item.latest
         ? order[2]
         : item.status === "published"
@@ -797,15 +1265,38 @@ export default function StudentPage(access: Access) {
       ),
     })),
   ];
-  if (access.token)
-    tasks.sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status));
+  const folders = [
+    { id: "assessments", label: "Đề thi", count: assessments?.length ?? 0 },
+    { id: "practice", label: "Ôn tập", count: practice?.length ?? 0 },
+    ...(items?.length
+      ? [{ id: "assignments", label: "Bài tập", count: items.length }]
+      : []),
+  ];
+  const studentSection =
+    folders.find((f) => f.id === section)?.id ??
+    folders.find((f) => f.count)?.id ??
+    "assessments";
+  const visibleTasks = tasks
+    .filter((task) => focused || task.category === studentSection)
+    .sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status));
   return (
-    <main className="mx-auto grid max-w-3xl gap-4 p-4 sm:p-6">
-      <header className="flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">
-          {access.token ? "Bài tập của em" : "Bài tập của lớp"}
-        </h1>
-        <ThemePicker />
+    <main className="mx-auto grid w-full max-w-4xl gap-5 p-4 sm:p-6">
+      <header className="grid gap-2">
+        <div className="flex items-center justify-between gap-2">
+          <h1 className="text-2xl font-semibold tracking-tight">
+            {access.practiceFocus
+              ? "Ôn tập"
+              : access.focus
+                ? "Đề thi"
+                : access.token
+                  ? "Bài tập của em"
+                  : "Bài tập của lớp"}
+          </h1>
+          <ThemePicker />
+        </div>
+        {classCode && (
+          <p className="font-medium text-muted-foreground">Lớp {classCode}</p>
+        )}
       </header>
       {error ? (
         <>
@@ -827,23 +1318,30 @@ export default function StudentPage(access: Access) {
           >
             Thử tải lại
           </Button>
+          {focused && access.token && (
+            <PersonalLinkForm
+              id={(access.practiceFocus || access.focus)!}
+              practice={!!access.practiceFocus}
+            />
+          )}
         </>
       ) : !items ? (
         <p role="status">Đang tải bài tập…</p>
       ) : (
         <>
-          {classCode && (
-            <p className="font-medium wrap-anywhere">Lớp {classCode}</p>
+          {!focused && (
+            <Notice
+              tone="info"
+              title={
+                access.token ? "Liên kết cá nhân" : "Liên kết chung của lớp"
+              }
+            >
+              {access.token
+                ? "Không chia sẻ liên kết này. Đóng trang khi làm xong trên thiết bị dùng chung."
+                : "Em có thể đọc đề tại đây. Hãy mở liên kết riêng giáo viên gửi để nộp bài."}
+            </Notice>
           )}
-          <Notice
-            tone="info"
-            title={access.token ? "Liên kết cá nhân" : "Liên kết chung của lớp"}
-          >
-            {access.token
-              ? "Không chia sẻ liên kết này. Đóng trang khi làm xong trên thiết bị dùng chung."
-              : "Em có thể đọc đề tại đây. Hãy mở liên kết riêng giáo viên gửi để nộp bài."}
-          </Notice>
-          {access.token && (
+          {access.token && !focused && (
             <Card aria-label="Tiến độ học tập">
               <CardHeader>
                 <CardTitle className="text-base">Tiến độ của em</CardTitle>
@@ -880,39 +1378,83 @@ export default function StudentPage(access: Access) {
               </CardContent>
             </Card>
           )}
-          {!!announcements.length && (
-            <section aria-label="Thông báo lớp" className="grid gap-3">
-              <h2 className="text-xl font-semibold">Thông báo lớp</h2>
-              {announcements.map((item) => (
-                <Card key={item.id}>
-                  <CardHeader>
-                    <CardTitle className="wrap-anywhere">
-                      {item.title}
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="whitespace-pre-wrap wrap-anywhere">
-                      {item.body}
-                    </p>
-                    <p className="mt-2 text-sm text-muted-foreground">
-                      {new Date(item.publishedAt).toLocaleString("vi-VN", {
-                        timeZone: "Asia/Ho_Chi_Minh",
+          {focused ? (
+            <div className="flex flex-wrap items-center gap-2 border-b pb-3">
+              <a
+                className={buttonVariants({ variant: "outline" })}
+                href={link(access.practiceFocus ? "practice" : "assessments")}
+              >
+                ← Danh sách {access.practiceFocus ? "ôn tập" : "đề thi"}
+              </a>
+            </div>
+          ) : (
+            <Tabs
+              value={studentSection}
+              onValueChange={(value) => {
+                location.hash = link(String(value));
+              }}
+            >
+              <TabsList
+                className="flex h-auto w-full flex-wrap"
+                aria-label="Loại bài tập của em"
+              >
+                {folders.map((f) => (
+                  <TabsTrigger key={f.id} value={f.id}>
+                    {f.label} ({f.count})
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+          )}
+          {!visibleTasks.length && (
+            <p role="status">
+              {tasks.length
+                ? "Chưa có nội dung trong mục này."
+                : "Hiện chưa có bài tập nào."}
+            </p>
+          )}
+          {visibleTasks.map(({ status, card, category, entry }, index) => (
+            <Fragment key={card.key}>
+              {access.token &&
+                !focused &&
+                visibleTasks[index - 1]?.status !== status && (
+                  <h2 className="text-lg font-semibold">{status}</h2>
+                )}
+              {focused || category === "assignments" ? (
+                card
+              ) : (
+                <Card size="sm">
+                  <CardContent className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="min-w-0 grid gap-1">
+                      <h3 className="font-semibold wrap-anywhere">
+                        {entry.title}
+                      </h3>
+                      {entry.dueAt && (
+                        <p className="text-sm text-muted-foreground">
+                          Hạn làm bài ·{" "}
+                          {new Date(entry.dueAt).toLocaleString("vi-VN", {
+                            timeZone: "Asia/Ho_Chi_Minh",
+                          })}
+                        </p>
+                      )}
+                    </div>
+                    <a
+                      className={buttonVariants({
+                        variant: status === order[1] ? "default" : "outline",
                       })}
-                    </p>
+                      href={link(category, entry.id)}
+                    >
+                      {!access.token || status === order[3]
+                        ? "Xem thông tin"
+                        : status === order[2]
+                          ? "Xem kết quả"
+                          : status === order[0]
+                            ? "Tiếp tục"
+                            : "Làm bài"}
+                    </a>
                   </CardContent>
                 </Card>
-              ))}
-            </section>
-          )}
-          {!items.length && !practice?.length && !assessments?.length && (
-            <p>Hiện chưa có bài tập nào.</p>
-          )}
-          {tasks.map(({ status, card }, index) => (
-            <Fragment key={card.key}>
-              {access.token && tasks[index - 1]?.status !== status && (
-                <h2 className="text-lg font-semibold">{status}</h2>
               )}
-              {card}
             </Fragment>
           ))}
         </>

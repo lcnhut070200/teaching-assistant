@@ -99,32 +99,36 @@ try {
     .filter({ has: teacher.locator("#assessment-title") });
   await button(teacher,"Soạn đề thủ công").click();
   await form.locator("#assessment-title").fill(title);
+  await button(form,"Tạo đề thi và chuyển sang soạn câu hỏi").click();
   await form
     .locator("#assessment-instructions")
     .fill("Đọc kỹ yêu cầu từng câu.");
   await form.getByLabel("Nội dung câu 1").fill(prompt);
   await form.getByLabel("Đáp án 1 câu 1",{exact:true}).fill(answer);
   await form.getByLabel("Đáp án 2 câu 1",{exact:true}).fill("In the playground.");
-  await form.getByRole("checkbox").first().click();
+  await form.getByLabel("Đáp án 3 câu 1",{exact:true}).fill("In the garden.");
+  await form.getByLabel("Đáp án 4 câu 1",{exact:true}).fill("At home.");
+  await form.getByRole("radio",{name:"Đáp án 1 đúng"}).click();
   await form.locator("#points-0").fill("2");
   await button(form, "Thêm câu hỏi").click();
-  await form.getByLabel("Loại câu 2").click();
-  await teacher.getByRole("option", { name: "Nhiều đáp án" }).click();
+  await form.getByLabel("Loại câu 2").getByText("Nhiều đáp án").click();
   await form.getByLabel("Nội dung câu 2").fill("Which are school supplies?");
   await form.getByLabel("Đáp án 1 câu 2",{exact:true}).fill("Pencil");
   await form.getByLabel("Đáp án 2 câu 2",{exact:true}).fill("Eraser");
-  await form.getByRole("checkbox").nth(2).click();
-  await form.getByRole("checkbox").nth(3).click();
+  await form.getByLabel("Đáp án 3 câu 2",{exact:true}).fill("Tree");
+  await form.getByLabel("Đáp án 4 câu 2",{exact:true}).fill("Car");
+  await form.getByRole("checkbox",{name:/Đáp án .* đúng/}).nth(0).click();
+  await form.getByRole("checkbox",{name:/Đáp án .* đúng/}).nth(1).click();
   await form.locator("#points-1").fill("2");
   await button(form, "Thêm câu hỏi").click();
-  await form.getByLabel("Loại câu 3").click();
-  await teacher.getByRole("option", { name: "Trả lời ngắn" }).click();
+  await form.getByLabel("Loại câu 3").getByText("Tự luận").click();
   await form
     .getByLabel("Nội dung câu 3")
     .fill("What is your favourite subject?");
-  await button(form, "Lưu bản nháp").click();
+  await button(form, "Cập nhật bản nháp").click();
   const item = teacher.locator("article").filter({ hasText: title });
   await button(item, "Mở cho học sinh").click();
+  await button(item, "Mở đề cho lớp 4A").click();
   await item.getByText(/Đang mở/).waitFor();
   const response = await teacher.request.get(
     origin + "api/years/2026/assignments/?class=4A",
@@ -138,9 +142,10 @@ try {
   student.setDefaultTimeout(20000);
 
   await student.goto(origin + "#" + new URLSearchParams({ join, token }));
+  await student.getByRole("link",{name:"Làm bài",exact:true}).click();
   await button(student, "Bắt đầu làm bài").click();
-  await button(student, answer).click();
-  await button(student, "Pencil").click();
+  await student.getByRole("radio", { name: answer, exact: true }).click();
+  await student.getByRole("checkbox", { name: "Pencil", exact: true }).click();
   const written = "My favourite subject is English.";
   await student.getByRole("textbox", { name: "Câu 3" }).fill(written);
   await button(student, "Nộp bài kiểm tra").click();

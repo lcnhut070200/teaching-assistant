@@ -200,7 +200,7 @@ async function check(browser, width) {
   await page.waitForURL(
     (url) =>
       url.searchParams.get("week") === "35" &&
-      url.searchParams.get("step") === "export",
+      url.pathname === "/export",
   );
   await page.close();
   console.log(width, "partial export OK");

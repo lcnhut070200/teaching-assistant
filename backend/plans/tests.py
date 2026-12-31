@@ -324,6 +324,7 @@ class PlansTest(TestCase):
                 "year": None,
                 "homeroomClass": "",
                 "availableClasses": [],
+                "savedYears": [],
                 "studentCounts": {},
                 "files": expected,
                 "filesByGrade": {"4": expected},
@@ -624,3 +625,15 @@ class AcademicYearStartTest(TestCase):
         self.assertEqual(self.client.post("/api/session/", profile).status_code, 200)
         self.assertEqual(self.client.get(self.base).json()["name"], profile["displayName"])
         self.assertEqual(Client().post("/api/session/", profile).status_code, 401)
+
+    def test_saved_years_are_private_and_duplicate_setup_does_not_replace_classes(self):
+        from django.contrib.auth import get_user_model
+        from .models import AcademicYear
+        other = get_user_model().objects.create_user("other-teacher")
+        AcademicYear.objects.create(teacher=other, start=2025, schedule=[], targets={"2B": 0})
+        AcademicYear.objects.create(teacher=self.teacher, start=2024, schedule=[], targets={})
+        body = dict(mode="classes", newYear="1", firstMonday="2026-09-09", targets='{"4A":0}')
+        self.assertEqual(self.client.post(self.base, body).json()["savedYears"], [2026])
+        self.assertEqual(self.client.get("/api/years/2025/").json()["savedYears"], [2026])
+        self.assertEqual(self.client.post(self.base, body | {"targets": '{"1A":0}'}).status_code, 409)
+        self.assertEqual(self.client.get(self.base).json()["targets"], {"4A": 0})

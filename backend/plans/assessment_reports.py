@@ -83,6 +83,17 @@ def report(request, year, start, assessment_id):
     test = owned(request, year, assessment_id)
     if not test:
         return error("Không tìm thấy bài kiểm tra.", 404)
+    if request.method == "GET" and "attempt" in request.GET:
+        key = request.GET["attempt"]
+        for attempt in test.attempts.all():
+            if (str(attempt.pk) == key and attempt.submitted and attempt.student.active
+                    and attempt.student.roster_id == test.roster_id):
+                return JsonResponse({"answers": [
+                    {"question": a.question_id, "response": a.response, "selected": a.selected,
+                     "awarded": a.awarded, "review": a.review, "comment": a.comment}
+                    for a in attempt.answers.all()
+                ]})
+        return error("Không tìm thấy bài nộp.", 404)
     if request.method == "POST":
         if request.POST.get("action") != "review":
             return error("Thao tác không hợp lệ.")

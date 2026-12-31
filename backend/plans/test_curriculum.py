@@ -4,7 +4,7 @@ from unittest import TestCase, skipUnless
 
 import pymupdf
 
-from .curriculum import curriculum
+from .curriculum import CurriculumGradeError, curriculum
 
 
 DATA = Path(__file__).resolve().parents[2] / "data" / "hoclieu"
@@ -33,6 +33,24 @@ class CurriculumTest(TestCase):
                 self.assertEqual([row[0] for row in rows], list(range(1, count + 1)))
                 self.assertEqual(sum(not row[1] for row in rows), 20)
                 self.assertTrue(all(len(row) == (6 if row[1] else 7) for row in rows))
+
+    def test_grade_check_uses_heading_instead_of_subject_name(self):
+        source = page(
+            4,
+            ("Tuần 1", "1\n2\n3\n4", "UNIT 1\nUNIT 1\nUNIT 1\nUNIT 1",
+             "Lesson 1 – Activity 1 - 3\nLesson 1 – Activity 4 - 6\n"
+             "Lesson 2 – Activity 1 - 3\nLesson 2 – Activity 4 - 6"),
+        )
+        expected = curriculum([source], 4)
+        for heading in ("PPCT Môn Toán 4", "KẾ HOẠCH DẠY HỌC\nTIN HỌC 4", "Khối 4", "Tiếng Anh4"):
+            with self.subTest(heading=heading):
+                source.get_text = lambda title=heading: title
+                self.assertEqual(curriculum([source], 4), expected)
+        for heading in ("Lớp 5", "PPCT\nTuần 4", "PPCT Toán 3\nLớp 4", "PPCT\n4 tiết/tuần"):
+            with self.subTest(heading=heading):
+                source.get_text = lambda title=heading: title
+                with self.assertRaisesRegex(CurriculumGradeError, "khối 4"):
+                    curriculum([source], 4)
 
     def test_review_and_test_are_individual_periods(self):
         source = [

@@ -3,6 +3,37 @@
 import re
 
 
+class CurriculumGradeError(ValueError):
+    """The document does not identify the selected grade."""
+
+
+def _check_grade(text, grade):
+    # Restrict inference to the heading. Period counts and unit numbers in the
+    # body are not evidence of a grade.
+    lines = [
+        " ".join(line.upper().split())
+        for line in text.splitlines()
+        if line.strip()
+    ][:6]
+    grades = set(re.findall(r"\b(?:KHỐI|LỚP|GRADE)\s*:?\s*(\d+)\b", " ".join(lines)))
+    # Some source files put the grade directly after the subject, sometimes
+    # on the line below the document type.
+    for index, line in enumerate(lines):
+        title = re.search(
+            r"\b(?:KẾ HOẠCH DẠY HỌC|PHÂN PHỐI CHƯƠNG TRÌNH|PPCT)\s*[:–-]?\s*(.*)",
+            line,
+        )
+        if title:
+            line = title[1] or (lines[index + 1] if index + 1 < len(lines) else "")
+        elif index or grades:
+            continue
+        match = re.fullmatch(r"([^\d]+?)\s*(\d+)(?:\s*[-–].*)?", line)
+        if match and match[1] not in {"TUẦN", "TIẾT", "UNIT", "LESSON"}:
+            grades.add(match[2])
+    if grades != {str(grade)}:
+        raise CurriculumGradeError(f"Kiểm tra lại PPCT. Tiêu đề cần ghi rõ khối {grade}.")
+
+
 def _rows(source):
     for page in source:
         for table in page.find_tables().tables:
@@ -16,10 +47,14 @@ def _special(num, title):
 
 def early_curriculum(source):
     """Group the 68 numbered periods before placement of the two reserve periods."""
+    return _early_rows(_rows(source))
+
+
+def _early_rows(rows):
     unit = section = subtitle = active = None
     lessons = {}
     periods = {}
-    for row in _rows(source):
+    for row in rows:
         if len(row) < 3:
             continue
         num, name, content = row[:3]
@@ -102,15 +137,18 @@ def _columns(row):
 
 
 def curriculum(source, grade=4):
+    return curriculum_rows(source[0].get_text(), _rows(source), grade)
+
+
+def curriculum_rows(heading, rows, grade):
     if grade not in range(1, 6):
         raise ValueError("Khối phải từ 1 đến 5.")
-    if not re.search(rf"TIẾNG ANH\s*{grade}\b", source[0].get_text().upper()):
-        raise ValueError(f"Cần PPCT Tiếng Anh {grade}.")
+    _check_grade(heading, grade)
     if grade <= 2:
-        return early_curriculum(source)
+        return _early_rows(rows)
     weeks = {}
     week = None
-    for row in _rows(source):
+    for row in rows:
         if len(row) < 4:
             continue
         match = re.fullmatch(r"Tuần\s+(\d+)", row[0])

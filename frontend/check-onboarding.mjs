@@ -10,6 +10,7 @@ p.setDefaultTimeout(5500);
 const button = (name) => p.getByRole("button", { name, exact: true });
 const click = (name) => button(name).click();
 const shot = async (file) => {
+  await p.mouse.move(1, 1);
   await p.evaluate(() => document.fonts.ready);
   await p.waitForTimeout(250);
   if (process.env.GUIDE)
@@ -58,9 +59,9 @@ try {
   await click("Tài khoản giáo viên");
   await p.locator("#displayName").fill("Nguyễn Thị An");
   await click("Lưu thông tin tài khoản");
-  await p.getByRole("dialog").waitFor({state:"hidden"});
+  await p.getByRole("dialog").waitFor({ state: "hidden" });
   await click("Thiết lập năm học");
-  assert.equal(await p.locator("#teacher,#school").count(),0);
+  assert.equal(await p.locator("#teacher,#school").count(), 0);
   await p.locator("#firstMonday").fill("2026-09-09");
   await shot("32-school");
   await click("Tiếp tục thiết lập lớp");
@@ -82,24 +83,156 @@ try {
   await button("Lớp 4A").waitFor();
   await shot("34-goals");
   const goal = p.url();
-  await click("Lớp 4A");
-  await shot("36-classes");
-  const detail=p.url();
-  for(const [label,route] of [["Đề thi","assessments"],["Ôn tập","practice"],["Kết quả","results"]]){
-    await p.getByRole("button",{name:new RegExp("^"+label+" ")}).click();
-    await p.getByRole("heading",{name:label,exact:true}).waitFor();
-    assert.equal(new URL(p.url()).searchParams.get("class"),"4A");
-    if(p.viewportSize().width<768) await click("Mở menu");
-    await p.getByRole("navigation",{name:"Điều hướng chính"}).getByRole("button",{name:label,exact:true}).click();
-    await p.waitForURL(u=>u.searchParams.get("step")===route && !u.searchParams.has("class"));
-    await p.goto(detail);
+  const card = (code) =>
+    p.getByRole("region", { name: "Thẻ lớp " + code, exact: true });
+  const dialogClosed = () =>
+    p.locator('[data-slot="dialog-content"]').waitFor({ state: "hidden" });
+  assert.equal(await p.getByText("Tiếng Anh", { exact: true }).count(), 0);
+  assert(
+    await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+  );
+  const roles = p.getByRole("group", { name: "Vai trò" });
+  await roles.getByRole("button", { name: "Tất cả" }).press("ArrowRight");
+  await p.keyboard.press("Space");
+  const homeroom = roles.getByRole("button", { name: "Chủ nhiệm" });
+  assert.equal(await homeroom.getAttribute("aria-pressed"), "true");
+  assert.equal(await card("3B").count(), 0);
+  await p.keyboard.press("Space");
+  assert.equal(await homeroom.getAttribute("aria-pressed"), "true");
+  await roles.getByRole("button", { name: "Bộ môn" }).click();
+  assert.equal(await card("4A").count(), 0);
+  await p.getByRole("combobox", { name: "Khối", exact: true }).click();
+  await p.getByRole("option", { name: "Khối 4" }).click();
+  await click("Xóa bộ lọc");
+  await p.getByLabel("Tìm lớp học").fill("khối 4");
+  assert.equal(await card("3B").count(), 0);
+  await p.getByLabel("Tìm lớp học").fill("");
+  await p.getByLabel("Tìm lớp học").fill("4a");
+  await click("Tạo lớp mới");
+  await click("Hủy");
+  await dialogClosed();
+  assert.equal(await p.getByLabel("Tìm lớp học").inputValue(), "4a");
+  await click("Tạo lớp mới");
+  await p.locator("#class-name").fill("5C");
+  await shot("38-create-class");
+  await click("Lưu lớp học");
+  await dialogClosed();
+  await click("Sửa lớp 5C");
+  await p.locator("#class-name").fill("5D");
+  await click("Lưu lớp học");
+  await dialogClosed();
+  await p.reload();
+  await click("Xóa lớp 5D");
+  await click("Hủy");
+  await click("Xóa lớp 5D");
+  await click("Xác nhận xóa");
+  await dialogClosed();
+  assert.equal(await card("5D").count(), 0);
+  await click("Tạo lớp mới");
+  await p.locator("#class-name").fill("5D");
+  await click("Lưu lớp học");
+  await click("Khôi phục lớp");
+  await dialogClosed();
+  await click("Xóa lớp 5D");
+  await click("Xác nhận xóa");
+  await dialogClosed();
+  for (const [name, page] of [
+    ["Lớp 4A", "students"],
+    ["Quản lý học sinh", "students"],
+    ["Đề thi", "assessments"],
+    ["Ôn tập", "practice"],
+  ]) {
+    await card("4A").getByRole("button", { name, exact: true }).click();
+    await p.waitForURL(
+      (url) =>
+        url.pathname === "/"+page &&
+        url.searchParams.get("class") === "4A",
+    );
+    await p.goto(goal);
   }
-  await p.getByRole("button", { name: /^Học sinh Nhập/ }).click();
-  await p.getByRole("heading", { name: "Quản lý lớp học" }).waitFor();
-  await p.goto(goal);
-  await click("Lớp 4A");
-  await p.getByRole("button", { name: /^PPCT Tải/ }).click();
-  assert.equal(new URL(p.url()).searchParams.get("grade"), "4");
+  await card("4A").getByRole("button",{name:"Quản lý học sinh"}).click();
+  await p.getByRole("tab",{name:"Bài tập"}).click();
+  const tab=name=>p.getByRole("tab",{name,exact:true});
+  await tab("Học sinh").click();
+  await p.goBack();
+  assert.equal(await tab("Bài tập").getAttribute("aria-selected"),"true");
+  await p.goForward();
+  await button("Nhập từ Excel").waitFor();
+  await shot("class-empty");
+  await click("Thêm học sinh");
+  await p.locator("#student-name").fill("Nguyễn Thị Bình");
+  await p.locator("#student-code").fill("001");
+  await click("Xem trước");
+  const confirmRoster=async()=>{
+    const dialog=p.getByRole("dialog");
+    await dialog.getByRole("checkbox").click();
+    await click("Xác nhận nhập");
+    await dialogClosed();
+  };
+  await confirmRoster();
+  await button("Sửa Nguyễn Thị Bình").waitFor();
+  await shot("03-students");
+  await p.getByLabel("Tìm học sinh").fill("binh");
+  await click("Sửa Nguyễn Thị Bình");
+  await p.locator("#student-group").fill("Tổ 1");
+  await click("Xem trước");
+  await confirmRoster();
+  await p.getByText(/001 · Tổ 1/).waitFor();
+  await p.getByLabel("Tìm học sinh").fill("unknown");
+  await click("Xóa tìm kiếm");
+  const download=p.waitForEvent("download");
+  await p.getByRole("link",{name:"Tải danh sách Excel"}).click();
+  const roster=await download;
+  assert.match(roster.suggestedFilename(),/xlsx$/);
+  await click("Nhập từ Excel");
+  await p.locator('input[accept*="xlsx"]').setInputFiles({name:"4A.xlsx",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",buffer:await (await import("node:fs/promises")).readFile(await roster.path())});
+  await click("Xem trước");
+  await p.getByText(/Giữ nguyên 1/).waitFor();
+  await shot("10-preview");
+  await p.keyboard.press("Escape");
+  await dialogClosed();
+  await click("Mã QR");
+  const link=await p.getByLabel("Liên kết lớp trong mã QR").inputValue();
+  assert.match(link,/#join=/);
+  assert(!link.includes("token"));
+  const png=p.waitForEvent("download");
+  await click("Tải mã QR");
+  assert.match((await png).suggestedFilename(),/png$/);
+  await p.keyboard.press("Escape");
+  await dialogClosed();
+  await click("Xóa Nguyễn Thị Bình (001)");
+  await click("Hủy");
+  await dialogClosed();
+  await click("Xóa Nguyễn Thị Bình (001)");
+  await click("Xóa khỏi lớp");
+  await dialogClosed();
+  await click("Hoàn tác");
+  await click("Xác nhận");
+  await button("Sửa Nguyễn Thị Bình").waitFor();
+  await p.getByRole("combobox",{name:"Lớp học",exact:true}).click();
+  await p.getByRole("option",{name:"Lớp 3B"}).click();
+  await p.getByText(/Lớp 3B · 0 học sinh/).waitFor();
+  await p.goBack();
+  await button("Sửa Nguyễn Thị Bình").waitFor();
+  await p.goto("http://127.0.0.1:5188/students?year=2026&class=5D");
+  await p.getByText("Không tìm thấy lớp trong năm học này").waitFor();
+  assert.equal(await button("Thêm học sinh").count(),0);
+  await p.goBack();
+  await button("Sửa Nguyễn Thị Bình").waitFor();
+  await shot("36-classes");
+  if (p.viewportSize().width < 768) await click("Mở menu");
+  await click("Tiện ích");
+  const utilities = p.getByRole("region", {name:"Tiện ích"});
+  await utilities.waitFor();
+  assert.equal(await utilities.getByRole("combobox").count(),0);
+  assert.equal(await utilities.getByRole("button").count(),4);
+  await shot("39-utilities");
+  await utilities.getByRole("button",{name:/^Thời khóa biểu/}).click();
+  await p.getByRole("heading",{name:"Thời khóa biểu",exact:true}).first().waitFor();
+  await p.goBack();
+  await p.getByRole("button", { name: /^PPCT và giáo án/ }).click();
+  assert.equal(new URL(p.url()).searchParams.has("class"), false);
+  await p.getByRole("tab", {name:/Khối 4/}).click();
   await p.getByRole("heading", { name: "Thư viện tài liệu" }).waitFor();
   await click("Tiếp tục xếp lịch");
   await click("Sửa lớp 4A");
@@ -122,7 +255,31 @@ try {
   await p.getByRole("heading", { name: "Trang chủ" }).waitFor();
   await p.reload();
   await p.getByRole("heading", { name: "Trang chủ" }).waitFor();
-  console.log("Both paths and returning teacher passed");
+  const switcher = p.locator("header").getByRole("combobox", { name: "Năm học đang chọn", exact: true });
+  await switcher.click();
+  await p.getByRole("option", { name: "+ Thêm năm học" }).click();
+  const picker = p.locator("header").getByRole("combobox", { name: "Năm học đang chọn", exact: true });
+  await picker.click();
+  await p.getByRole("option", { name: "2026 – 2027 (đã thiết lập)" }).click();
+  await p.getByText(/Năm học đã được thiết lập/).waitFor();
+  assert.equal(await p.locator("#firstMonday").inputValue(), "2026-09-09");
+  await button("Sửa lớp 4A").waitFor();
+  for (const code of ["3B", "4A"]) {
+    await click("Sửa lớp " + code);
+    await click("Xóa lớp");
+    await click("Xác nhận xóa");
+  }
+  await click("Lưu lớp học");
+  await button("Tạo lớp học").waitFor();
+  await p.reload();
+  await button("Tạo lớp học").waitFor();
+  await click("Tạo lớp học");
+  await p.locator("#class-name").waitFor();
+  await click("Hủy");
+  await click("Chỉnh sửa danh sách lớp");
+  assert.equal(await p.locator("#firstMonday").inputValue(), "2026-09-09");
+  await button("Thêm lớp").waitFor();
+  console.log("Both paths, returning teacher and saved year switching passed");
 } catch (e) {
   console.log((await p.locator("body").innerText()).slice(-480));
   throw e;

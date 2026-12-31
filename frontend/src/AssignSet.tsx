@@ -1,8 +1,10 @@
+import { SearchField } from "./components/layout/PageChrome";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./lib/api";
 import type { SetItem } from "./Practice";
-import { Button } from "./components/ui/button";
+import { Button, buttonVariants } from "./components/ui/button";
+import { Card, CardContent } from "./components/ui/card";
 import { Input } from "./components/ui/input";
 import {
   Dialog,
@@ -33,11 +35,11 @@ export function AssignSet({
   const query = useQuery({
     queryKey: [path],
     queryFn: () => api<{ sets: SetItem[] }>(path),
-    enabled: open,
   });
   const assign = useMutation({
-    mutationFn: (body: FormData) => api(path, body),
-    onSuccess: () => {
+    mutationFn: (body: FormData) => api<{ sets: SetItem[] }>(path, body),
+    onSuccess: (result) => {
+      client.setQueryData([path], result);
       notify(
         "Đã giao “" +
           selected?.title +
@@ -54,6 +56,8 @@ export function AssignSet({
       });
     },
   });
+  const assigned =
+    query.data?.sets.filter((s) => s.classCode === classCode) ?? [];
   const sets =
     query.data?.sets.filter((s) =>
       s.title.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()),
@@ -75,6 +79,64 @@ export function AssignSet({
         <Notice title="Đã giao đề" tone="success">
           {message}
         </Notice>
+      )}
+      {query.isPending ? (
+        <p role="status">Đang tải đề đã giao…</p>
+      ) : query.isError ? (
+        <Button variant="outline" onClick={() => void query.refetch()}>
+          Thử tải lại đề đã giao
+        </Button>
+      ) : assigned.length ? (
+        <div className="grid gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-medium">Đề đã giao ({assigned.length})</h3>
+            <Button
+              variant="outline"
+              disabled={query.isFetching}
+              onClick={() => void query.refetch()}
+            >
+              Cập nhật danh sách
+            </Button>
+          </div>
+          {assigned.map((s) => (
+            <Card key={s.mode + s.id} size="sm">
+              <CardContent className="grid min-w-0 gap-1">
+                <a
+                  className={buttonVariants({
+                    variant: "link",
+                    className:
+                      "h-auto w-fit max-w-full whitespace-normal px-0 text-left wrap-anywhere",
+                  })}
+                  href={`/${s.mode === "practice" ? "practice" : "assessments"}/${s.id}?${new URLSearchParams({ year: base.split("/")[1], class: classCode })}`}
+                >
+                  {s.title}
+                </a>
+                <p className="text-sm text-muted-foreground">
+                  {s.mode === "practice" ? "Ôn tập" : "Đề thi"} ·{" "}
+                  {s.status === "closed"
+                    ? "Đã đóng"
+                    : s.status === "expired"
+                      ? "Hết hạn"
+                      : "Đang giao"}
+                </p>
+                <a
+                  className={buttonVariants({
+                    variant: "link",
+                    className: "h-auto w-fit px-0 text-sm",
+                  })}
+                  href={`/${s.mode === "practice" ? "practice" : "assessments"}/${s.id}?${new URLSearchParams({ year: base.split("/")[1], class: classCode, view: "settings" })}`}
+                >
+                  Mở thiết lập
+                </a>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          Chưa có đề nào được giao cho lớp này. Chọn đề thi hoặc đề ôn đã công
+          bố trong Kho đề.
+        </p>
       )}
       <Dialog
         open={open}
@@ -98,11 +160,8 @@ export function AssignSet({
                 e.preventDefault();
                 if (assign.isPending) return;
                 const body = new FormData(e.currentTarget);
-                body.set("action", "create");
-                body.set("classes", JSON.stringify([classCode]));
-                body.set("title", selected.title);
-                body.set("instructions", selected.instructions);
-                body.set("questions", JSON.stringify(selected.questions));
+                body.set("action", "assign");
+                body.set("id", String(selected.id));
                 body.set("mode", selected.mode);
                 assign.mutate(body);
               }}
@@ -156,7 +215,7 @@ export function AssignSet({
             </form>
           ) : (
             <>
-              <Input
+              <SearchField
                 aria-label="Tìm đề"
                 placeholder="Tìm theo tên đề"
                 value={search}

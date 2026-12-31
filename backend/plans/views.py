@@ -23,6 +23,7 @@ from .calendar_rules import (
     validate_reserves,
     week_lessons,
 )
+from .curriculum import CurriculumGradeError
 from .models import AcademicYear, Export, Homeroom, Material, StudentRoster, Submission, WeeklyDraft
 from .report import identify
 from .timetable import timetable
@@ -77,10 +78,34 @@ def settings(request, year, start):
             current = AcademicYear.objects.select_for_update().filter(
                 teacher=request.user, start=start
             ).first()
+            if request.POST.get("newYear") == "1" and current and (current.targets or current.first_monday):
+                return error("Năm học đã được thiết lập. Hãy tải lại để xem danh sách lớp.", 409)
             prior = current.targets if current else {}
+            added = names.keys() - prior.keys()
+            removed = prior.keys() - names.keys()
+            if "removedClasses" in request.POST:
+                confirmed = read_json(request.POST["removedClasses"], "Kiểm tra các lớp cần xóa.")
+                if not isinstance(confirmed, list) or not all(isinstance(c, str) for c in confirmed):
+                    return error("Kiểm tra các lớp cần xóa.")
+                if set(confirmed) != removed:
+                    return error("Danh sách lớp đã thay đổi. Hãy tải lại trước khi lưu.", 409)
+            elif removed and added:
+                # Older bulk editors represented a rename as a deletion and an addition.
+                return error("Để đổi tên, chọn biểu tượng bút chì trên thẻ lớp.", 409)
+            if current and added:
+                # Only the directory can confirm restoring a roster and its student links.
+                new_codes = {code.casefold() for code in added}
+                existing = StudentRoster.objects.filter(year=current).values_list("class_code", flat=True)
+                for code in existing:
+                    if code.casefold() in new_codes:
+                        return error(
+                            f"Lớp {code} đã có dữ liệu. Để khôi phục, mở Lớp học "
+                            "rồi tạo lớp cùng tên và xác nhận khôi phục.", 409,
+                        )
             targets = {code: prior.get(code, 0) for code in names}
             rows = [r for r in (current.schedule if current else []) if r[3] in names]
-            timetable({"schedule": dumps(rows)}, targets, allow_unscheduled=True)
+            if targets:
+                timetable({"schedule": dumps(rows)}, targets, allow_unscheduled=True)
             fields.pop("reserves", None)
             homeroom_class = request.POST.get("homeroomClass", "").strip()
             if homeroom_class and homeroom_class not in targets:
@@ -122,6 +147,9 @@ def settings(request, year, start):
     other_years = AcademicYear.objects.filter(teacher=request.user).exclude(start=start)
     result = {
         "year": None,
+        "savedYears": list(AcademicYear.objects.filter(teacher=request.user)
+                           .exclude(targets={}, first_monday=None).order_by("-start")
+                           .values_list("start", flat=True)),
         "homeroomClass": "",
         "studentCounts": {},
         "availableClasses": sorted({
@@ -143,7 +171,7 @@ def settings(request, year, start):
                 result["files"][key] = name  # Older clients read Grade 4 here.
         if year.reserves:
             result["reserves"] = year.reserves
-        if year.targets or year.schedule:
+        if year.targets or year.schedule or year.first_monday:
             result["homeroomClass"] = Homeroom.objects.filter(
                 roster__year=year, roster__class_code__in=year.targets.keys(),
                 teacher=request.user, enabled=True,
@@ -159,7 +187,7 @@ def settings(request, year, start):
                 schedule=year.schedule,
                 targets=year.targets,
             )
-            for week, grade in year.weeklydraft_set.order_by("grade").values_list(
+            for week, grade in year.weeklydraft_set.filter(grade__in={int(c[0]) for c in year.targets}).order_by("grade").values_list(
                 "week", "grade"
             ):
                 result["draftGrades"].setdefault(str(week), []).append(grade)
@@ -512,21 +540,28 @@ def materials(request, year, start):
     grade = parse_grade(request.POST.get("grade", "4"))
     kind = request.POST.get("kind")
     upload = request.FILES.get("file")
-    ext = ".docx" if kind == "template" else ".pdf"
+    allowed = (".docx",) if kind == "template" else (".pdf", ".docx")
     if (
         kind not in ("template", "ppct", "unit")
         or not upload
-        or not upload.name.lower().endswith(ext)
+        or not upload.name.lower().endswith(allowed)
         or not 0 < upload.size <= 25 * 1024 * 1024
     ):
         return error("Kiểm tra loại tệp và dung lượng tối đa 25 MB.")
+    ext = ".docx" if upload.name.lower().endswith(".docx") else ".pdf"
+    content = upload.read()
+    is_word = content.startswith(b"PK\x03\x04")
+    if kind != "template" and (ext == ".docx") != is_word:
+        return error("Nội dung tệp không khớp với định dạng đã chọn.")
     try:
-        key, curriculum = identify(kind, upload.read(), grade)
+        key, curriculum = identify(kind, content, grade)
+    except CurriculumGradeError as exc:
+        return error(str(exc))
     except Exception:
         return error(
             "Không đọc được mẫu Word. Kiểm tra bảng lịch và vùng giáo án."
             if kind == "template"
-            else f"Không đọc được tài liệu. Kiểm tra tệp Global Success khối {grade}."
+            else f"Không đọc được tài liệu khối {grade}. Kiểm tra tệp Word/PDF và cấu trúc Unit, Lesson, Activity."
         )
     # A validated upload may start the library before the timetable exists.
     if not year:

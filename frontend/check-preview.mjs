@@ -92,7 +92,7 @@ try {
   await next.click();
   await button("Thử lưu lại").waitFor();
   assert.equal(await notes.inputValue(), "Ba");
-  assert.equal(new URL(page.url()).searchParams.get("step"), "week");
+  assert.equal(new URL(page.url()).pathname, "/week");
   offline = false;
   await button("Thử lưu lại").click();
   await page.getByText(/Đã lưu lúc/).waitFor();

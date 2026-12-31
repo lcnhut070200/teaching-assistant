@@ -16,13 +16,15 @@ request() {
   curl --retry 8 --retry-delay 1 --retry-all-errors -fsS -H 'X-Forwarded-Proto: https' "$url$1"
 }
 html=$(request /)
-for route in terms privacy licenses; do
+for route in terms privacy licenses home classes students assessments assessments/1/edit \
+  practice results paper homeroom timetable utilities settings files week export goals; do
   test "$(request "/$route")" = "$html"
 done
 asset=$(printf '%s' "$html" | grep -Eo '/assets/index-[^"]+\.js' | head -1)
 request "$asset" >/dev/null
 request /api/session/ | grep -F '"user": null'
 test "$(curl -s -H 'X-Forwarded-Proto: https' -o /dev/null -w '%{http_code}' "$url/media/sample.pdf")" = 404
+docker exec "$container" python manage.py check --deploy --fail-level ERROR
 docker exec "$container" python manage.py shell -c '
 from django.conf import settings
 from django.core.files.storage import default_storage

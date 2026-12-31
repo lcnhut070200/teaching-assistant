@@ -14,8 +14,8 @@ from .views import private
 @require_GET
 def template(request, year, start):
     doc = Document()
-    for line in ["Câu 1: Choose the colour.", "A. Blue", "B. Book", "Answer: A",
-                 "Câu 2: What is your name?"]:
+    for line in ["Câu 1: Choose the colour.", "A. Blue", "B. Book", "C. Desk", "D. Chair", "Answer: A",
+                 "Câu 2: Choose a fruit.", "A. Book", "B. Apple", "C. Desk", "D. Chair", "Answer: B"]:
         doc.add_paragraph(line)
     response = HttpResponse(content_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document")
     response["Content-Disposition"] = 'attachment; filename="mau-de-thi.docx"'

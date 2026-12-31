@@ -1,8 +1,8 @@
 """Immutable class tests with private, resumable student attempts."""
 
 import json
-from datetime import datetime
-from uuid import UUID
+from datetime import datetime, timedelta
+from uuid import UUID, uuid4
 
 from django.db import transaction
 from django.db.models import Count, F, Q
@@ -14,6 +14,7 @@ from django.views.decorators.http import require_POST
 
 from .accounts import error
 from .classroom import credential, scope, selected, text_field
+from .question_drafts import set_visibility
 from .models import (
     Assessment,
     AssessmentOption,
@@ -22,6 +23,7 @@ from .models import (
     StudentRoster,
 )
 from .views import private
+from .question_drafts import library, locked_draft, save_draft, set_schedule, validate_deadline
 
 
 def rows(request, field):
@@ -45,29 +47,29 @@ def clean(text, limit):
     return text.strip()
 
 
-def questions(test, teacher=False):
+def questions(test, teacher=False, reveal=False):
     result = []
     for q in test.questions.all():
         item = dict(id=q.pk, prompt=q.prompt, kind=q.kind, points=q.points, options=[])
-        if teacher:
+        if teacher or reveal:
             item["explanation"] = q.explanation
         for opt in q.options.all():
             option = dict(id=opt.pk, text=opt.text)
-            if teacher:
+            if teacher or reveal:
                 option["correct"] = opt.correct
             item["options"].append(option)
         result.append(item)
     return result
 
 
-def validate(data, publish):
+def validate(data, publish, *, exam=False):
     if publish and not data:
         raise ValueError("Thêm ít nhất một câu hỏi trước khi mở đề.")
     for i, q in enumerate(data, 1):
         kind = q.get("kind")
         q["prompt"] = clean(q.get("prompt", ""), 10000)
         q["explanation"] = clean(q.get("explanation", ""), 5000)
-        if not isinstance(kind, str) or kind not in dict(AssessmentQuestion.TYPES) or (publish and not q["prompt"]):
+        if not isinstance(kind, str) or kind not in dict(AssessmentQuestion.TYPES) or ((publish or exam) and not q["prompt"]):
             raise ValueError(f"Câu {i}: kiểm tra loại câu và nội dung.")
         points = q.setdefault("points", 1)
         if type(points) is not int or not 1 <= points <= 100:
@@ -87,9 +89,17 @@ def validate(data, publish):
             ):
                 raise ValueError(f"Câu {i}: lựa chọn không hợp lệ.")
             opt["text"] = clean(opt.get("text", ""), 2000)
-            if publish and not opt["text"]:
+            if (publish or exam) and not opt["text"]:
                 raise ValueError(f"Câu {i}: nhập nội dung từng lựa chọn.")
             correct += opt["correct"]
+        if exam and kind != "short_text":
+            boolean = kind == "single_choice" and [o["text"] for o in options] == ["Đúng", "Sai"]
+            if not boolean and len(options) != 4:
+                raise ValueError(f"Câu {i}: nhập đủ 4 đáp án A, B, C, D.")
+            if kind == "single_choice" and correct != 1:
+                raise ValueError(f"Câu {i}: chọn một đáp án đúng.")
+            if kind == "multiple_choice" and correct < 2:
+                raise ValueError(f"Câu {i}: chọn ít nhất hai đáp án đúng.")
         if (
             publish
             and kind != "short_text"
@@ -110,7 +120,12 @@ def draft(test, request):
     if not test.title:
         return error("Nhập tên bài kiểm tra.", field="title")
     data = rows(request, "questions")
-    validate(data, False)
+    validate(data, False, exam=True)
+    set_schedule(request, test)
+    write_questions(test, data)
+
+
+def write_questions(test, data):
     test.save()
     test.questions.all().delete()
     for pos, q in enumerate(data, 1):
@@ -135,8 +150,27 @@ def draft(test, request):
 
 
 def summary(test):
-    status = "expired" if test.status == "published" and test.due_at and test.due_at <= timezone.now() else test.status
-    return dict(id=test.pk, title=test.title, instructions=test.instructions, status=status, dueAt=test.due_at.isoformat() if test.due_at else None)
+    now = timezone.now()
+    status = test.status
+    if status == "published" and test.due_at and test.due_at <= now:
+        status = "expired"
+    elif status == "published" and test.start_at and test.start_at > now:
+        status = "scheduled"
+    return dict(id=test.pk, title=test.title, instructions=test.instructions, status=status,
+                startAt=test.start_at.isoformat() if test.start_at else None,
+                dueAt=test.due_at.isoformat() if test.due_at else None,
+                durationMinutes=test.duration_minutes,
+                requireFullscreen=test.require_fullscreen, blockTabSwitch=test.block_tab_switch,
+                maxViolations=test.max_violations,
+                showScore=test.show_score, showAnswers=test.show_answers)
+
+
+def timed_end(test, attempt):
+    end = test.due_at
+    if test.duration_minutes:
+        limit = attempt.started + timedelta(minutes=test.duration_minutes)
+        end = min(end, limit) if end else limit
+    return end
 
 
 def grant_retake(test, request):
@@ -192,9 +226,24 @@ def grant_state(grant, now):
 @private
 @transaction.atomic
 def assessments(request, year, start):
+    if request.method == "POST" and request.POST.get("action") == "share":
+        if request.GET.get("class"):
+            item = selected(Assessment.objects.select_for_update().filter(
+                roster__year=year, roster__class_code=request.GET["class"]
+            ), request) if year else None
+        else:
+            item = locked_draft(request.user, "assessment", request.POST.get("id", ""))
+        if not item:
+            return error("Không tìm thấy đề thi.", 404)
+        if not item.share_id:
+            item.share_id = uuid4()
+            item.save(update_fields=["share_id"])
+        return JsonResponse({"shareId": item.share_id})
     if request.method == "GET" and request.GET.get("all") == "1":
+        drafts = [dict(item.payload(), questions=len(item.questions), sortTime=item.updated.timestamp())
+                  for item in library(request.user, "assessment")]
         if not year:
-            return JsonResponse({"items": []})
+            return JsonResponse({"items": drafts})
         tests = Assessment.objects.filter(
             roster__year=year, roster__class_code__in=year.targets,
         ).select_related("roster").annotate(
@@ -204,10 +253,55 @@ def assessments(request, year, start):
                 attempts__student__roster_id=F("roster_id"),
             )),
         ).order_by("-pk")
-        return JsonResponse({"items": [dict(
-            **summary(test), classCode=test.roster.class_code,
+        return JsonResponse({"items": drafts + [dict(
+            **summary(test), classCode=test.roster.class_code, sortTime=test.created.timestamp(),
             questions=test.question_count, submissions=test.submitted_count,
         ) for test in tests]})
+    if not request.GET.get("class"):
+        published = ""
+        saved_id = published_id = None
+        if request.method == "POST":
+            action = request.POST.get("action")
+            if action == "create":
+                saved_id = save_draft(request, "assessment").pk
+            elif action == "release":
+                item = locked_draft(request.user, "assessment", request.POST.get("id", ""))
+                set_visibility(request, item)
+                item.save(update_fields=["show_score", "show_answers"])
+            elif action == "delete":
+                locked_draft(request.user, "assessment", request.POST.get("id", "")).delete()
+            elif action in ("update", "publish"):
+                item = locked_draft(request.user, "assessment", request.POST.get("id", ""))
+                if action == "update":
+                    saved_id = save_draft(request, "assessment", item).pk
+                else:
+                    code = request.POST.get("classCode", "")
+                    if not year or code not in year.targets:
+                        return error("Chọn lớp trước khi mở đề cho học sinh.", field="classCode")
+                    roster = StudentRoster.objects.select_for_update().filter(
+                        year=year, class_code=code
+                    ).first()
+                    if not roster or not roster.students.filter(active=True).exists():
+                        return error("Hãy nhập danh sách học sinh trước khi mở đề cho lớp.")
+                    validate(item.questions, True, exam=True)
+                    validate_deadline(item)
+                    test = Assessment(roster=roster, share_id=item.share_id, title=item.title, instructions=item.instructions,
+                                      status="published", published=timezone.now(),
+                                      start_at=item.start_at, due_at=item.due_at,
+                                      duration_minutes=item.duration_minutes,
+                                      require_fullscreen=item.require_fullscreen,
+                                      block_tab_switch=item.block_tab_switch,
+                                      max_violations=item.max_violations,
+                                      show_score=item.show_score, show_answers=item.show_answers)
+                    write_questions(test, item.questions)
+                    item.delete()
+                    published = code
+                    published_id = test.pk
+            else:
+                raise ValueError("Thao tác không hợp lệ.")
+        return JsonResponse({"assessments": [d.payload() for d in library(request.user, "assessment")],
+                             "students": [], "publishedClass": published,
+                             "savedId": saved_id, "publishedId": published_id})
     roster = (
         StudentRoster.objects.select_for_update().filter(**scope(request, year)).first()
     )
@@ -235,12 +329,16 @@ def assessments(request, year, start):
                 return invalid
         elif action == "publish" and test.status == "draft":
             try:
-                validate(questions(test, True), True)
+                validate(questions(test, True), True, exam=True)
+                validate_deadline(test)
             except ValueError as exc:
                 return error(str(exc), field="questions")
             test.published = timezone.now()
             test.status = "published"
             test.save()
+        elif action == "release" and test.status in ("published", "closed"):
+            set_visibility(request, test)
+            test.save(update_fields=["show_score", "show_answers"])
         elif action == "close" and test.status == "published":
             test.closed = timezone.now()
             test.status = "closed"
@@ -257,12 +355,14 @@ def assessments(request, year, start):
                 continue
             grant = grants.get(a.student_id)
             attempts.append(dict(
-                code=a.student.student_code, attemptNo=a.attempt_no,
+                id=a.pk, code=a.student.student_code, attemptNo=a.attempt_no, violations=a.violations,
                 status=a.status, score=a.score, maxScore=a.max_score,
+                duration=max(0, int((a.submitted - a.started).total_seconds())) if a.submitted else None,
                 retakeStatus=grant_state(grant, now),
                 retakeExpiresAt=grant.expires.isoformat() if grant and grant.expires else None,
             ))
-        result.append(dict(**summary(test), questions=questions(test, True), attempts=attempts))
+        result.append(dict(**summary(test), shareId=test.share_id, classCode=roster.class_code, targetClass=roster.class_code,
+                           questions=questions(test, True), attempts=attempts))
     students = [{"code": s.student_code, "name": s.display_name}
                 for s in roster.students.filter(active=True)]
     return JsonResponse({"assessments": result, "students": students})
@@ -360,9 +460,15 @@ def student_action(request):
             pass  # Network retry of the same completed attempt.
         elif attempt and attempt.submitted and action == "save":
             return error("Bài làm đã nộp.")
+        elif test.status == "published" and test.start_at and test.start_at > timezone.now():
+            return error("Chưa đến giờ làm bài.")
         elif test.status != "published" or (test.due_at and test.due_at <= timezone.now()):
             return error("Bài kiểm tra đã đóng.")
         else:
+            if attempt and not attempt.submitted:
+                deadline = timed_end(test, attempt)
+                if deadline and deadline <= timezone.now():
+                    return error("Đã hết thời gian làm bài.")
             if attempt and attempt.submitted and action == "start":
                 if request.POST.get("attemptNo") != str(attempt.attempt_no):
                     return error("Phiên làm bài đã thay đổi. Vui lòng tải lại trang.",409)
@@ -379,7 +485,17 @@ def student_action(request):
                     student=pupil, attempt_no=1, max_score=sum(q.points for q in test.questions.all())
                 )
             if action != "start":
-                store_answers(attempt, rows(request, "answers"), action == "submit")
+                submit = action == "submit"
+                if test.require_fullscreen or test.block_tab_switch:
+                    # A retry of the same browser event must not increment twice.
+                    raw = request.POST.get("violations", "0")
+                    if raw not in {str(n) for n in range(11)}:
+                        raise ValueError
+                    attempt.violations = max(attempt.violations, min(int(raw), test.max_violations))
+                    submit = submit or attempt.violations >= test.max_violations
+                    if not submit:
+                        attempt.save(update_fields=["violations"])
+                store_answers(attempt, rows(request, "answers"), submit)
     result = {test.pk: summary(test) for test in tests}
     if pupil:
         current = (
@@ -396,9 +512,14 @@ def student_action(request):
             grant = grants.get(at.assessment_id)
             available = (item["status"] == "published" and at.status == "submitted"
                          and grant_state(grant, now) == "available")
+            deadline = timed_end(at.assessment, at)
+            if not at.submitted and deadline and deadline <= now and item["status"] == "published":
+                item["status"] = "expired"
             item["attempt"] = dict(
+                endsAt=deadline.isoformat() if deadline else None,
                 status=at.status,
-                attemptNo=at.attempt_no,
+                startedAt=at.started.isoformat() if at.started else None,
+                attemptNo=at.attempt_no, violations=at.violations,
                 retakeAvailable=available,
                 retakeExpiresAt=grant.expires.isoformat() if available and grant.expires else None,
                 answers=[
@@ -408,5 +529,26 @@ def student_action(request):
                     for a in at.answers.all()
                 ],
             )
-            item["questions"] = questions(at.assessment)
-    return JsonResponse({"assessments": list(result.values())})
+            # A student's individual timer must never release the exam key early.
+            released = (
+                at.submitted is not None and at.status == "submitted"
+                and item["status"] in ("closed", "expired")
+            )
+            if released and at.assessment.show_score:
+                item["attempt"].update(score=at.score, maxScore=at.max_score)
+            item["questions"] = questions(at.assessment, reveal=released and at.assessment.show_answers)
+    return JsonResponse({"assessments": list(result.values()), "serverNow": timezone.now().isoformat()})
+
+@never_cache
+@require_POST
+def shared_exam(request):
+    """Resolve a teacher's link without exposing roster tokens or draft content."""
+    try:
+        key = UUID(request.POST.get("shareId", ""))
+    except ValueError:
+        return error("Liên kết không hợp lệ.", 400)
+    test = Assessment.objects.filter(share_id=key, status__in=["published", "closed"]).first()
+    if not test:
+        return error("Đề chưa mở hoặc liên kết không còn hiệu lực.", 404)
+    data = summary(test)
+    return JsonResponse({k: data[k] for k in ("id", "title", "status", "startAt", "dueAt", "durationMinutes")})

@@ -117,8 +117,9 @@ try {
       await route.fulfill({ json: { assessments: [draft] } });
     });
     await page.reload();
+    await page.getByRole("link",{name:"Tiếp tục",exact:true}).click();
     await page
-      .getByRole("heading", { name: "Đang làm bài kiểm tra" })
+      .getByRole("heading", { name: "Đề thi" })
       .waitFor();
     await page.getByRole("button", { name: /Đến câu 2/ }).press("Enter");
     assert.equal(

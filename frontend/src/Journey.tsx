@@ -1,7 +1,10 @@
 import { ArrowRight } from "lucide-react";
 import { Button } from "./components/ui/button";
+import { PageToolbar } from "./components/layout/PageChrome";
 
 type Props = {
+  next?: "week" | "timetable";
+  uploading?: boolean;
   grades: number[];
   complete: number[];
   exported: number;
@@ -28,6 +31,8 @@ export const steps = [
   { page: "export", title: "Xuất Word" },
 ];
 export function Journey({
+  next,
+  uploading,
   grades,
   complete,
   exported,
@@ -66,20 +71,47 @@ export function Journey({
             .join(" · ");
   return (
     <nav aria-label="Các bước lập báo giảng" className="grid min-w-0 gap-2">
-      <div className="grid grid-cols-2 gap-2">
-        {links.map(({ page, title }) => (
-          <Button
-            key={page}
-            type="button"
-            className="h-auto min-h-11 whitespace-normal transition-none"
-            variant={active === page ? "default" : "outline"}
-            aria-current={active === page ? "page" : undefined}
-            onClick={() => navigate(page)}
-          >
-            {title}
+      <PageToolbar className="justify-between">
+        {active === "export" && (
+          <Button variant="outline" onClick={() => navigate("week")}>
+            Quay lại xem trước
           </Button>
-        ))}
-      </div>
+        )}
+        <div className="grid w-full min-w-0 grid-cols-2 gap-2 sm:w-auto sm:flex-1">
+          {links.map(({ page, title }) => (
+            <Button
+              key={page}
+              type="button"
+              className="h-auto min-h-10 whitespace-normal transition-none"
+              variant={active === page ? "default" : "outline"}
+              aria-current={active === page ? "page" : undefined}
+              onClick={() => navigate(page)}
+            >
+              {title}
+            </Button>
+          ))}
+        </div>
+        {next && (
+          <Button
+            className="ml-auto min-h-11"
+            disabled={uploading}
+            onClick={() => navigate(next)}
+          >
+            {next === "week" ? "Tiếp tục xem trước" : "Tiếp tục xếp lịch"}
+            <ArrowRight aria-hidden />
+          </Button>
+        )}
+        {active === "week" && scheduled && (
+          <Button className="ml-auto min-h-11" onClick={() => navigate("export")}>
+            Tiếp tục xuất Word <ArrowRight aria-hidden />
+          </Button>
+        )}
+        {active === "timetable" && scheduled && (
+          <Button className="ml-auto min-h-11" onClick={() => navigate("week")}>
+            Xem trước báo giảng <ArrowRight aria-hidden />
+          </Button>
+        )}
+      </PageToolbar>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
         <p
           className="min-w-0 flex-1 basis-56 wrap-anywhere"
@@ -96,17 +128,10 @@ export function Journey({
           )}
           {message}
         </p>
-        {!configured ? (
+        {!configured && (
           <Button variant="link" onClick={() => navigate("settings")}>
             Tạo lớp học
           </Button>
-        ) : (
-          active === "timetable" &&
-          scheduled && (
-            <Button variant="link" onClick={() => navigate("week")}>
-              Xem trước báo giảng <ArrowRight aria-hidden />
-            </Button>
-          )
         )}
       </div>
     </nav>

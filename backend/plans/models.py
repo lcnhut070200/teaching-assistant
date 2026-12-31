@@ -175,6 +175,9 @@ class StudentAnswer(models.Model):
 
 
 class Assessment(models.Model):
+    share_id = models.UUIDField(null=True, unique=True, editable=False)
+    start_at = models.DateTimeField(null=True, blank=True)
+    duration_minutes = models.PositiveSmallIntegerField(null=True, blank=True)
     due_at = models.DateTimeField(null=True, blank=True)
     STATUS = [("draft", "Draft"), ("published", "Published"), ("closed", "Closed")]
     roster = models.ForeignKey(StudentRoster, on_delete=models.CASCADE)
@@ -184,6 +187,11 @@ class Assessment(models.Model):
     created = models.DateTimeField(auto_now_add=True)
     published = models.DateTimeField(null=True, blank=True)
     closed = models.DateTimeField(null=True, blank=True)
+    show_score = models.BooleanField(default=False)
+    show_answers = models.BooleanField(default=False)
+    require_fullscreen = models.BooleanField(default=False)
+    block_tab_switch = models.BooleanField(default=False)
+    max_violations = models.PositiveSmallIntegerField(default=3)
 
 
 class AssessmentQuestion(models.Model):
@@ -224,6 +232,7 @@ class AssessmentOption(models.Model):
 
 
 class AssessmentAttempt(models.Model):
+    violations = models.PositiveSmallIntegerField(default=0)
     assessment = models.ForeignKey(
         Assessment, on_delete=models.CASCADE, related_name="attempts"
     )
@@ -458,3 +467,33 @@ class PaperResult(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["assessment", "student"], name="unique_paper_result")]
+
+
+class QuestionDraft(models.Model):
+    share_id = models.UUIDField(null=True, unique=True, editable=False)
+    """Private authoring content, independent of a class or school year."""
+    teacher = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    mode = models.CharField(max_length=12, choices=[("practice", "Practice"), ("assessment", "Assessment")])
+    title = models.CharField(max_length=200)
+    instructions = models.TextField(blank=True)
+    start_at = models.DateTimeField(null=True, blank=True)
+    duration_minutes = models.PositiveSmallIntegerField(null=True, blank=True)
+    due_at = models.DateTimeField(null=True, blank=True)
+    target_class = models.CharField(max_length=64, blank=True, default="")
+    show_score = models.BooleanField(default=False)
+    show_answers = models.BooleanField(default=False)
+    require_fullscreen = models.BooleanField(default=False)
+    block_tab_switch = models.BooleanField(default=False)
+    max_violations = models.PositiveSmallIntegerField(default=3)
+    questions = models.JSONField(default=list)
+    updated = models.DateTimeField(auto_now=True)
+
+    def payload(self):
+        return dict(id=self.pk, shareId=self.share_id, mode=self.mode, title=self.title, instructions=self.instructions,
+                    questions=self.questions, classCode="", status="draft",
+                    startAt=self.start_at.isoformat() if self.start_at else None,
+                    dueAt=self.due_at.isoformat() if self.due_at else None,
+                    durationMinutes=self.duration_minutes, targetClass=self.target_class,
+                    showScore=self.show_score, showAnswers=self.show_answers,
+                    requireFullscreen=self.require_fullscreen, blockTabSwitch=self.block_tab_switch,
+                    maxViolations=self.max_violations, submitted=0, attempts=0, total=0, submissions=0)

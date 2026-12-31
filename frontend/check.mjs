@@ -13,6 +13,9 @@ try {
     await page.route("**/api/years/**", (route) =>
       route.fulfill({ json: { year: null, files: {}, filesByGrade: {} } }),
     );
+    const empty = {total:0,opened:0,drafts:0,recent:[]};
+    const dashboard = route=>route.fulfill({json:{classes:{},exams:empty,practice:empty,reviews:{total:0,pending:0}}});
+    await page.route("**/dashboard/",dashboard);
     const week = page.getByRole("combobox", { name: "Tuần học" });
     await page.goto(root);
     const setupButton = (name) =>
@@ -24,13 +27,28 @@ try {
     assert.equal(await setupButton("Thêm lớp").count(), 0);
     await page.locator("#firstMonday").fill("2025-09-08");
     await next.click();
-    await page.getByText("Chọn ngày trong năm học.").waitFor();
+    await page.getByText("Chọn ngày từ 01/08/2026 đến 31/07/2027.").waitFor();
+    const yearField=page.locator("header").getByRole("combobox",{name:"Năm học đang chọn",exact:true});
+    await yearField.click();
+    await page.getByRole("option",{name:"2023 – 2024"}).click();
+    await setupButton("Tiếp tục chỉnh sửa").click();
+    assert.equal(await page.locator("#firstMonday").inputValue(),"2025-09-08");
+    await yearField.click();
+    await page.getByRole("option",{name:"2023 – 2024"}).click();
+    await setupButton("Bỏ thay đổi và đổi năm").click();
+    await page.getByText("Từ 01/08/2023 đến 31/07/2024.").waitFor();
+    assert.equal(await page.locator("#firstMonday").inputValue(),"");
+    await setupButton("Chọn ngày trên lịch").click();
+    await page.locator('[data-day="15/8/2023"]').waitFor();
+    await page.keyboard.press("Escape");
+    await yearField.click();
+    await page.getByRole("option",{name:"2026 – 2027"}).click();
+    await page.getByText("Từ 01/08/2026 đến 31/07/2027.").waitFor();
     await page.locator("#firstMonday").fill("2026-09-08");
     await next.click();
     await page.getByText("Lớp học · 0", { exact: true }).waitFor();
     assert.equal(await setupButton("Thêm tiết").count(), 0);
-    await setupButton("Lưu lớp học").click();
-    await page.getByText("Thêm ít nhất một lớp.").waitFor();
+    assert(await setupButton("Lưu lớp học").isEnabled());
     await setupButton("Đổi ngày bắt đầu tuần 1").click();
     await next.click();
     await page.getByRole("button", { name: "Thêm lớp", exact: true }).click();
@@ -80,6 +98,7 @@ try {
     let libraryReady = false;
     await page.route("**/api/years/**", (route) => {
       const { pathname, searchParams } = new URL(route.request().url());
+      if (pathname.endsWith("/dashboard/")) return dashboard(route);
       if (pathname.endsWith("/activity/"))
         return route.fulfill({ json: { events: [] } });
       if (pathname.endsWith("/assessments/"))
@@ -150,7 +169,7 @@ try {
     async function library() {
       if (width < 768)
         await page.getByRole("button", { name: "Mở menu" }).click();
-      await page.getByRole("button", { name: "Tiện ích", exact: true }).click(); await setupButton("Mở tài liệu").click();
+      await page.getByRole("button", { name: "Tiện ích", exact: true }).click(); await setupButton("PPCT và giáo án Mở tài liệu theo khối và mẫu Word chung").click();
       await page.getByText("Chọn tệp", { exact: true }).waitFor();
     }
     await library();
@@ -160,10 +179,12 @@ try {
         .boundingBox();
       return { width, height };
     };
-    assert.deepEqual(
-      await buttonSize("Tải lên"),
-      await buttonSize("Tiếp tục xem trước"),
-    );
+    const uploadSize = await buttonSize("Tải lên");
+    const previewSize = await buttonSize("Tiếp tục xem trước");
+    // Upload spans the document panel. The journey action keeps its intrinsic
+    // toolbar width. Both controls retain the same touch target height.
+    assert.equal(uploadSize.height, previewSize.height);
+    assert(uploadSize.width >= 160 && previewSize.width >= 160);
     await page.getByText("Chọn tệp", { exact: true }).waitFor();
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: "/tmp/ta" + width + ".png", fullPage: true });
@@ -178,6 +199,9 @@ try {
       await picker.locator("[data-slot=select-value]").textContent(),
       "Theo hệ thống",
     );
+    assert.equal(await file.getAttribute("accept"),".docx,.pdf");
+    await file.setInputFiles(fake("PPCT.docx"));
+    await page.getByText("PPCT.docx",{exact:true}).waitFor();
     await file.setInputFiles(fake("ppct.pdf"));
     for (const theme of ["Tối", "Sáng", "Theo hệ thống", "Tối"]) {
       await picker.click();
@@ -220,7 +244,7 @@ try {
     });
     await file.setInputFiles(fake("ppct.pdf"));
     await page.getByRole("button", { name: /Giáo án/ }).click();
-    await file.setInputFiles([fake("a.pdf"), fake("b.pdf")]);
+    await file.setInputFiles([fake("a.pdf"), fake("b.docx")]);
     await file.setInputFiles(fake("a.pdf"));
     await page.getByRole("alert").waitFor();
     await page.getByRole("button", { name: "Bỏ a.pdf" }).click();
@@ -295,7 +319,7 @@ try {
       page.getByRole("tab", { name: "Khối " + g, exact: true });
     await page.getByText("grade-4.pdf").waitFor();
     assert.match(await tab(4).getAttribute("aria-description"), /Đủ tài liệu/);
-    assert.match(await tab(5).getAttribute("aria-description"), /Cần PDF/);
+    assert.match(await tab(5).getAttribute("aria-description"), /Cần PPCT/);
     await file.setInputFiles(fake("selected-4.pdf"));
     await tab(2).click();
     await page.getByText("grade-2.pdf").waitFor();
@@ -328,7 +352,7 @@ try {
         assert(await checkbox(5).isDisabled());
       }
     }
-    await page.getByRole("heading", { name: "Năm học" }).waitFor();
+    await page.getByRole("heading", { name: /Thiết lập năm học/ }).waitFor();
     console.log("OK", width);
   }
 } finally {

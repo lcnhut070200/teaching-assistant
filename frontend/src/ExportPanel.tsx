@@ -198,7 +198,6 @@ export function ExportPanel({
       <div>
         {exporting ? (
           <>
-            <h1 className="text-xl font-semibold">Xuất Word theo khối</h1>
             <p className="text-sm">
               Mỗi khối được chọn sẽ có một tệp Word riêng. Chọn từ hai khối để
               tải chung dưới dạng ZIP.
@@ -421,9 +420,6 @@ export function ExportPanel({
                 Tải ZIP ({selected.length} khối)
               </Button>
             )}
-            <Button variant="link" onClick={() => navigate("week")}>
-              Quay lại xem trước
-            </Button>
           </div>
           {archive.error && (
             <Notice tone="error" title="Không tải được ZIP">
@@ -431,11 +427,7 @@ export function ExportPanel({
             </Notice>
           )}
         </>
-      ) : (
-        <Button className="justify-self-end" onClick={() => navigate("export")}>
-          Tiếp tục xuất Word
-        </Button>
-      )}
+      ) : null}
     </Card>
   );
 }

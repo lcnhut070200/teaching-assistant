@@ -1,3 +1,4 @@
+import { pageTabs } from "./components/layout/PageChrome";
 import { Button } from "./components/ui/button";
 import { useState } from "react";
 import {
@@ -22,15 +23,15 @@ import { cn } from "./lib/utils";
 const sources = [
   {
     name: "Phân phối chương trình",
-    hint: "Chọn PPCT cả năm của một khối để xác định bài học theo tuần.",
+    hint: "Chọn PPCT cả năm của một khối để xác định bài học theo tuần (PDF hoặc Word).",
     icon: CalendarDays,
-    ext: ".pdf",
+    ext: ".docx,.pdf",
   },
   {
     name: "Giáo án",
-    hint: "Chọn các tệp giáo án theo Unit của cùng một khối.",
+    hint: "Chọn các tệp giáo án theo Unit của cùng một khối (PDF hoặc Word).",
     icon: BookMarked,
-    ext: ".pdf",
+    ext: ".docx,.pdf",
   },
   {
     name: "Mẫu Word",
@@ -55,8 +56,6 @@ export function Library({
   initialCategory,
   plan,
   onSettings,
-  scheduled,
-  onDraft,
 }: {
   base: string;
   files: Record<string, string>;
@@ -72,8 +71,6 @@ export function Library({
   initialCategory: 0 | 1 | 2;
   plan?: Draft;
   onSettings?: () => void;
-  scheduled?: boolean;
-  onDraft?: () => void;
 }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -199,7 +196,7 @@ export function Library({
       <Button
         type="button"
         disabled={busy || !groups[index].length}
-        className="min-h-11 sm:min-h-8"
+        className="min-h-11"
         onClick={upload}
       >
         {busy ? "Đang tải…" : "Tải lên"}
@@ -224,82 +221,13 @@ export function Library({
           Chỉ dùng mẫu Word từ nguồn tin cậy.
         </p>
       )}
-      {onDraft && (
-        <Button
-          type="button"
-          className="min-h-11 whitespace-normal sm:min-h-8"
-          variant="outline"
-          disabled={busy}
-          onClick={onDraft}
-        >
-          {scheduled ? "Tiếp tục xem trước" : "Tiếp tục xếp lịch"}
-          <ArrowRight aria-hidden />
-        </Button>
-      )}
     </Card>
   );
   return (
     <>
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-            Thư viện tài liệu
-          </h1>
-          <p className="mt-3 text-sm leading-relaxed text-muted-foreground sm:text-base">
-            Chọn khối để tải PPCT và giáo án. Bạn sẽ chọn khối cần xuất ở bước
-            4.
-          </p>
-        </div>
-        <svg
-          aria-hidden="true"
-          className="hidden w-44 sm:block"
-          viewBox="0 0 180 108"
-          fill="none"
-        >
-          <circle cx="94" cy="55" r="52" fill="var(--color-secondary)" />
-          <path
-            d="M36 95V26Q36 21 41 21H77L88 33H144V95Z"
-            fill="var(--folder-back)"
-          />
-          <g transform="rotate(9 100 55)">
-            <rect
-              x="68"
-              y="10"
-              width="65"
-              height="73"
-              rx="5"
-              fill="var(--folder-page)"
-            />
-            <rect
-              x="53"
-              y="18"
-              width="69"
-              height="69"
-              rx="4"
-              fill="white"
-              stroke="var(--folder-back)"
-              strokeWidth="2"
-            />
-            <path
-              d="M65 30H90M65 39H112M65 48H105"
-              stroke="var(--folder-front)"
-              strokeWidth="3"
-            />
-          </g>
-          <path
-            d="M36 95L48 52Q49 48 54 48H157L144 95Z"
-            fill="var(--folder-front)"
-          />
-          <path d="M29 95H155" stroke="var(--folder-back)" strokeWidth="2" />
-          <path
-            d="M21 34L24 43L32 46L24 49L21 57L18 49L10 46L18 43Z"
-            fill="var(--folder-spark)"
-          />
-        </svg>
-      </div>
-      <div className="mt-3 grid items-start gap-5 lg:grid-cols-[320px_minmax(0,1fr)]">
+      <div className="grid items-start gap-5 lg:grid-cols-[320px_minmax(0,1fr)]">
         <nav aria-label="Loại tài liệu" className="grid gap-2">
-          {sources.map(({ name, icon: Icon, ext }, i) => (
+          {sources.map(({ name, icon: Icon }, i) => (
             <Button
               type="button"
               variant="outline"
@@ -320,7 +248,7 @@ export function Library({
                 <span className="mt-1 block text-xs font-normal text-foreground">
                   {i === 2
                     ? "Tùy chọn · Dùng chung · "
-                    : `Khối ${grade} · ${ext.slice(1).toUpperCase()} · `}
+                    : `Khối ${grade} · Word hoặc PDF · `}
                   {categories[i].length} tệp đã lưu
                   {groups[i].length > 0 &&
                     " · " + groups[i].length + " tệp đã chọn"}
@@ -350,7 +278,7 @@ export function Library({
           >
             <TabsList
               aria-label="Khối lớp"
-              className="w-full min-h-12 gap-1 border border-input bg-card"
+              className={pageTabs + " grid-flow-col auto-cols-fr"}
             >
               {grades.map((g) => {
                 const status = readiness[g];

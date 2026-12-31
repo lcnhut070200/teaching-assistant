@@ -12,6 +12,18 @@ from .classroom import credential, selected, text_field
 from .models import PracticeAnswer, StudentRoster
 
 
+def validate_choice(q, row):
+    choices = {o.pk:o.correct for o in q.options.all()}
+    picks = row.get("selected")
+    if (not isinstance(picks,list) or not picks or
+        any(type(x) is not int or x not in choices for x in picks)
+        or len(set(picks)) != len(picks)
+        or (q.kind=="single_choice" and len(picks)!=1)):
+        raise ValueError
+    correct = {k for k,v in choices.items() if v}
+    return picks, correct
+
+
 def grade(practice, student, data, key):
     pending = {q.pk: q for q in practice.questions.all()}
     answers = []
@@ -20,14 +32,7 @@ def grade(practice, student, data, key):
         if type(pk) is not int or pk not in pending:
             raise ValueError
         q = pending.pop(pk)
-        choices = {o.pk:o.correct for o in q.options.all()}
-        picks = row.get("selected")
-        if (not isinstance(picks,list) or not picks or
-            any(type(x) is not int or x not in choices for x in picks)
-            or len(set(picks)) != len(picks)
-            or (q.kind=="single_choice" and len(picks)!=1)):
-            raise ValueError
-        correct = {k for k,v in choices.items() if v}
+        picks, correct = validate_choice(q, row)
         answers.append(PracticeAnswer(question=q,selected=picks,awarded=q.points if correct == set(picks) else 0))
     if pending or not answers:
         raise ValueError
@@ -75,17 +80,36 @@ def practice_attempt(request):
             return error("Liên kết cá nhân không còn hiệu lực.",403)
     sets=roster.practice_sets.filter(status__in=["published","closed"]).prefetch_related("questions__options").order_by("-pk")
     action=request.POST.get("action","read")
-    if action=="submit":
+    if action in ("check", "submit"):
         if not student:
-            return error("Dùng liên kết cá nhân để luyện tập.",403)
-        item=selected(sets.select_for_update(),request)
+            return error("Dùng liên kết cá nhân để luyện tập.", 403)
+        item = selected(sets.select_for_update(), request)
         if not item:
-            return error("Không tìm thấy bộ đề.",404)
+            return error("Không tìm thấy bộ đề.", 404)
+        closed = item.status != "published" or (item.due_at and item.due_at <= timezone.now())
+        if action == "check":
+            if closed:
+                return error("Bộ đề đã đóng hoặc hết hạn.")
+            try:
+                row, = rows(request, "answers")
+                pk = row.get("question")
+                question = next((q for q in item.questions.all() if q.pk == pk), None)
+                if type(pk) is not int or not question:
+                    raise ValueError
+                picks, correct = validate_choice(question, row)
+            except ValueError:
+                return error("Chọn đáp án hợp lệ cho câu hỏi.")
+            return JsonResponse({"checked": {
+                "question": pk,
+                "correct": correct == set(picks),
+                "correctOptions": sorted(correct),
+                "explanation": question.explanation,
+            }})
         key=text_field(request,"requestId",64)
         if not key:
             return error("Thiếu mã lượt làm bài.")
         if not item.attempts.filter(student=student,request_id=key).exists():
-            if item.status!="published" or (item.due_at and item.due_at<=timezone.now()):
+            if closed:
                 return error("Bộ đề đã đóng hoặc hết hạn.")
             try:
                 grade(item,student,rows(request,"answers"),key)

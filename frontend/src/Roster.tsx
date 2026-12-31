@@ -30,6 +30,7 @@ import { Input } from "./components/ui/input";
 
 type Props = {
   available?: string[];
+  savedTargets?: Record<string, number>;
   homeroom: string;
   setRoom: (code: string) => void;
   manage?: (code: string) => void;
@@ -45,6 +46,7 @@ export function Roster({
   change,
   classesOnly = false,
   available = [],
+  savedTargets,
   homeroom,
   setRoom,
   manage,
@@ -148,8 +150,9 @@ export function Roster({
         }}
       >
         {editing !== null && (
-          <ClassEditor
+          <ClassForm
             classesOnly={classesOnly}
+            savedTargets={savedTargets}
             targets={targets}
             rows={rows}
             change={change}
@@ -165,7 +168,27 @@ export function Roster({
   );
 }
 
-function ClassEditor({
+type Direct = {
+  save: (name: string, primary: boolean, restore: boolean) => void;
+  remove: () => void;
+  deleting: boolean;
+  busy: boolean;
+  error?: string;
+  restoreName?: string;
+  reset: () => void;
+};
+
+type ClassFormProps = Omit<Props, "setRoom" | "change"> & {
+  original: string;
+  close: () => void;
+} & (
+    | { direct: Direct; setRoom?: never; change?: never }
+    | { direct?: undefined; setRoom: Props["setRoom"]; change: Props["change"] }
+  );
+
+export function ClassForm({
+  direct,
+  savedTargets,
   classesOnly,
   targets,
   rows,
@@ -175,10 +198,13 @@ function ClassEditor({
   setRoom,
   available = [],
   close,
-}: Props & { original: string; close: () => void }) {
+}: ClassFormProps) {
   const [primary, setPrimary] = useState(!!original && original === homeroom);
   const locked = !!homeroom && homeroom !== original;
-  const [deleting, setDeleting] = useState(false);
+  const [deleting, setDeleting] = useState(direct?.deleting ?? false);
+  const busy = direct?.busy ?? false;
+  const savedName =
+    !!classesOnly && !direct && Object.hasOwn(savedTargets ?? {}, original);
   const count = rows.filter((row) => row[3] === original).length;
   const quotaFor = (grade: string) =>
     Object.entries(targets).find(([name]) => name[0] === grade)?.[1];
@@ -219,7 +245,11 @@ function ClassEditor({
           ?.focus(),
       ),
     onSubmit: ({ value }) => {
-      const name = value.name.trim();
+      const name = savedName ? original : value.name.trim();
+      if (direct) {
+        if (!busy) direct.save(name, primary, direct.restoreName === name);
+        return;
+      }
       const next = { ...targets };
       if (classesOnly && !locked) setRoom(primary ? name : "");
       delete next[original];
@@ -237,6 +267,7 @@ function ClassEditor({
     },
   });
   function remove() {
+    if (direct) return direct.remove();
     if (original === homeroom) setRoom("");
     const next = { ...targets };
     delete next[original];
@@ -248,30 +279,50 @@ function ClassEditor({
   }
   if (deleting)
     return (
-      <DialogContent>
+      <DialogContent showCloseButton={!busy}>
         <DialogHeader>
           <DialogTitle>Xóa lớp {original}?</DialogTitle>
           <DialogDescription>
-            Thao tác này cũng xóa {count} tiết đã xếp của lớp trong lịch thiết
-            lập.
+            {direct
+              ? "Lớp sẽ được gỡ khỏi năm học. Học sinh không thể dùng liên kết cũ. Danh sách học sinh và kết quả vẫn được lưu. "
+              : "Lớp sẽ được gỡ khỏi năm học sau khi bạn lưu thay đổi. "}
+            {count > 0 && `Lịch năm học sẽ bỏ ${count} tiết của lớp này.`}
           </DialogDescription>
         </DialogHeader>
+        {direct?.error && (
+          <p className="text-sm text-destructive" role="alert">
+            {direct.error}
+          </p>
+        )}
         <DialogFooter>
           <Button
             type="button"
             variant="outline"
-            onClick={() => setDeleting(false)}
+            disabled={busy}
+            onClick={() => {
+              if (direct?.deleting) return close();
+              direct?.reset();
+              setDeleting(false);
+            }}
           >
             Hủy
           </Button>
-          <Button type="button" variant="destructive" onClick={remove}>
+          <Button
+            type="button"
+            variant="destructive"
+            disabled={busy}
+            onClick={remove}
+          >
             Xác nhận xóa
           </Button>
         </DialogFooter>
       </DialogContent>
     );
   return (
-    <DialogContent className="max-h-[90dvh] overflow-y-auto">
+    <DialogContent
+      showCloseButton={!busy}
+      className="max-h-[90dvh] overflow-y-auto"
+    >
       <DialogHeader>
         <DialogTitle>
           {original ? "Sửa lớp " + original : "Thêm lớp"}
@@ -295,7 +346,9 @@ function ClassEditor({
           <Field>
             <FieldLabel htmlFor="reuse">Chọn lớp có sẵn</FieldLabel>
             <Select
+              disabled={busy}
               onValueChange={(v) => {
+                direct?.reset();
                 if (v) form.setFieldValue("name", String(v));
               }}
             >
@@ -336,6 +389,8 @@ function ClassEditor({
                             {isName ? "Tên lớp" : "Số tiết mỗi tuần"}
                           </FieldLabel>
                           <Input
+                            disabled={busy}
+                            readOnly={savedName}
                             required
                             id={id}
                             inputMode={isName ? "text" : "numeric"}
@@ -344,6 +399,7 @@ function ClassEditor({
                             aria-invalid={!!message}
                             aria-describedby={
                               [
+                                savedName ? "class-rename-help" : "",
                                 !isName ? "quota-help" : "",
                                 message ? id + "-error" : "",
                               ]
@@ -355,6 +411,7 @@ function ClassEditor({
                               void field.validate("change");
                             }}
                             onChange={(event) => {
+                              direct?.reset();
                               const value = event.target.value;
                               if (
                                 isName &&
@@ -369,6 +426,13 @@ function ClassEditor({
                               field.handleChange(value);
                             }}
                           />
+                          {savedName && (
+                            <FieldDescription id="class-rename-help">
+                              Để đổi tên và giữ danh sách học sinh cùng lịch
+                              dạy, mở Lớp học rồi chọn biểu tượng bút chì trên
+                              thẻ lớp.
+                            </FieldDescription>
+                          )}
                           {!isName && (
                             <FieldDescription id="quota-help">
                               Thay đổi số tiết sẽ áp dụng cho mọi lớp trong khối
@@ -393,6 +457,7 @@ function ClassEditor({
           <Field>
             <FieldLabel htmlFor="class-role">Loại lớp</FieldLabel>
             <Select
+              disabled={busy}
               value={primary ? "Lớp chủ nhiệm" : "Lớp bộ môn"}
               onValueChange={(v) => setPrimary(v === "Lớp chủ nhiệm")}
             >
@@ -415,22 +480,46 @@ function ClassEditor({
             </FieldDescription>
           </Field>
         )}
+        {direct?.error && (
+          <p role="alert" className="text-sm text-destructive">
+            {direct.error}
+          </p>
+        )}
         <DialogFooter>
           {original && classesOnly && (
             <Button
               type="button"
               variant="destructive"
               className="sm:mr-auto"
-              onClick={() => setDeleting(true)}
+              disabled={busy}
+              onClick={() => {
+                direct?.reset();
+                setDeleting(true);
+              }}
             >
               Xóa lớp
             </Button>
           )}
-          <Button type="button" variant="outline" onClick={close}>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={busy}
+            onClick={close}
+          >
             Hủy
           </Button>
-          <Button type="button" onClick={() => void form.handleSubmit()}>
-            Áp dụng
+          <Button
+            type="button"
+            disabled={busy}
+            onClick={() => void form.handleSubmit()}
+          >
+            {busy
+              ? "Đang lưu…"
+              : direct?.restoreName
+                ? "Khôi phục lớp"
+                : direct
+                  ? "Lưu lớp học"
+                  : "Áp dụng"}
           </Button>
         </DialogFooter>
       </form>

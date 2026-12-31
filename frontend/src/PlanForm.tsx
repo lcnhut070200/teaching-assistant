@@ -37,6 +37,7 @@ export type Year = {
   firstMonday?: string | null;
   homeroomClass?: string;
   availableClasses?: string[];
+  savedYears?: number[];
   studentCounts?: Record<string, number>;
 };
 export type Draft = {
@@ -66,8 +67,8 @@ function checkSchedule(
   classesOnly = false,
 ) {
   const totals = Object.entries(targets);
-  if (!totals.length) return "Thêm ít nhất một lớp.";
   if (classesOnly) return "";
+  if (!totals.length) return "Thêm ít nhất một lớp.";
   if (totals.every(([, v]) => !v))
     return "Chọn lớp để nhập số tiết theo phân phối chương trình.";
   if (totals.reduce((n, [, v]) => n + v, 0) > 60)
@@ -172,7 +173,9 @@ export function PlanForm({
                 new Date(s).getTime() + 6 * 86400000 >=
                   Date.parse(year + "-08-01"))) &&
             s < year + 1 + "-08-01",
-          draft ? "Chọn thứ Hai trong năm học." : "Chọn ngày trong năm học.",
+          draft
+            ? "Chọn thứ Hai trong năm học."
+            : `Chọn ngày từ 01/08/${year} đến 31/07/${year + 1}.`,
         ),
       notes: z.string().max(5000, "Ghi chú tối đa 5000 ký tự."),
       notesByGrade: z.record(
@@ -207,8 +210,18 @@ export function PlanForm({
       data.set("schedule", JSON.stringify(value.schedule));
       if (draft) return;
       data.set("firstMonday", value.monday);
-      if (classesOnly) data.set("mode", "classes");
-      else data.set("reserves", JSON.stringify(value.reserves));
+      if (onboarding) data.set("newYear", "1");
+      if (classesOnly) {
+        data.set("mode", "classes");
+        data.set(
+          "removedClasses",
+          JSON.stringify(
+            Object.keys(config.targets ?? {}).filter(
+              (code) => !(code in value.targets),
+            ),
+          ),
+        );
+      } else data.set("reserves", JSON.stringify(value.reserves));
       data.set("targets", JSON.stringify(value.targets));
       if (classesOnly) data.set("homeroomClass", value.homeroomClass);
       try {
@@ -384,7 +397,7 @@ export function PlanForm({
               tabIndex={-1}
               className="scroll-mt-24 text-xl font-semibold"
             >
-              {schoolStep ? "Chọn ngày bắt đầu tuần 1" : "Thêm lớp học"}
+              {schoolStep ? "Chọn năm học và ngày bắt đầu" : "Thêm lớp học"}
             </h2>
             {!schoolStep && (
               <p className="text-sm text-muted-foreground">
@@ -402,6 +415,13 @@ export function PlanForm({
             }
           >
             <div className="grid gap-4 sm:grid-cols-2">
+              {classesOnly && (
+                <p className="text-sm text-muted-foreground">
+                  {config.year
+                    ? "Năm học đã được thiết lập. Bạn đang chỉnh sửa dữ liệu hiện có."
+                    : "Để đổi năm học, chọn năm trên thanh điều hướng ở đầu trang."}
+                </p>
+              )}
               <form.Field name="monday">
                 {(field) => {
                   const problem =
@@ -425,9 +445,17 @@ export function PlanForm({
                         }}
                         aria-invalid={!!problem}
                         aria-describedby={
-                          problem ? "firstMonday-error" : undefined
+                          problem ? "firstMonday-error" : "date-range"
                         }
                       />
+                      {!problem && (
+                        <p
+                          id="date-range"
+                          className="text-sm text-muted-foreground"
+                        >
+                          Từ 01/08/{year} đến 31/07/{year + 1}.
+                        </p>
+                      )}
                       <FieldError id="firstMonday-error">
                         {problem || undefined}
                       </FieldError>
@@ -517,6 +545,7 @@ export function PlanForm({
                       {!draft && (
                         <Roster
                           classesOnly={classesOnly}
+                          savedTargets={config.targets}
                           manage={!dirty ? manage : undefined}
                           available={config.availableClasses}
                           homeroom={values.homeroomClass}

@@ -27,6 +27,13 @@ class AssessmentReportTest(TestCase):
         self.answer = self.assessment.attempts.get().answers.get()
         self.report_url = f"/api/years/2026/assessments/{self.assessment.pk}/report/"
 
+    def test_attempt_detail_scope(self):
+        url = self.report_url + "?attempt=" + str(self.answer.attempt_id)
+        self.assertEqual(self.client.get(url).json()["answers"][0]["response"], "answer")
+        self.assertEqual(self.client.get(self.report_url + "?attempt=0").status_code, 404)
+        self.client.force_login(self.other)
+        self.assertEqual(self.client.get(url).status_code, 404)
+
     def test_report_summary_and_no_tokens(self):
         response = self.client.get(self.report_url)
         self.assertEqual(response.status_code, 200)

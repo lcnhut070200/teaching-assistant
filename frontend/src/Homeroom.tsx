@@ -1,3 +1,4 @@
+import { pageTabs } from "./components/layout/PageChrome";
 import { useEffect, useState } from "react";
 import { Download, RefreshCw, Save } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -12,6 +13,7 @@ import { Notice } from "./Notice";
 import { PrintAttendance } from "./PrintAttendance";
 import { DatePicker } from "./components/shared/DatePicker";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./components/ui/tabs";
+import { PageHeader } from "./components/layout/PageChrome";
 import { BarChart3, ClipboardCheck, Wallet, Users } from "lucide-react";
 
 type Status = "" | "present" | "absent" | "late" | "excused";
@@ -146,26 +148,25 @@ export function Homeroom({
   const summary = query.data?.summary ?? {};
   return (
     <section className="grid min-w-0 gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Lớp chủ nhiệm</h1>
-          <p className="text-muted-foreground">
-            Điểm danh, ghi chú riêng và theo dõi nề nếp của lớp.
-          </p>
-        </div>
-        {classCode && (
-          <Choice
-            label="Lớp chủ nhiệm"
-            disabled={locked}
-            options={classes.map((c) => "Lớp " + c)}
-            value={Math.max(0, classes.indexOf(classCode))}
-            change={(i) => {
-              save.reset();
-              onClassChange(classes[i]);
-            }}
-          />
-        )}
-      </div>
+      <PageHeader
+        breadcrumb={["Trang chủ", "Chủ nhiệm"]}
+        title="Lớp chủ nhiệm"
+        description="Điểm danh, ghi chú riêng và theo dõi nề nếp của lớp."
+        actions={
+          classCode && (
+            <Choice
+              label="Lớp chủ nhiệm"
+              disabled={locked}
+              options={classes.map((c) => "Lớp " + c)}
+              value={Math.max(0, classes.indexOf(classCode))}
+              change={(i) => {
+                save.reset();
+                onClassChange(classes[i]);
+              }}
+            />
+          )
+        }
+      />
       {!classCode ? (
         <Notice tone="info" title="Chưa có lớp">
           Thiết lập lớp học trước khi dùng lớp chủ nhiệm.
@@ -269,7 +270,7 @@ export function Homeroom({
             >
               <TabsList
                 aria-label="Mục chủ nhiệm"
-                className="grid w-full grid-cols-2 gap-1 sm:grid-cols-4 min-h-24 sm:min-h-12 [&>button]:min-h-10 [&>button]:text-foreground [&>button[data-active]]:bg-primary [&>button[data-active]]:text-primary-foreground"
+                className={pageTabs + " grid-cols-2 sm:grid-cols-4"}
               >
                 <TabsTrigger value="overview">
                   <BarChart3 aria-hidden /> Tổng quan

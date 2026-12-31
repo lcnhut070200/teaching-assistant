@@ -18,6 +18,14 @@ type Props = Omit<
 export function DatePicker({ value, onDateChange, disabled, ...props }: Props) {
   const [open, setOpen] = useState(false);
   const selected = value ? parseISO(value) : undefined;
+  const min = typeof props.min === "string" ? parseISO(props.min) : undefined;
+  const max = typeof props.max === "string" ? parseISO(props.max) : undefined;
+  const valid =
+    selected && !(min && selected < min) && !(max && selected > max)
+      ? selected
+      : undefined;
+  const startMonth =
+    min && max ? new Date(min.getFullYear(), min.getMonth(), 1) : undefined;
   return (
     <InputGroup>
       <InputGroupInput
@@ -56,8 +64,17 @@ export function DatePicker({ value, onDateChange, disabled, ...props }: Props) {
               autoFocus
               locale={vi}
               weekStartsOn={1}
-              selected={selected}
-              defaultMonth={selected}
+              selected={valid}
+              startMonth={min}
+              endMonth={max}
+              disabled={[
+                ...(min ? [{ before: min }] : []),
+                ...(max ? [{ after: max }] : []),
+              ]}
+              defaultMonth={
+                valid ??
+                (startMonth && max && startMonth <= max ? startMonth : min)
+              }
               onSelect={(date) => {
                 onDateChange(date ? format(date, "yyyy-MM-dd") : "");
                 setOpen(false);

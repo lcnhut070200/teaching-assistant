@@ -1,14 +1,31 @@
 """Small synthetic PDF tests; no publisher fixtures required on CI."""
 
+from datetime import date
 from types import SimpleNamespace
 from unittest import TestCase
 
 import pymupdf as pdf
+from docx import Document
 
-from .report import curriculum, early_curriculum, identify
+from .report import curriculum, early_curriculum, identify, render
 
 
 class LessonLayoutTest(TestCase):
+    def test_default_report_footer_uses_grade_and_class_without_assuming_subject(self):
+        draft = dict(
+            week=1,
+            grade=3,
+            monday=date(2026, 9, 7),
+            lessons=[[1, 0, 0, 0, 0, 0, "Ôn tập"]],
+            schedule=[[0, 0, 1, "3A"]],
+        )
+        year = SimpleNamespace(start=2026, school="School", name="Teacher")
+        doc = Document(render(year, draft, {}))
+        footer = doc.sections[0].footer.paragraphs[0].text
+        self.assertIn("Khối 3", footer)
+        self.assertIn("3A", footer)
+        self.assertNotIn("Tiếng Anh", footer)
+
     def test_numbered_lessons_continue_across_pages_and_skip_review(self):
         def page(*rows):
             table = SimpleNamespace(extract=lambda: rows)

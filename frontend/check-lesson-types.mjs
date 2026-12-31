@@ -58,7 +58,7 @@ try {
     const legend = page.getByRole("list", { name: "Loại tiết trong tuần" });
     await legend.getByText("Hoạt động · 2").waitFor();
     await table.getByText("Thiếu PPCT").first().waitFor();
-    await table.getByText("Thiếu PDF").waitFor();
+    await table.getByText("Thiếu giáo án").waitFor();
     await page.evaluate(() => document.fonts.ready);
     assert.equal(
       await page.evaluate(() => document.documentElement.dataset.theme),

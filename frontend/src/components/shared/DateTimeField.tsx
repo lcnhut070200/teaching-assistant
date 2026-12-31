@@ -8,15 +8,19 @@ export function DateTimeField({
   label,
   disabled,
   onEdit,
+  onValueChange,
+  initial = "",
 }: {
   name: string;
   label: string;
   disabled?: boolean;
+  initial?: string;
   onEdit?: () => void;
+  onValueChange?: (value: string) => void;
 }) {
   const id = useId();
-  const [day, setDay] = useState("");
-  const [time, setTime] = useState("23:59");
+  const [day, setDay] = useState(initial.slice(0, 10));
+  const [time, setTime] = useState(initial.slice(11, 16) || "23:59");
   return (
     <div className="grid gap-2">
       <Label htmlFor={id}>{label}</Label>
@@ -29,6 +33,7 @@ export function DateTimeField({
             onDateChange={(v) => {
               setDay(v);
               onEdit?.();
+              onValueChange?.(v && time ? v + "T" + time : "");
             }}
           />
         </div>
@@ -42,6 +47,9 @@ export function DateTimeField({
           onChange={(e) => {
             setTime(e.target.value);
             onEdit?.();
+            onValueChange?.(
+              day && e.target.value ? day + "T" + e.target.value : "",
+            );
           }}
         />
       </div>

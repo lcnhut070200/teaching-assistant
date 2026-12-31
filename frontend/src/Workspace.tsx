@@ -1,8 +1,19 @@
+import { PageNavigation, PageHeader } from "./components/layout/PageChrome";
+import { TeacherHome } from "./TeacherHome";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogHeader,
+  DialogDescription,
+  DialogFooter,
+} from "./components/ui/dialog";
 import { AccountProfile } from "./AccountProfile";
 import { Results } from "./Results";
 import { Toaster } from "./components/ui/toast";
 import type { Flush } from "./useWeekSave";
-import { useRef, useState } from "react";
+import { route, visit } from "./routes";
+import { useEffect, useRef, useState } from "react";
 import {
   QueryClient,
   QueryClientProvider,
@@ -16,7 +27,7 @@ import {
   CircleCheck,
   CalendarDays,
   BookOpen,
-  Files,
+  ScanLine,
   Settings,
   Users,
   ClipboardCheck,
@@ -37,9 +48,8 @@ import {
 import { ExportPanel } from "./ExportPanel";
 import { documentStatus, libraryPlan } from "./gradeStatus";
 import { Notice } from "./Notice";
-import { Journey, steps } from "./Journey";
+import { Journey } from "./Journey";
 import { Button } from "./components/ui/button";
-import { Badge } from "./components/ui/badge";
 import { api } from "./lib/api";
 import { Choice } from "./Schedule";
 import { Library } from "./Library";
@@ -50,7 +60,7 @@ import { Practice } from "./Practice";
 import { Homeroom } from "./Homeroom";
 import { ClassHub } from "./ClassHub";
 import { Utilities } from "./Utilities";
-import { Card, CardContent, CardHeader, CardTitle } from "./components/ui/card";
+import { Card, CardContent } from "./components/ui/card";
 
 type Job = {
   ready: boolean;
@@ -63,6 +73,7 @@ const items = [
   { id: "assessments", label: "Đề thi", icon: ClipboardCheck },
   { id: "practice", label: "Ôn tập", icon: BookOpen },
   { id: "results", label: "Kết quả", icon: ChartColumn },
+  { id: "paper", label: "Chấm bài giấy", icon: ScanLine },
   { id: "utilities", label: "Tiện ích", icon: Settings },
   { id: "homeroom", label: "Chủ nhiệm", icon: Users },
 ];
@@ -135,6 +146,12 @@ type Props = {
   error: string;
 };
 export default function Workspace(props: Props) {
+  const [entry, setEntry] = useState(0);
+  useEffect(() => {
+    const restore = () => setEntry((n) => n + 1);
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, []);
   const [client] = useState(
     () =>
       new QueryClient({
@@ -146,7 +163,7 @@ export default function Workspace(props: Props) {
   return (
     <QueryClientProvider client={client}>
       <Toaster>
-        <Dashboard {...props} />
+        <Dashboard key={entry} {...props} />
       </Toaster>
     </QueryClientProvider>
   );
@@ -155,11 +172,23 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
   const client = useQueryClient();
   const flushRef = useRef<Flush | null>(null);
   const params = new URLSearchParams(location.search);
+  const currentRoute = route();
+  useEffect(() => {
+    if (params.has("step") && currentRoute.page) {
+      const url = new URL(location.href);
+      url.pathname = "/" + currentRoute.page;
+      visit(url, true);
+    }
+  }, []);
+  const [examEntry, setExamEntry] = useState(0);
+  const pendingParams = useRef<URLSearchParams | null>(null);
   const { years, current, weekFromStart } = schoolCalendar();
   const selected = Number(params.get("year"));
   const selectedWeek = Number(params.get("week"));
   const [year, setYear] = useState(
-    years.includes(selected) ? selected : current,
+    Number.isInteger(selected) && selected >= 2000 && selected <= 2100
+      ? selected
+      : current,
   );
   const [chosenWeek, setWeek] = useState(() =>
     Number.isInteger(selectedWeek) &&
@@ -178,6 +207,10 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
     selection = grade,
   ) {
     const url = new URL(location.href);
+    pendingParams.current?.forEach((value, key) =>
+      value ? url.searchParams.set(key, value) : url.searchParams.delete(key),
+    );
+    pendingParams.current = null;
     url.searchParams.set("year", String(year));
     if (year !== Number(params.get("year")) && !step)
       url.searchParams.delete("class");
@@ -188,23 +221,20 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
     else url.searchParams.delete("grade");
     if (step && step !== "homeroom") url.searchParams.delete("room");
     if (step && step !== "students") url.searchParams.delete("section");
-    if (step) url.searchParams.set("step", step);
-    history.replaceState(history.state, "", url);
+    if (step) {
+      url.pathname = "/" + step;
+      url.searchParams.delete("open");
+    }
+    visit(
+      url,
+      !step ||
+        (step === active &&
+          url.pathname === location.pathname &&
+          step !== "students" &&
+          Number(params.get("year")) === year),
+    );
   }
-  const [page, setCurrentPage] = useState(() =>
-    params.get("step") === "goals" ||
-    params.get("step") === "home" ||
-    params.get("step") === "results" ||
-    params.get("step") === "students" ||
-    params.get("step") === "assessments" ||
-    params.get("step") === "practice" ||
-    params.get("step") === "homeroom" ||
-    params.get("step") === "timetable" ||
-    params.get("step") === "classes" ||
-    params.get("step") === "utilities"
-      ? params.get("step")!
-      : steps.find(({ page }) => page === params.get("step"))?.page,
-  );
+  const [page, setCurrentPage] = useState(currentRoute.page);
   function setPage(id: string, selection = grade) {
     remember(year, chosenWeek, id, selection);
     setCurrentPage(id);
@@ -223,7 +253,9 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
   const active =
     page === "goals" && !config.data?.year
       ? "home"
-      : (page ?? (config.data?.year && chosenWeek ? "week" : "home"));
+      : page === "classes" && params.has("class")
+        ? "students"
+        : (page ?? (config.data?.year && chosenWeek ? "week" : "home"));
   const saved = !!config.data?.year;
   const scheduled =
     saved &&
@@ -234,16 +266,26 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
     active === "results" ||
     active === "assessments" ||
     active === "practice" ||
+    active === "paper" ||
     active === "homeroom";
   const [assessmentClass, setAssessmentClass] = useState(
     params.get("class") ?? "",
   );
+  function stageParam(key: string, value: string) {
+    pendingParams.current ??= new URLSearchParams();
+    pendingParams.current.set(key, value);
+  }
   function chooseClass(code: string) {
+    setAssessmentClass(code);
+    stageParam("class", code);
+  }
+  function filterClass(code: string) {
     setAssessmentClass(code);
     const url = new URL(location.href);
     if (code) url.searchParams.set("class", code);
     else url.searchParams.delete("class");
-    history.replaceState(history.state, "", url);
+    url.searchParams.delete("open");
+    visit(url, true);
   }
   const assessmentClasses = Object.keys(config.data?.targets ?? {}).sort(
     (a, b) => a.localeCompare(b, "vi", { numeric: true }),
@@ -357,7 +399,17 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
     setPage("files", next);
     window.scrollTo(0, 0);
   }
-  async function navigate(id: string, global = false) {
+  async function openClassTool(id: string, code?: string) {
+    if (!code) return navigate(id, true);
+    if (id === "files") return openFiles(Number(code[0]), 0);
+    return navigate(id, false, "", code);
+  }
+  async function navigate(
+    id: string,
+    global = false,
+    shortcut = "",
+    code = "",
+  ) {
     if (!(await canLeave())) return;
     if (
       (id === "settings" && scheduleDirty) ||
@@ -368,18 +420,27 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
       return;
     }
     setCategory(undefined);
-    if (global || id === "classes") {
+    if (
+      global ||
+      ["classes", "home", "utilities", "week", "export"].includes(id)
+    ) {
       chooseClass("");
     }
+    if (code) chooseClass(code);
     if (id === "picker") {
       id = "homeroom";
-      const url = new URL(location.href);
-      url.searchParams.set("room", "discipline");
-      history.replaceState(history.state, "", url);
+      stageParam("room", "discipline");
     }
     if (id === "homeroom" && config.data?.homeroomClass)
       chooseClass(config.data.homeroomClass);
+    if ((id === "assessments" || id === "practice") && global)
+      setExamEntry((n) => n + 1);
     setPage(id);
+    if (shortcut) {
+      const url = new URL(location.href);
+      url.searchParams.set("open", shortcut);
+      history.replaceState(history.state, "", url);
+    }
     window.scrollTo(0, 0);
   }
   function chooseGrade(next: number) {
@@ -387,6 +448,87 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
     setSelectedGrade(next);
     remember(year, chosenWeek, "files", next);
   }
+  const savedYears = config.data?.savedYears ?? (saved ? [year] : []);
+  const globalYears = Array.from(new Set([year, ...savedYears])).sort(
+    (a, b) => b - a,
+  );
+  const formYears = Array.from(new Set([...years, ...globalYears])).sort(
+    (a, b) => b - a,
+  );
+  const newYear = [
+    current,
+    ...years.filter((y) => y > current),
+    ...years.filter((y) => y < current).reverse(),
+  ].find((y) => !savedYears.includes(y));
+  const [pendingYear, setPendingYear] = useState<{
+    year: number;
+    page: string;
+  }>();
+  function requestYear(next: number, destination: string) {
+    if (next === year && destination === active) return;
+    if (setup && next !== year) {
+      setPendingYear({ year: next, page: destination });
+      return;
+    }
+    void switchYear(next, destination);
+  }
+  async function switchYear(next: number, destination: string) {
+    if (!(await canLeave())) return;
+    setPendingYear(undefined);
+    if (next !== year) {
+      setClassDirty(false);
+      setScheduleDirty(false);
+    }
+    setCategory(undefined);
+    chooseClass("");
+    setSelectedGrade(0);
+    setCurrentPage(destination);
+    setYear(next);
+    setWeek(undefined);
+    remember(next, undefined, destination);
+    saveYear.reset();
+    save.reset();
+    window.scrollTo(0, 0);
+  }
+  const selectableYears = active === "settings" ? formYears : globalYears;
+  const yearSelector = config.data && (
+    <Choice
+      label="Năm học đang chọn"
+      disabled={busy || uploading}
+      options={[
+        ...selectableYears.map(
+          (y) =>
+            "Năm học " +
+            y +
+            " – " +
+            (y + 1) +
+            (active === "settings" && savedYears.includes(y)
+              ? " (đã thiết lập)"
+              : ""),
+        ),
+        ...(active !== "settings" && newYear ? ["+ Thêm năm học"] : []),
+      ]}
+      value={selectableYears.indexOf(year)}
+      change={(i) => {
+        const next = selectableYears[i];
+        if (next)
+          requestYear(
+            next,
+            active === "settings" || active === "classes" ? active : "home",
+          );
+        else if (newYear) requestYear(newYear, "settings");
+      }}
+    />
+  );
+  const utilityTitle =
+    (
+      {
+        files: "Thư viện tài liệu",
+        timetable: "Thời khóa biểu",
+        week: "Xem trước báo giảng tuần " + week,
+        export: "Xuất Word theo khối",
+      } as Record<string, string>
+    )[active] ?? "Tiện ích";
   const issue =
     error || config.error?.message || (!studentPage && draft.error?.message);
   return (
@@ -395,13 +537,14 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
         items: items.filter(
           (i) => i.id !== "homeroom" || config.data?.homeroomClass,
         ),
-        active: ["students", "files", "settings", "timetable"].includes(active)
+        active: ["students", "settings"].includes(active)
           ? "classes"
-          : ["week", "export"].includes(active)
+          : ["files", "timetable", "week", "export"].includes(active)
             ? "utilities"
             : active,
         onSelect: (id) => navigate(id, true),
       }}
+      yearSelector={yearSelector}
       actions={
         <>
           <AccountProfile user={user} />
@@ -418,522 +561,510 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
         </>
       }
     >
-      <div className="grid gap-5">
-        <div className="flex flex-wrap items-center gap-3">
-          <Badge variant="secondary">Tiếng Anh</Badge>
-          <div className="grid gap-1">
-            <span className="px-1 text-xs font-medium text-muted-foreground">
-              Năm học đang chọn
-            </span>
-            <Choice
-              label="Năm học đang chọn"
-              disabled={busy || setup || uploading}
-              options={years.map((y) => y + " – " + (y + 1))}
-              value={years.indexOf(year)}
-              change={async (i) => {
-                if (!(await canLeave())) return;
-                setCategory(undefined);
-                chooseClass("");
-                setSelectedGrade(0);
-                setCurrentPage("home");
-                setYear(years[i]);
-                setWeek(undefined);
-                remember(years[i], undefined, "home");
-                saveYear.reset();
-                save.reset();
-              }}
-            />
-          </div>
-          {["files", "week", "export", "utilities"].includes(active) && (
-            <Choice
-              label="Tuần học"
-              disabled={busy || uploading}
-              options={weeks}
-              value={week - 1}
-              change={async (i) => {
-                if (!(await canLeave())) return;
-                const nextGrade = resolveGrade(
-                  gradeOptions(config.data, i + 1),
-                  grade,
-                );
-                setWeek(i + 1);
-                setSelectedGrade(nextGrade);
-                remember(year, i + 1, undefined, nextGrade);
-                save.reset();
-              }}
-            />
-          )}
-          {scheduled && ["week", "export", "utilities"].includes(active) && (
-            <SubmissionOverview
-              base={base}
-              year={year}
-              disabled={busy || setup || uploading}
-              grades={[
-                ...new Set([
-                  ...grades,
-                  ...Object.values(config.data?.draftGrades ?? {}).flat(),
-                ]),
-              ].sort()}
-              week={week}
-              choose={async (next) => {
-                if (!(await canLeave())) return;
-                setCategory(undefined);
-                setSelectedGrade(
-                  resolveGrade(gradeOptions(config.data, next), grade),
-                );
-                setWeek(next);
-                save.reset();
-                setCurrentPage("export");
-                remember(year, next, "export");
-                window.scrollTo(0, 0);
-              }}
-            />
-          )}
-        </div>
-        {!studentPage &&
-          saved &&
-          !config.data?.firstMonday &&
-          active !== "settings" && (
-            <Notice tone="warning" title="Chưa xác định ngày bắt đầu tuần 1">
-              Chọn ngày bắt đầu tuần 1 để tính tuần học theo lịch của trường.
-              <Button variant="link" onClick={() => navigate("settings")}>
-                Cập nhật ngày bắt đầu
-              </Button>
-            </Notice>
-          )}
-        {issue && (
-          <Notice tone="error" title="Không thể tải dữ liệu">
-            {issue}
-          </Notice>
-        )}
-        {!studentPage &&
-          config.data &&
-          active !== "home" &&
-          active !== "goals" &&
-          ["files", "timetable", "week", "export"].includes(active) &&
-          (active !== "settings" || saved) && (
-            <Journey
-              active={active}
-              navigate={navigate}
-              year={year}
-              week={week}
-              configured={saved && !classDirty}
-              scheduled={scheduled && !scheduleDirty}
-              hasPPCT={grades.some((g) => !!filesByGrade[g]?.ppct)}
-              grades={grades}
-              complete={complete}
-              failed={currentJobs.filter((j) => j?.error).length}
-              pending={
-                currentJobs.filter((j) => j && !j.ready && !j.error).length
-              }
-              exported={currentJobs.filter((j) => j?.ready).length}
-              singleIssue={
-                scheduled && !plan
-                  ? draft.error
-                    ? "Chưa tải được lịch tuần."
-                    : "Đang kiểm tra lịch…"
-                  : grades.length === 1 && active !== "files"
-                    ? readiness[grades[0]]
-                    : undefined
-              }
-              saved={
-                !!plan &&
-                (active === "week" || active === "export" || plan.saved) &&
-                (!complete.length ||
-                  complete.some(
-                    (g) => !documentStatus(g, filesByGrade[g]?.ppct, plans[g]),
-                  ))
-              }
-              dirty={edits}
-              output={output}
-            />
-          )}
-        {config.isPending ? (
-          <p role="status">Đang tải…</p>
-        ) : config.isError ? (
-          <Button onClick={() => config.refetch()}>Thử lại</Button>
-        ) : (
-          <>
-            {["students", "timetable", "files", "settings"].includes(
-              active,
-            ) && (
-              <Button
-                variant="link"
-                className="w-fit px-0"
-                onClick={() => navigate("classes")}
-              >
-                ← Danh sách lớp
-              </Button>
-            )}
-            {active === "home" && !saved && (
-              <FirstUseGuide start={() => navigate("settings")} />
-            )}
-            {active === "goals" && <Goals onNavigate={navigate} />}
-            {active === "home" && saved && (
-              <TeacherHome
-                config={config.data}
-                year={year}
-                week={week}
-                grades={grades}
-                ready={plan || !scheduled ? complete.length : undefined}
-                exported={currentJobs.filter((j) => j?.ready).length}
-                classCode={assessmentCode}
-                chooseClass={chooseClass}
-                onNavigate={navigate}
-              />
-            )}
-            {(active === "settings" || classDirty) && (
-              <div hidden={active !== "settings"} className="min-w-0">
-                <h1 className="mb-2 text-2xl font-semibold">
-                  Thiết lập năm học {year}–{year + 1}
-                </h1>
-                <p className="mb-4 text-muted-foreground">
-                  Bạn đang thiết lập năm học đã chọn ở phía trên. Nếu có nhiều
-                  năm học, hãy đổi năm trước khi nhập ngày bắt đầu và danh sách
-                  lớp.
-                </p>
-                <PlanForm
-                  key={base}
-                  year={year}
-                  config={config.data}
-                  submit={saveYear.mutateAsync}
-                  onDirty={setClassDirty}
-                  error={saveYear.error?.message}
-                  onboarding={!saved}
-                  classesOnly
-                  manage={
-                    saved
-                      ? (code) => {
-                          chooseClass(code);
-                          void navigate("students");
-                        }
-                      : undefined
-                  }
-                  onBack={() => navigate(saved ? "classes" : "home")}
-                />
-              </div>
-            )}
-            {(active === "timetable" || scheduleDirty) && saved && (
-              <div hidden={active !== "timetable"} className="min-w-0">
-                <h1 className="mb-2 text-2xl font-semibold">Thời khóa biểu</h1>
-                <p className="mb-4 text-muted-foreground">
-                  Nhập số tiết theo PPCT và xếp lịch dạy cho các lớp đã tạo.
-                  Việc này không thay đổi danh sách lớp hay học sinh.
-                </p>
-                <PlanForm
-                  key={base + "timetable"}
-                  year={year}
-                  config={config.data}
-                  submit={saveYear.mutateAsync}
-                  onDirty={setScheduleDirty}
-                  error={saveYear.error?.message}
-                  classesOnly={false}
-                  onBack={() => navigate(saved ? "classes" : "home")}
-                />
-              </div>
-            )}
-            {active === "classes" && (
-              <ClassHub
-                config={config.data}
-                year={year}
-                selectedClass={filterCode}
-                onClassChange={chooseClass}
-                onNavigate={async (id, code) => {
-                  if (code) {
-                    if (!(await canLeave())) return;
-                    chooseClass(code);
-                    setSelectedGrade(Number(code[0]));
-                    setCategory(undefined);
-                    setPage(id, Number(code[0]));
-                    window.scrollTo(0, 0);
-                    return;
-                  }
-                  void navigate(id);
-                }}
-                onSetup={() => navigate("settings")}
-              />
-            )}
-            {active === "utilities" && (
-              <Utilities
-                onNavigate={navigate}
-                room={config.data.homeroomClass}
-                grades={saved ? grades : []}
-                readiness={readiness}
-              />
-            )}
-            {active === "students" && (
-              <StudentRosterManager
-                key={base}
-                base={base}
-                classes={Object.keys(config.data.targets ?? {}).sort((a, b) =>
-                  a.localeCompare(b, "vi", { numeric: true }),
-                )}
-                classCode={assessmentCode}
-                onClassChange={chooseClass}
-                onSetup={() => navigate("settings")}
-                onOpenPractice={() => {
-                  chooseClass(assessmentCode);
-                  void navigate("practice");
-                }}
-              />
-            )}
-            {active === "practice" && (
-              <Practice
-                key={base + filterCode}
-                base={base}
-                classes={assessmentClasses}
-                initialClass={filterCode || undefined}
-                onClassChange={chooseClass}
-              />
-            )}
-            {active === "homeroom" && (
-              <Homeroom
-                key={base}
-                base={base}
-                classes={assessmentClasses}
-                classCode={assessmentCode}
-                onClassChange={chooseClass}
-              />
-            )}
-            {(active === "assessments" || active === "results") && (
-              <section className="grid min-w-0 gap-5">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h1 className="text-2xl font-semibold">
-                    {active === "results" ? "Kết quả" : "Đề thi"}
-                  </h1>
-                  {active === "assessments" && assessmentClasses.length > 0 && (
-                    <Choice
-                      label="Lọc theo lớp"
-                      options={[
-                        "Tất cả lớp",
-                        ...assessmentClasses.map((c) => "Lớp " + c),
-                      ]}
-                      value={
-                        filterCode
-                          ? assessmentClasses.indexOf(filterCode) + 1
-                          : 0
-                      }
-                      change={(i) =>
-                        chooseClass(i ? assessmentClasses[i - 1] : "")
-                      }
-                    />
-                  )}
-                </div>
-                {active === "results" && saved ? (
-                  <Results
-                    key={base + filterCode}
-                    base={base}
-                    classCode={filterCode}
-                    classes={assessmentClasses}
-                    onClassChange={chooseClass}
-                  />
-                ) : assessmentClasses.length ? (
-                  <ExamLibrary
-                    key={base + filterCode}
-                    base={base}
-                    classCode={filterCode}
-                    classes={assessmentClasses}
-                    onClassChange={chooseClass}
-                    onShare={(code) => {
-                      chooseClass(code);
-                      const url = new URL(location.href);
-                      url.searchParams.set("section", "assign");
-                      history.replaceState(history.state, "", url);
-                      void navigate("students");
-                    }}
-                  />
-                ) : (
-                  <Notice tone="info" title="Chưa có lớp học">
-                    Tạo lớp để quản lý đề thi và kết quả.
-                    <Button variant="link" onClick={() => navigate("settings")}>
-                      Tạo lớp học
-                    </Button>
-                  </Notice>
-                )}
-              </section>
-            )}
-            {active === "files" && (
-              <Library
-                key={base}
-                base={base}
-                grade={grade}
-                grades={grades}
-                chooseGrade={chooseGrade}
-                gradeLocked={busy}
-                readiness={readiness}
-                files={files}
-                template={config.data.files?.template}
-                initialCategory={
-                  category ??
-                  (files.ppct &&
-                  (libraryPlan(plans[grade])?.missing.length ||
-                    (scheduled && !plan))
-                    ? 1
-                    : 0)
-                }
-                plan={plans[grade]}
-                onSettings={() => navigate("timetable")}
-                scheduled={scheduled && !!plans[grade]}
-                onDraft={
-                  saved && !setup
-                    ? () => navigate(plans[grade] ? "week" : "timetable")
-                    : undefined
-                }
-                busy={uploading}
-                setBusy={setUploading}
-                refresh={async () => {
-                  await config.refetch();
-                  if (saved) {
-                    // The shared template can affect every grade and week.
-                    await client.invalidateQueries({
-                      predicate: (q) =>
-                        String(q.queryKey[0]).startsWith(base + "weeks/"),
-                    });
-                  }
-                }}
-              />
-            )}
-            {!scheduled &&
-              (active === "week" ||
-                active === "export" ||
-                (!saved && active === "timetable")) && (
-                <Empty className="border">
-                  <EmptyHeader>
-                    <EmptyMedia variant="icon">
-                      <CalendarDays aria-hidden />
-                    </EmptyMedia>
-                    <EmptyTitle>
-                      <h1 className="text-xl">Chưa có thời khóa biểu</h1>
-                    </EmptyTitle>
-                    <EmptyDescription>
-                      Thêm lớp và lưu lịch dạy để xem trước báo giảng. Khi đủ
-                      tài liệu, bạn có thể xuất Word.
-                    </EmptyDescription>
-                  </EmptyHeader>
-                  <EmptyContent>
-                    <Button
-                      onClick={() => navigate(saved ? "timetable" : "settings")}
-                    >
-                      {saved ? "Xếp lịch dạy" : "Thiết lập năm học"}
-                    </Button>
-                    <Button variant="link" onClick={() => navigate("files")}>
-                      Mở thư viện tài liệu
-                    </Button>
-                  </EmptyContent>
-                </Empty>
-              )}
-            {!studentPage && active !== "goals" && scheduled && !plan && (
-              <p role="status">
-                {draft.error ? (
-                  <Button onClick={() => draft.refetch()}>Thử lại</Button>
-                ) : (
-                  "Đang tải lịch…"
-                )}
-              </p>
-            )}
-            {plan && (active === "week" || edits) && (
-              <div hidden={active !== "week"} className="min-w-0">
-                <h1 className="mb-4 text-2xl font-semibold">
-                  Xem trước báo giảng tuần {week}
-                </h1>
-                <PlanForm
-                  key={path}
-                  year={year}
-                  config={config.data}
-                  draft={plan}
-                  flushRef={flushRef}
-                  submit={save.mutateAsync}
-                  onDirty={setEdits}
-                  error={save.error?.message}
-                />
-              </div>
-            )}
-            {plan && (active === "week" || active === "export") && (
-              <ExportPanel
-                key={weekly}
-                page={active}
-                plans={plans}
-                filesByGrade={filesByGrade}
-                weekly={weekly}
-                template={!!config.data.files?.template}
-                dirty={edits || setup}
-                navigate={navigate}
-                openFiles={openFiles}
-              />
-            )}
-          </>
-        )}
-      </div>
-    </AppLayout>
-  );
-}
-
-function FirstUseGuide({ start }: { start: () => void }) {
-  return (
-    <section className="mx-auto grid w-full max-w-2xl gap-6 py-4">
-      <div className="grid gap-2">
-        <h1 className="text-3xl font-semibold tracking-tight">
-          Bắt đầu sử dụng
-        </h1>
-        <p>Thầy cô hãy chuẩn bị tên lớp và ngày bắt đầu tuần 1 của trường.</p>
-      </div>
-      <Card>
-        <CardContent className="grid gap-6">
-          <p className="flex items-center gap-2 text-sm font-medium text-success">
-            <CircleCheck aria-hidden className="size-5" /> Đã đăng nhập
-          </p>
-          <ol className="grid gap-5">
-            {[
-              [
-                "Ngày bắt đầu tuần 1",
-                "Chọn ngày học đầu tiên theo lịch của trường.",
-              ],
-              [
-                "Lớp học",
-                "Chọn lớp chủ nhiệm hoặc lớp bộ môn. Bạn có thể xếp lịch sau.",
-              ],
-              [
-                "Chọn việc tiếp theo",
-                "Lập báo giảng hoặc nhập học sinh để giao bài.",
-              ],
-            ].map(([title, detail], i) => (
-              <li key={title} className="flex gap-4">
-                <span
-                  className={
-                    [
-                      "school-symbol shrink-0 font-bold",
-                      "class-symbol shrink-0 font-bold",
-                      "grid size-14 shrink-0 place-items-center rounded-2xl bg-accent font-bold text-accent-foreground",
-                    ][i]
+      <PageNavigation.Provider value={(id) => void navigate(id, true)}>
+        <div className="grid min-w-0 gap-5">
+          <Dialog
+            open={!!pendingYear}
+            onOpenChange={(open) => {
+              if (!open) setPendingYear(undefined);
+            }}
+          >
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>
+                  Đổi sang năm học {pendingYear?.year}–
+                  {(pendingYear?.year ?? 0) + 1}?
+                </DialogTitle>
+                <DialogDescription>
+                  Thay đổi chưa lưu của năm học {year}–{year + 1} sẽ bị bỏ. Dữ
+                  liệu đã lưu vẫn được giữ nguyên.
+                </DialogDescription>
+              </DialogHeader>
+              <DialogFooter>
+                <Button
+                  variant="outline"
+                  onClick={() => setPendingYear(undefined)}
+                >
+                  Tiếp tục chỉnh sửa
+                </Button>
+                <Button
+                  variant="destructive"
+                  onClick={() =>
+                    pendingYear &&
+                    void switchYear(pendingYear.year, pendingYear.page)
                   }
                 >
-                  {i + 1}
-                </span>
-                <div>
-                  <strong>{title}</strong>
-                  <p className="text-sm text-muted-foreground">{detail}</p>
+                  Bỏ thay đổi và đổi năm
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+          {["files", "timetable", "week", "export", "utilities"].includes(
+            active,
+          ) && (
+            <PageHeader
+              id="utilities-heading"
+              breadcrumb={
+                active === "utilities"
+                  ? ["Trang chủ", "Tiện ích"]
+                  : ["Trang chủ", "Tiện ích", utilityTitle]
+              }
+              title={utilityTitle}
+              description={
+                active === "utilities"
+                  ? "Chuẩn bị tài liệu theo khối, xếp lịch dạy và xuất báo giảng theo tuần."
+                  : active === "files"
+                    ? "Chọn khối để tải PPCT và giáo án. Mẫu Word dùng chung cho cả trường."
+                    : active === "timetable"
+                      ? "Nhập số tiết theo PPCT và xếp lịch dạy cho các lớp đã tạo."
+                      : undefined
+              }
+              actions={
+                <>
+                  <Choice
+                    label="Tuần học"
+                    disabled={busy || uploading}
+                    options={weeks}
+                    value={week - 1}
+                    change={async (i) => {
+                      if (!(await canLeave())) return;
+                      const nextGrade = resolveGrade(
+                        gradeOptions(config.data, i + 1),
+                        grade,
+                      );
+                      setWeek(i + 1);
+                      setSelectedGrade(nextGrade);
+                      remember(year, i + 1, undefined, nextGrade);
+                      save.reset();
+                    }}
+                  />
+                  {scheduled &&
+                    ["week", "export", "utilities"].includes(active) && (
+                      <SubmissionOverview
+                        base={base}
+                        year={year}
+                        disabled={busy || setup || uploading}
+                        grades={[
+                          ...new Set([
+                            ...grades,
+                            ...Object.values(
+                              config.data?.draftGrades ?? {},
+                            ).flat(),
+                          ]),
+                        ].sort()}
+                        week={week}
+                        choose={async (next) => {
+                          if (!(await canLeave())) return;
+                          setCategory(undefined);
+                          setSelectedGrade(
+                            resolveGrade(
+                              gradeOptions(config.data, next),
+                              grade,
+                            ),
+                          );
+                          setWeek(next);
+                          save.reset();
+                          setCurrentPage("export");
+                          remember(year, next, "export");
+                          window.scrollTo(0, 0);
+                        }}
+                      />
+                    )}
+                </>
+              }
+            />
+          )}
+          {!studentPage &&
+            saved &&
+            !config.data?.firstMonday &&
+            active !== "settings" && (
+              <Notice tone="warning" title="Chưa xác định ngày bắt đầu tuần 1">
+                Chọn ngày bắt đầu tuần 1 để tính tuần học theo lịch của trường.
+                <Button variant="link" onClick={() => navigate("settings")}>
+                  Cập nhật ngày bắt đầu
+                </Button>
+              </Notice>
+            )}
+          {issue && (
+            <Notice tone="error" title="Không thể tải dữ liệu">
+              {issue}
+            </Notice>
+          )}
+          {!studentPage &&
+            config.data &&
+            active !== "home" &&
+            active !== "goals" &&
+            ["files", "timetable", "week", "export"].includes(active) &&
+            (active !== "settings" || saved) && (
+              <Journey
+                active={active}
+                navigate={navigate}
+                year={year}
+                week={week}
+                configured={saved && !classDirty}
+                scheduled={scheduled && !scheduleDirty}
+                hasPPCT={grades.some((g) => !!filesByGrade[g]?.ppct)}
+                grades={grades}
+                complete={complete}
+                failed={currentJobs.filter((j) => j?.error).length}
+                pending={
+                  currentJobs.filter((j) => j && !j.ready && !j.error).length
+                }
+                exported={currentJobs.filter((j) => j?.ready).length}
+                singleIssue={
+                  scheduled && !plan
+                    ? draft.error
+                      ? "Chưa tải được lịch tuần."
+                      : "Đang kiểm tra lịch…"
+                    : grades.length === 1 && active !== "files"
+                      ? readiness[grades[0]]
+                      : undefined
+                }
+                saved={
+                  !!plan &&
+                  (active === "week" || active === "export" || plan.saved) &&
+                  (!complete.length ||
+                    complete.some(
+                      (g) =>
+                        !documentStatus(g, filesByGrade[g]?.ppct, plans[g]),
+                    ))
+                }
+                dirty={edits}
+                output={output}
+                next={
+                  active === "files" && saved && !setup
+                    ? plans[grade]
+                      ? "week"
+                      : "timetable"
+                    : undefined
+                }
+                uploading={uploading}
+              />
+            )}
+          {config.isPending ? (
+            <p role="status">Đang tải…</p>
+          ) : config.isError ? (
+            <Button onClick={() => config.refetch()}>Thử lại</Button>
+          ) : (
+            <>
+              {active === "goals" && <Goals onNavigate={navigate} />}
+              {active === "home" && (
+                <TeacherHome
+                  user={user}
+                  classes={assessmentClasses}
+                  go={(id, shortcut, code) =>
+                    navigate(id, true, shortcut, code)
+                  }
+                  config={config.data}
+                  year={year}
+                  week={week}
+                  grades={grades}
+                  ready={plan || !scheduled ? complete.length : undefined}
+                  exported={currentJobs.filter((j) => j?.ready).length}
+                />
+              )}
+              {(active === "settings" || classDirty) && (
+                <div hidden={active !== "settings"} className="min-w-0">
+                  <PageHeader
+                    className="mb-5"
+                    breadcrumb={["Trang chủ", "Lớp học", "Thiết lập năm học"]}
+                    title={`Thiết lập năm học ${year}–${year + 1}`}
+                  />
+                  <PlanForm
+                    key={base}
+                    year={year}
+                    config={config.data}
+                    submit={saveYear.mutateAsync}
+                    onDirty={setClassDirty}
+                    error={saveYear.error?.message}
+                    onboarding={!saved}
+                    classesOnly
+                    manage={
+                      saved
+                        ? (code) => {
+                            chooseClass(code);
+                            void navigate("students");
+                          }
+                        : undefined
+                    }
+                    onBack={() => navigate(saved ? "classes" : "home")}
+                  />
                 </div>
-              </li>
-            ))}
-          </ol>
-          <Button size="lg" className="min-h-11" onClick={start}>
-            Thiết lập năm học <ArrowRight aria-hidden />
-          </Button>
-        </CardContent>
-      </Card>
-    </section>
+              )}
+              {(active === "timetable" || scheduleDirty) && saved && (
+                <div hidden={active !== "timetable"} className="min-w-0">
+                  <PlanForm
+                    key={base + "timetable"}
+                    year={year}
+                    config={config.data}
+                    submit={saveYear.mutateAsync}
+                    onDirty={setScheduleDirty}
+                    error={saveYear.error?.message}
+                    classesOnly={false}
+                    onBack={() => navigate("utilities", true)}
+                  />
+                </div>
+              )}
+              {active === "classes" && (
+                <ClassHub
+                  key={year}
+                  pendingSetup={setup}
+                  config={config.data}
+                  year={year}
+                  onNavigate={openClassTool}
+                  onSetup={() => navigate("settings")}
+                />
+              )}
+              {active === "utilities" && (
+                <Utilities
+                  onNavigate={(id) => navigate(id, true)}
+                  grades={saved ? grades : []}
+                  readiness={readiness}
+                />
+              )}
+              {active === "students" && assessmentClass && !filterCode ? (
+                <>
+                  <PageHeader
+                    title="Quản lý lớp học"
+                    breadcrumb={["Trang chủ", "Lớp học", "Quản lý lớp học"]}
+                  />
+                  <Notice
+                    tone="warning"
+                    title="Không tìm thấy lớp trong năm học này"
+                  >
+                    Hãy quay lại danh sách lớp để chọn lớp đang hoạt động.
+                  </Notice>
+                </>
+              ) : (
+                active === "students" && (
+                  <StudentRosterManager
+                    key={base}
+                    base={base}
+                    classes={Object.keys(config.data.targets ?? {}).sort(
+                      (a, b) => a.localeCompare(b, "vi", { numeric: true }),
+                    )}
+                    onOpenPractice={() =>
+                      navigate("practice", true, "", assessmentCode)
+                    }
+                    onOpenPicker={
+                      config.data.homeroomClass === assessmentCode
+                        ? () => navigate("picker")
+                        : undefined
+                    }
+                    classCode={assessmentCode}
+                    onClassChange={(code) => {
+                      chooseClass(code);
+                      setPage("students");
+                    }}
+                    onSetup={() => navigate("settings")}
+                  />
+                )
+              )}
+              {active === "practice" && (
+                <Practice
+                  initialCreate={params.get("open") === "import"}
+                  initialItem={
+                    params.get("open")?.startsWith("item-")
+                      ? params.get("open")!.slice(5)
+                      : ""
+                  }
+                  key={base + filterCode + examEntry}
+                  base={base}
+                  classes={assessmentClasses}
+                  initialClass={filterCode || undefined}
+                  onClassChange={filterClass}
+                />
+              )}
+              {active === "homeroom" && (
+                <Homeroom
+                  key={base}
+                  base={base}
+                  classes={assessmentClasses}
+                  classCode={assessmentCode}
+                  onClassChange={filterClass}
+                />
+              )}
+              {(active === "assessments" ||
+                active === "paper" ||
+                active === "results") && (
+                <section className="grid min-w-0 gap-5">
+                  {active === "paper" && (
+                    <PageHeader
+                      title="Chấm bài giấy"
+                      breadcrumb={["Trang chủ", "Chấm bài giấy"]}
+                    />
+                  )}
+                  {active === "results" ? (
+                    saved ? (
+                      <Results
+                        key={base + filterCode}
+                        base={base}
+                        classCode={filterCode}
+                        classes={assessmentClasses}
+                        onClassChange={filterClass}
+                      />
+                    ) : (
+                      <>
+                        <PageHeader
+                          title="Kết quả thi"
+                          breadcrumb={["Trang chủ", "Kết quả"]}
+                        />
+                        <Card>
+                          <CardContent className="grid gap-2 py-10 text-center">
+                            <h2 className="text-lg font-semibold">
+                              Chưa có năm học
+                            </h2>
+                            <p className="text-sm text-muted-foreground">
+                              Tạo năm học trước để xem kết quả của các lớp.
+                            </p>
+                            <Button
+                              className="mx-auto"
+                              onClick={() => navigate("settings")}
+                            >
+                              Thiết lập năm học <ArrowRight aria-hidden />
+                            </Button>
+                          </CardContent>
+                        </Card>
+                      </>
+                    )
+                  ) : (
+                    <ExamLibrary
+                      paper={active === "paper"}
+                      onOpenExams={() => navigate("assessments", true)}
+                      shortcut={params.get("open") ?? ""}
+                      key={base + filterCode + active + examEntry}
+                      base={base}
+                      classCode={filterCode}
+                      classes={assessmentClasses}
+                      onShare={(code) => {
+                        chooseClass(code);
+                        stageParam("section", "assign");
+                        void navigate("students");
+                      }}
+                    />
+                  )}
+                </section>
+              )}
+              {active === "files" && (
+                <Library
+                  key={base}
+                  base={base}
+                  grade={grade}
+                  grades={grades}
+                  chooseGrade={chooseGrade}
+                  gradeLocked={busy}
+                  readiness={readiness}
+                  files={files}
+                  template={config.data.files?.template}
+                  initialCategory={
+                    category ??
+                    (files.ppct &&
+                    (libraryPlan(plans[grade])?.missing.length ||
+                      (scheduled && !plan))
+                      ? 1
+                      : 0)
+                  }
+                  plan={plans[grade]}
+                  onSettings={() => navigate("timetable")}
+                  busy={uploading}
+                  setBusy={setUploading}
+                  refresh={async () => {
+                    await config.refetch();
+                    if (saved) {
+                      // The shared template can affect every grade and week.
+                      await client.invalidateQueries({
+                        predicate: (q) =>
+                          String(q.queryKey[0]).startsWith(base + "weeks/"),
+                      });
+                    }
+                  }}
+                />
+              )}
+              {!scheduled &&
+                (active === "week" ||
+                  active === "export" ||
+                  (!saved && active === "timetable")) && (
+                  <Empty className="border">
+                    <EmptyHeader>
+                      <EmptyMedia variant="icon">
+                        <CalendarDays aria-hidden />
+                      </EmptyMedia>
+                      <EmptyTitle>
+                        <h2 className="text-xl">Chưa có thời khóa biểu</h2>
+                      </EmptyTitle>
+                      <EmptyDescription>
+                        Thêm lớp và lưu lịch dạy để xem trước báo giảng. Khi đủ
+                        tài liệu, bạn có thể xuất Word.
+                      </EmptyDescription>
+                    </EmptyHeader>
+                    <EmptyContent>
+                      <Button
+                        onClick={() =>
+                          navigate(saved ? "timetable" : "settings")
+                        }
+                      >
+                        {saved ? "Xếp lịch dạy" : "Thiết lập năm học"}
+                      </Button>
+                      <Button variant="link" onClick={() => navigate("files")}>
+                        Mở thư viện tài liệu
+                      </Button>
+                    </EmptyContent>
+                  </Empty>
+                )}
+              {!studentPage && active !== "goals" && scheduled && !plan && (
+                <p role="status">
+                  {draft.error ? (
+                    <Button onClick={() => draft.refetch()}>Thử lại</Button>
+                  ) : (
+                    "Đang tải lịch…"
+                  )}
+                </p>
+              )}
+              {plan && (active === "week" || edits) && (
+                <div hidden={active !== "week"} className="min-w-0">
+                  <PlanForm
+                    key={path}
+                    year={year}
+                    config={config.data}
+                    draft={plan}
+                    flushRef={flushRef}
+                    submit={save.mutateAsync}
+                    onDirty={setEdits}
+                    error={save.error?.message}
+                  />
+                </div>
+              )}
+              {plan && (active === "week" || active === "export") && (
+                <ExportPanel
+                  key={weekly}
+                  page={active}
+                  plans={plans}
+                  filesByGrade={filesByGrade}
+                  weekly={weekly}
+                  template={!!config.data.files?.template}
+                  dirty={edits || setup}
+                  navigate={navigate}
+                  openFiles={openFiles}
+                />
+              )}
+            </>
+          )}
+        </div>
+      </PageNavigation.Provider>
+    </AppLayout>
   );
 }
 
 function Goals({ onNavigate }: { onNavigate: (id: string) => void }) {
   return (
-    <section className="mx-auto grid w-full max-w-3xl gap-5 py-4">
+    <section className="grid min-w-0 gap-5">
       <p className="flex items-center gap-2 font-medium text-success">
         <CircleCheck aria-hidden /> Bước 3 trên 3 · Đã lưu năm học và lớp
       </p>
-      <h1 className="text-3xl font-semibold tracking-tight">
-        Bạn muốn làm gì trước?
-      </h1>
+      <PageHeader
+        title="Bạn muốn làm gì trước?"
+        breadcrumb={["Trang chủ", "Chọn công việc"]}
+      />
       <div className="grid gap-4 sm:grid-cols-2">
         <Card>
           <CardContent className="flex h-full flex-col gap-4">
@@ -974,245 +1105,6 @@ function Goals({ onNavigate }: { onNavigate: (id: string) => void }) {
       >
         Đến Trang chủ
       </Button>
-    </section>
-  );
-}
-
-function TeacherHome({
-  config,
-  year,
-  week,
-  grades,
-  ready,
-  exported,
-  classCode,
-  chooseClass,
-  onNavigate,
-}: {
-  config: Year;
-  year: number;
-  week: number;
-  grades: number[];
-  ready?: number;
-  exported: number;
-  classCode: string;
-  chooseClass: (code: string) => void;
-  onNavigate: (id: string) => void;
-}) {
-  const classes = Object.keys(config.targets ?? {}).sort((a, b) =>
-    a.localeCompare(b, "vi", { numeric: true }),
-  );
-  const path = "years/" + year + "/";
-  const suffix = "?class=" + encodeURIComponent(classCode);
-  const activity = useQuery({
-    queryKey: [path + "activity/" + suffix + "&limit=3"],
-    queryFn: () =>
-      api<{ events: { label: string; occurredAt: string }[] }>(
-        path + "activity/" + suffix + "&limit=3",
-      ),
-    enabled: !!classCode,
-  });
-  const summary = useQuery({
-    queryKey: [path + "assessments/" + suffix],
-    queryFn: () =>
-      api<{
-        students?: { code: string }[];
-        assessments: {
-          status: string;
-          attempts: { code: string; status: string }[];
-        }[];
-      }>(path + "assessments/" + suffix),
-    enabled: !!classCode,
-  });
-  const open =
-    summary.data?.assessments.filter((t) => t.status === "published") ?? [];
-  const count = summary.data?.students?.length ?? 0;
-  const missing = open.reduce(
-    (sum, t) =>
-      sum +
-      count -
-      new Set(
-        t.attempts.filter((a) => a.status !== "in_progress").map((a) => a.code),
-      ).size,
-    0,
-  );
-  const pending = summary.data?.assessments
-    .flatMap((t) => t.attempts)
-    .filter((a) => a.status === "needs_review").length;
-  if (!classes.length)
-    return (
-      <Notice tone="info" title="Bắt đầu năm học">
-        <p>
-          Thêm lớp để bắt đầu quản lý học sinh và giao bài. Thời khóa biểu sẽ
-          được thiết lập khi bạn chuẩn bị báo giảng.
-        </p>
-        <Button onClick={() => onNavigate("settings")}>Năm học</Button>
-      </Notice>
-    );
-  const actions = [
-    {
-      id: Object.values(config.targets ?? {}).some(Boolean) ? "week" : "files",
-      title: "Tiếp tục báo giảng",
-      detail: "Kiểm tra lịch tuần và xuất Word",
-      icon: BookOpen,
-    },
-    {
-      id: "timetable",
-      title: "Thiết lập thời khóa biểu",
-      detail: "Nhập số tiết PPCT và xếp lịch dạy",
-      icon: CalendarDays,
-    },
-    {
-      id: "classes",
-      title: "Quản lý lớp học",
-      detail: "Nhập Excel, giao bài và chia sẻ liên kết",
-      icon: Users,
-    },
-    {
-      id: "assessments",
-      title: "Tạo bài kiểm tra",
-      detail: "Soạn câu hỏi, mở bài và xem kết quả",
-      icon: ClipboardCheck,
-    },
-    {
-      id: "practice",
-      title: "Tạo bộ ôn tập",
-      detail: "Nhập Word/PDF và giao cho lớp",
-      icon: Files,
-    },
-    {
-      id: "homeroom",
-      title: "Mở lớp chủ nhiệm",
-      detail: "Điểm danh, ghi chú và theo dõi lớp",
-      icon: Users,
-    },
-    {
-      id: "results",
-      title: "Xem kết quả",
-      detail: "Lịch sử nộp bài và bảng điểm Excel",
-      icon: ChartColumn,
-    },
-    {
-      id: "settings",
-      title: "Năm học",
-      detail: "Cập nhật ngày bắt đầu, lớp và vai trò",
-      icon: Settings,
-    },
-  ];
-  return (
-    <section className="grid min-w-0 gap-5" aria-labelledby="home-heading">
-      <div className="grid gap-1">
-        <h1 id="home-heading" className="text-2xl font-semibold">
-          Trang chủ
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Năm học {year}–{year + 1} · Tuần {week} · {classes.length} lớp
-        </p>
-      </div>
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex flex-wrap items-center justify-between gap-2">
-            Việc cần chú ý
-            <Choice
-              label="Lớp học"
-              options={classes.map((c) => "Lớp " + c)}
-              value={classes.indexOf(classCode)}
-              change={(i) => chooseClass(classes[i])}
-            />
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm">
-              Báo giảng ·{" "}
-              {ready === undefined
-                ? "Đang kiểm tra tài liệu…"
-                : `${ready}/${grades.length} khối đủ tài liệu`}
-              {exported > 0 && ` · Đã xuất Word cho ${exported} khối`}
-            </p>
-            <Button variant="outline" onClick={() => onNavigate("files")}>
-              Kiểm tra tài liệu
-            </Button>
-          </div>
-          {summary.isError ? (
-            <Button variant="outline" onClick={() => summary.refetch()}>
-              Thử tải lại thông tin lớp
-            </Button>
-          ) : !summary.data ? (
-            <p role="status">Đang tải lớp…</p>
-          ) : !count ? (
-            <Button variant="outline" onClick={() => onNavigate("students")}>
-              Thêm học sinh vào lớp {classCode}
-            </Button>
-          ) : (
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
-              <span>
-                {count} học sinh · {open.length} bài kiểm tra đang mở ·{" "}
-                {missing} lượt chưa nộp · {pending} bài chờ chấm
-              </span>
-              <Button
-                variant="outline"
-                onClick={() => onNavigate("assessments")}
-              >
-                Kiểm tra lớp {classCode}
-              </Button>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {actions
-          .filter((a) => a.id !== "homeroom" || config.homeroomClass)
-          .map(({ id, title, detail: description, icon: Icon }) => (
-            <Button
-              key={id}
-              variant="outline"
-              className="h-auto min-h-24 justify-start gap-3 px-4 py-4 text-left whitespace-normal"
-              onClick={() => onNavigate(id)}
-            >
-              <span
-                className={
-                  ["week", "assessments", "results"].includes(id)
-                    ? "school-symbol shrink-0"
-                    : "class-symbol shrink-0"
-                }
-              >
-                <Icon aria-hidden className="size-5" />
-              </span>
-              <span className="grid gap-1">
-                <span className="font-medium">{title}</span>
-                <span className="text-xs text-muted-foreground">
-                  {description}
-                </span>
-              </span>
-            </Button>
-          ))}
-      </div>
-      <Card>
-        <CardHeader>
-          <CardTitle>Hoạt động gần đây · Lớp {classCode}</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-2 wrap-anywhere">
-          {activity.isError ? (
-            <Button variant="outline" onClick={() => activity.refetch()}>
-              Thử tải lại hoạt động
-            </Button>
-          ) : activity.isPending ? (
-            "Đang tải…"
-          ) : activity.data.events.length ? (
-            activity.data.events.map((e, i) => (
-              <p key={i}>
-                {new Date(e.occurredAt).toLocaleString("vi-VN", {
-                  timeZone: "Asia/Ho_Chi_Minh",
-                })}{" "}
-                · {e.label}
-              </p>
-            ))
-          ) : (
-            "Chưa có hoạt động. Hãy giao bài hoặc điểm danh lớp."
-          )}
-        </CardContent>
-      </Card>
     </section>
   );
 }

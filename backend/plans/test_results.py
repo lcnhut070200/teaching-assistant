@@ -33,6 +33,9 @@ class ResultsTest(TestCase):
         doc = self.client.get(prefix + "template/").content
         parsed = self.client.post(prefix + "import/", {"file": SimpleUploadedFile("test.docx", doc)})
         self.assertEqual(len(parsed.json()["questions"]), 2)
+        for question in parsed.json()["questions"]:
+            self.assertEqual(len(question["options"]), 4)
+            self.assertEqual(sum(o["correct"] for o in question["options"]), 1)
         self.client.force_login(get_user_model().objects.create_user("other"))
         self.assertEqual(self.client.post(path, {"xlsx": 1}).status_code, 400)
 

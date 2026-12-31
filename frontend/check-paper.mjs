@@ -93,12 +93,13 @@ try {
     viewport: { width: 1360, height: 1100 },
   });
   teacher.setDefaultTimeout(10000);
-  await teacher.goto(origin + "?year=2026&step=assessments&class=4A");
+  await teacher.goto(origin + "?year=2026&step=home");
   await teacher.locator("#username").fill(username);
   await teacher.locator("#password").fill(password);
   await button(teacher, "Đăng nhập").click();
   const region = teacher.getByRole("region", { name: "Bài giấy", exact: true });
-  await button(teacher, "Mở nhập bài giấy").click();
+  await button(teacher.locator("main"), "Chấm bài giấy").first().click();
+  await button(teacher, "Nhập bài giấy").click();
   const key = region.getByLabel("Đáp án câu 1");
   await key.waitFor();
   const api = origin + "api/years/2026/";
@@ -188,7 +189,7 @@ try {
   const guest = await browser.newPage();
   assert.equal((await guest.request.get(endpoint)).status(), 401);
   await teacher.reload();
-  await button(teacher, "Mở nhập bài giấy").click();
+  await button(teacher, "Nhập bài giấy").click();
   await teacher.waitForFunction(
     () =>
       document.querySelector('[aria-label="Điểm bài giấy An"]')?.value === "4",

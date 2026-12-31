@@ -14,7 +14,7 @@ from django.views.decorators.http import require_POST
 
 from .accounts import error
 from .models import AcademicYear, StudentRoster, Student, StudentImport, StudentAnswer
-from .sheet import parse_sheet, template
+from .sheet import parse_sheet, roster_workbook, template
 from .views import private
 
 SALT = "classroom.preview.v1"
@@ -186,6 +186,10 @@ def students(request, year, start):
     key = scope(request, year)
     roster = StudentRoster.objects.filter(**key).first()
     if request.method == "GET":
+        if request.GET.get("xlsx") == "1":
+            return roster_workbook(
+                members(roster).values(), f"student-roster-{start}-{key['class_code']}.xlsx"
+            )
         return template() if request.GET.get("template") == "1" else payload(roster)
     action = request.POST.get("action")
     if action == "preview":
@@ -303,13 +307,9 @@ def assignments(request, year, start):
     if request.method == "POST":
         action = request.POST.get("action")
         if action == "create":
-            title, prompt = (
-                text_field(request, "title", 200),
-                text_field(request, "prompt", 10000),
+            raise ValueError(
+                "Bài tập phải được chọn từ Kho đề. Hãy công bố đề thi hoặc đề ôn tập trước."
             )
-            if not title or not prompt:
-                raise ValueError("Kiểm tra tên và đề bài.")
-            roster.studentassignment_set.create(title=title, prompt=prompt)
         elif action == "rotate":
             roster.join_code = token_urlsafe(24)
             roster.save()

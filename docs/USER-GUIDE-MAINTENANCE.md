@@ -25,3 +25,5 @@ For refactors, dependency upgrades, deployment-only changes or internal fixes wi
 ## Review acceptance
 
 A user-facing pull request is incomplete when the guide, screenshots or printable PDF omit the changed workflow. Reviewers should test the documented steps from a clean account or a safe fixture before approving.
+
+Before publication, follow the [release checks](RELEASE-CHECKS.md) and verify that the guide screenshots match the tested build.

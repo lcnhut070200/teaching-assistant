@@ -16,7 +16,7 @@ class AssessmentTest(TestCase):
         self.client.force_login(self.teacher)
         self.url='/api/years/2026/assessments/?class=4A'
     def create(self):
-        qs=[{'prompt':'2+2?','kind':'single_choice','points':2,'options':[{'text':'3','correct':False},{'text':'4','correct':True}]}]
+        qs=[{'prompt':'2+2?','kind':'single_choice','points':2,'options':[{'text':'3','correct':False},{'text':'4','correct':True},{'text':'5'},{'text':'6'}]}]
         return self.client.post(self.url,{'action':'create','title':'Test','instructions':'Do it','questions':json.dumps(qs)}).json()['assessments'][0]
     def test_draft_publish_close_and_isolation(self):
         a=self.create(); self.assertEqual(a['status'],'draft')

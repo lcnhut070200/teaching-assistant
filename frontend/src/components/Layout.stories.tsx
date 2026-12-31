@@ -74,7 +74,7 @@ export function WeeklyPlan() {
         <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="mb-2 text-sm font-medium text-primary">
-              Tiếng Anh 4 · 14 – 18/12/2026
+              Khối 4 · 14 – 18/12/2026
             </p>
             <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
               {items.find((item) => item.id === active)?.label} tuần 15

@@ -1,33 +1,38 @@
+import { SearchField, filterGrid } from "./components/layout/PageChrome";
 import {
+  Check,
+  Layers,
+  GraduationCap,
+  Pencil,
+  Trash2,
   BookOpen,
-  CalendarDays,
-  ClipboardCheck,
-  FileText,
   Plus,
   Users,
 } from "lucide-react";
 import type { Year } from "./PlanForm";
+import { ToggleGroup, ToggleGroupItem } from "./components/ui/toggle-group";
 import { Button } from "./components/ui/button";
 import { Badge } from "./components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "./components/ui/card";
+import { Card, CardContent, CardHeader } from "./components/ui/card";
 import { Choice } from "./Schedule";
 import { Notice } from "./Notice";
-import { Input } from "./components/ui/input";
+
+import { ClassEditor } from "./ClassEditor";
+import { ClassAccess } from "./ClassAccess";
 import { useState } from "react";
+import { PageHeader } from "./components/layout/PageChrome";
 
 type Props = {
+  pendingSetup: boolean;
   config: Year;
   year: number;
-  selectedClass: string;
-  onClassChange: (code: string) => void;
   onNavigate: (page: string, classCode?: string) => void;
   onSetup: () => void;
 };
 export function ClassHub({
+  pendingSetup,
   config,
   year,
-  selectedClass,
-  onClassChange,
   onNavigate,
   onSetup,
 }: Props) {
@@ -37,205 +42,254 @@ export function ClassHub({
   const [search, setSearch] = useState("");
   const [grade, setGrade] = useState("all");
   const [role, setRole] = useState(0);
+  const [editing, setEditing] = useState<{ code: string; remove: boolean }>();
+  const grades = [...new Set(classes.map((c) => c[0]))];
+  const query = search.trim().toLocaleLowerCase("vi");
   const filtered = classes.filter(
     (c) =>
-      c.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()) &&
+      [c, "lớp " + c, "khối " + c[0]].some((v) =>
+        v.toLocaleLowerCase("vi").includes(query),
+      ) &&
       (!role || (role === 1) === (c === config.homeroomClass)) &&
       (grade === "all" || c.startsWith(grade)),
   );
-  if (!classes.length)
-    return (
-      <Notice tone="info" title="Chưa có lớp học">
-        <p>Tạo lớp để quản lý học sinh, PPCT và thời khóa biểu.</p>
-        <Button onClick={onSetup}>
-          <Plus aria-hidden /> Tạo lớp học
-        </Button>
-      </Notice>
-    );
-  const code = classes.includes(selectedClass) ? selectedClass : "";
-  if (!code)
-    return (
-      <section className="grid gap-5" aria-labelledby="class-list">
-        <div className="flex flex-wrap gap-3 justify-between items-center">
-          <div>
-            <h1 id="class-list" className="text-2xl font-semibold">
-              Lớp học
-            </h1>
-            <p className="text-muted-foreground">
-              Năm học {year}–{year + 1} · {classes.length} lớp ·{" "}
-              {classes.reduce(
-                (n, c) => n + (config.studentCounts?.[c] ?? 0),
-                0,
-              )}{" "}
-              học sinh
-            </p>
-          </div>
-          <div className="flex gap-2 flex-wrap">
-            <Button variant="outline" onClick={onSetup}>
-              Chỉnh sửa danh sách lớp
-            </Button>
-            <Button onClick={onSetup}>
-              <Plus aria-hidden />
-              Thêm lớp
-            </Button>
-          </div>
-        </div>
-
-        <div className="grid gap-3 items-end sm:grid-cols-3">
-          <Input
-            aria-label="Tìm lớp học"
-            placeholder="Tìm lớp học"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-          <Choice
-            label="Khối"
-            options={[
-              "Tất cả khối",
-              "Khối 1",
-              "Khối 2",
-              "Khối 3",
-              "Khối 4",
-              "Khối 5",
-            ]}
-            value={grade === "all" ? 0 : Number(grade)}
-            change={(i) => setGrade(i ? String(i) : "all")}
-          />
-          <Choice
-            label="Vai trò"
-            options={["Tất cả vai trò", "Chủ nhiệm", "Bộ môn"]}
-            value={role}
-            change={setRole}
-          />
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((c) => (
-            <Card
-              key={c}
-              className="relative min-w-0 hover:ring-primary focus-within:ring-primary"
-            >
-              <CardHeader>
-                <CardTitle className="flex justify-between">
-                  <Button
-                    variant="link"
-                    className="relative z-10 h-auto p-0 text-left cursor-pointer wrap-anywhere"
-                    onClick={() => onClassChange(c)}
-                  >
-                    Lớp {c}
-                  </Button>
-                  <Badge
-                    variant={
-                      config.homeroomClass === c ? "default" : "secondary"
-                    }
-                  >
-                    {config.homeroomClass === c ? "Chủ nhiệm" : "Bộ môn"}
-                  </Badge>
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className="text-muted-foreground">
-                  {config.studentCounts?.[c] ?? 0} học sinh
-                </p>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-
-        {!filtered.length && (
-          <Notice title="Không tìm thấy lớp phù hợp" tone="info">
-            <Button
-              variant="link"
-              onClick={() => {
-                setSearch("");
-                setGrade("all");
-                setRole(0);
-              }}
-            >
-              Xóa bộ lọc
-            </Button>
-          </Notice>
-        )}
-      </section>
-    );
-  const actions = [
+  const homerooms = classes.includes(config.homeroomClass ?? "") ? 1 : 0;
+  const metrics = [
     [
-      "students",
-      "Học sinh",
-      "Nhập Excel, quản lý danh sách và liên kết riêng",
+      "Tổng số lớp",
+      classes.length,
+      "Đang hoạt động trong năm học",
+      Layers,
+      "bg-primary/5",
+    ],
+    [
+      "Lớp chủ nhiệm",
+      homerooms,
+      "Điểm danh và theo dõi nề nếp",
+      GraduationCap,
+      "bg-accent/60",
+    ],
+    [
+      "Lớp bộ môn",
+      classes.length - homerooms,
+      "Giao đề thi và ôn tập",
+      BookOpen,
+      "bg-[var(--classroom,var(--color-accent))]/40",
+    ],
+    [
+      "Tổng học sinh",
+      classes.reduce((sum, c) => sum + (config.studentCounts?.[c] ?? 0), 0),
+      "Đang học tại các lớp",
       Users,
+      "bg-secondary/50",
     ],
-    [
-      "files",
-      "PPCT",
-      "Tải phân phối chương trình và giáo án theo khối",
-      FileText,
-    ],
-    [
-      "timetable",
-      "Thời khóa biểu",
-      "Nhập số tiết PPCT và xếp lịch dạy",
-      CalendarDays,
-    ],
-    ["assessments", "Đề thi", "Tạo, mở và theo dõi đề của lớp", ClipboardCheck],
-    ["practice", "Ôn tập", "Giao đề luyện tập nhiều lượt", BookOpen],
-    ["results", "Kết quả", "Xem điểm và xuất kết quả của lớp", ClipboardCheck],
   ] as const;
+  function resetFilters() {
+    setSearch("");
+    setGrade("all");
+    setRole(0);
+  }
+  const edit = (code = "", remove = false) => {
+    if (!config.year || pendingSetup) return onSetup();
+    setEditing({ code, remove });
+  };
   return (
-    <section className="grid gap-5" aria-labelledby="class-hub-heading">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 id="class-hub-heading" className="text-2xl font-semibold">
-            Lớp {code}
-          </h1>
-          <p className="text-muted-foreground">
-            <Button
-              variant="link"
-              className="px-0"
-              onClick={() => onClassChange("")}
-            >
-              Quay lại danh sách lớp
+    <section className="grid min-w-0 gap-5" aria-labelledby="class-list">
+      <PageHeader
+        id="class-list"
+        breadcrumb={["Trang chủ", "Lớp học"]}
+        title="Quản lý lớp học"
+        actions={
+          <>
+            {config.year && (
+              <Button variant="ghost" onClick={onSetup}>
+                Chỉnh sửa danh sách lớp
+              </Button>
+            )}
+            <Button onClick={() => edit()}>
+              <Plus aria-hidden />
+              {classes.length ? "Tạo lớp mới" : "Tạo lớp học"}
             </Button>
-          </p>
-        </div>
-        <Choice
-          label="Lớp học"
-          options={classes.map((c) => "Lớp " + c)}
-          value={classes.indexOf(code)}
-          change={(i) => onClassChange(classes[i])}
-        />
+          </>
+        }
+      />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+        {metrics.map(([label, value, hint, Icon, tone], i) => (
+          <Card key={label} className={tone}>
+            <CardContent className="grid gap-2">
+              <h2 className="flex items-center justify-between gap-1 text-sm font-semibold">
+                <span>{label}</span>
+                <Icon aria-hidden className="size-5 shrink-0 text-primary" />
+              </h2>
+              <p className="text-sm">
+                <strong className="mr-2 text-3xl tabular-nums">{value}</strong>
+                {i === 3 ? "học sinh" : "lớp"}
+              </p>
+              <p className="text-xs">{hint}</p>
+            </CardContent>
+          </Card>
+        ))}
       </div>
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            Lớp {code} · {config.studentCounts?.[code] ?? 0} học sinh
-            <Badge
-              variant={config.homeroomClass === code ? "default" : "secondary"}
+      {pendingSetup && (
+        <Notice tone="warning" title="Bạn đang có thay đổi chưa lưu">
+          <Button variant="link" onClick={onSetup}>
+            Quay lại để lưu hoặc hủy thay đổi
+          </Button>
+        </Notice>
+      )}
+      {!classes.length ? (
+        <Notice tone="info" title="Chưa có lớp học">
+          {config.year
+            ? "Chọn Tạo lớp học để thêm lớp vào năm học này."
+            : "Chọn Tạo lớp học để thiết lập năm học và ngày bắt đầu tuần 1."}{" "}
+          Bạn vẫn có thể soạn đề thi và đề ôn.
+        </Notice>
+      ) : (
+        <>
+          <Card className="min-w-0">
+            <CardContent
+              className={
+                filterGrid +
+                " sm:grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto_12rem]"
+              }
             >
-              {config.homeroomClass === code ? "Chủ nhiệm" : "Bộ môn"}
-            </Badge>
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {actions.map(([id, title, detail, Icon]) => (
-            <Button
-              key={id}
-              variant="outline"
-              className="h-auto min-h-24 justify-start gap-3 whitespace-normal p-4 text-left"
-              onClick={() => onNavigate(id, code)}
-            >
-              <Icon aria-hidden />
-              <span>
-                <strong className="block">{title}</strong>
-                <span className="text-xs text-muted-foreground">{detail}</span>
-              </span>
-            </Button>
-          ))}
-        </CardContent>
-      </Card>
-      <Button variant="link" className="justify-start px-0" onClick={onSetup}>
-        Cập nhật danh sách lớp và vai trò
-      </Button>
+              <SearchField
+                type="search"
+                aria-label="Tìm lớp học"
+                placeholder="Tìm theo tên lớp, khối hoặc mã lớp…"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+
+              <ToggleGroup
+                aria-label="Vai trò"
+                variant="outline"
+                spacing={0}
+                value={[String(role)]}
+                onValueChange={([value]) => {
+                  if (value !== undefined) setRole(Number(value));
+                }}
+              >
+                {["Tất cả", "Chủ nhiệm", "Bộ môn"].map((name, i) => (
+                  <ToggleGroupItem key={name} value={String(i)}>
+                    {role === i && <Check aria-hidden />}
+                    {name}
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
+              <Choice
+                className="w-full"
+                label="Khối"
+                options={["Mọi khối", ...grades.map((g) => "Khối " + g)]}
+                value={grades.indexOf(grade) + 1}
+                change={(i) => setGrade(grades[i - 1] ?? "all")}
+              />
+            </CardContent>
+          </Card>
+          <div className="grid min-w-0 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            {filtered.map((c) => (
+              <Card
+                key={c}
+                role="region"
+                aria-label={"Thẻ lớp " + c}
+                className="min-w-0"
+              >
+                <CardHeader>
+                  <div className="flex flex-wrap items-center justify-between gap-1">
+                    <Badge
+                      variant={
+                        config.homeroomClass === c ? "default" : "secondary"
+                      }
+                    >
+                      {config.homeroomClass === c ? "Chủ nhiệm" : "Bộ môn"} ·
+                      Khối {c[0]}
+                    </Badge>
+                    <div className="flex">
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        disabled={pendingSetup}
+                        aria-label={"Sửa lớp " + c}
+                        title="Chỉnh sửa lớp"
+                        onClick={() => edit(c)}
+                      >
+                        <Pencil aria-hidden />
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="destructive"
+                        disabled={pendingSetup}
+                        aria-label={"Xóa lớp " + c}
+                        title="Xóa lớp"
+
+                        onClick={() => edit(c, true)}
+                      >
+                        <Trash2 aria-hidden />
+                      </Button>
+                    </div>
+                  </div>
+                  <div>
+                    <h2>
+                      <Button
+                        variant="link"
+                        className="max-w-full justify-start px-0"
+                        onClick={() => onNavigate("students", c)}
+                      >
+                        Lớp {c}
+                      </Button>
+                    </h2>
+                    <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground">
+                      <Users className="size-4" aria-hidden />
+                      {config.studentCounts?.[c] ?? 0} học sinh
+                    </p>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <ClassAccess year={year} code={c} />
+                </CardContent>
+                <CardContent className="mt-auto grid gap-2">
+                  <Button size="lg" onClick={() => onNavigate("students", c)}>
+                    <Users aria-hidden />
+                    Quản lý học sinh
+                  </Button>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button
+                      variant="outline"
+                      onClick={() => onNavigate("assessments", c)}
+                    >
+                      Đề thi
+                    </Button>
+                    <Button
+                      variant="outline"
+                      onClick={() => onNavigate("practice", c)}
+                    >
+                      Ôn tập
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+          {!filtered.length && (
+            <Notice title="Không tìm thấy lớp phù hợp" tone="info">
+              <Button variant="link" onClick={resetFilters}>
+                Xóa bộ lọc
+              </Button>
+            </Notice>
+          )}
+        </>
+      )}
+      {editing && (
+        <ClassEditor
+          config={config}
+          year={year}
+          {...editing}
+          close={(saved) => {
+            setEditing(undefined);
+            if (saved) resetFilters();
+          }}
+        />
+      )}
     </section>
   );
 }

@@ -93,12 +93,12 @@ try {
     viewport: { width: 1360, height: 1100 },
   });
   teacher.setDefaultTimeout(10000);
-  await teacher.goto(origin + "?year=2026&step=assessments&class=4A");
+  await teacher.goto(origin + "paper?year=2026&class=4A");
   await teacher.locator("#username").fill(username);
   await teacher.locator("#password").fill(password);
   await button(teacher, "Đăng nhập").click();
   const region = teacher.getByRole("region", { name: "Bài giấy", exact: true });
-  await button(teacher, "Mở nhập bài giấy").click();
+  await button(teacher, "Nhập bài giấy").click();
   const key = region.getByLabel("Đáp án câu 1");
   await key.waitFor();
   const api = origin + "api/years/2026/";
@@ -209,7 +209,7 @@ try {
   assert.equal(records.find((r) => r.code === "002").score, 5);
   assert.deepEqual((await online()).attempts, initial.attempts);
   await teacher.reload();
-  await button(teacher, "Mở nhập bài giấy").click();
+  await button(teacher, "Nhập bài giấy").click();
   await region.getByLabel("Điểm bài giấy An").waitFor();
   assert.equal(await region.getByLabel("Điểm bài giấy An").inputValue(), "4");
   if (process.argv.includes("--screenshots"))

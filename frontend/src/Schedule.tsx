@@ -44,12 +44,14 @@ export type Lesson = [number, number, number, number, number, number, string?];
 const days = ["Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy"];
 const sessions = ["Sáng", "Chiều"];
 export function Choice({
+  className,
   label,
   options,
   value,
   change,
   disabled,
 }: {
+  className?: string;
   label: string;
   options: string[];
   value: number;
@@ -65,7 +67,7 @@ export function Choice({
         if (n !== null) change(n);
       }}
     >
-      <SelectTrigger aria-label={label}>
+      <SelectTrigger className={className} aria-label={label}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent alignItemWithTrigger={false}>
@@ -256,14 +258,14 @@ export function Schedule({
     const off = holidays.some((h) => h.join() === row.join());
     const supplied = lesson && lessonPresentation(lesson);
     const detail = off ? "Nghỉ" : supplied?.detail;
-    const missingPdf =
+    const missingLesson =
       !off && lesson?.[1] && curricula[grade]?.missing.includes(lesson[1]);
     const issue = collision
       ? "Trùng " + collision
       : extra
         ? "Tiết thừa"
-        : missingPdf
-          ? "Thiếu PDF"
+        : missingLesson
+          ? "Thiếu giáo án"
           : undefined;
     const unmatched =
       plans && !supplied && !off && !extra

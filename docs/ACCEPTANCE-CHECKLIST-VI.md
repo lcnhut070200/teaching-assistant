@@ -10,6 +10,13 @@ Checklist này dùng cho một giáo viên nghiệm thu trên dữ liệu mẫu.
 - [ ] Đăng xuất, sau đó đăng nhập lại.
 - [ ] Xác nhận truy cập trái phép không xem được dữ liệu của tài khoản khác.
 
+## A.1. Trang chủ
+
+- [ ] Khi chưa có lớp, tải mẫu Word, mở hai biểu mẫu nhập đề, lưu và mở lại từng bản nháp.
+- [ ] Kiểm tra Trang chủ hiển thị hoạt động của nhiều lớp kèm mã lớp. Mở báo giảng và kiểm tra các khối trong năm học mà không cần chọn lớp.
+- [ ] Mở **Chấm bài giấy** và chọn một đề đã giao để nhập điểm.
+- [ ] Với dữ liệu mẫu, xóa lớp cuối cùng, lưu rồi tải lại. Kiểm tra năm học và ngày bắt đầu vẫn còn.
+
 ## B. Tạo năm học, lớp và học sinh
 
 - [ ] Tạo năm học, chọn ngày bắt đầu tuần 1. Tên giáo viên lấy từ tài khoản, không yêu cầu nhập lại.
@@ -23,12 +30,15 @@ Checklist này dùng cho một giáo viên nghiệm thu trên dữ liệu mẫu.
 - [ ] Mở **Lớp học** và thấy thẻ của tất cả lớp trong năm học.
 - [ ] Tìm theo mã lớp, lọc theo khối và lọc theo vai trò chủ nhiệm/bộ môn.
 - [ ] Mỗi thẻ hiển thị đúng số học sinh đang hoạt động.
-- [ ] Chọn thẻ để mở Học sinh, PPCT, TKB, Đề thi, Ôn tập và Kết quả.
+- [ ] Nhấn tên lớp để mở danh sách học sinh. Kiểm tra lối tắt Đề thi và Ôn tập lọc đúng lớp.
+- [ ] Sao chép liên kết chung và kiểm tra không thể nộp bài qua liên kết này.
+- [ ] Đổi tên lớp bằng bút chì. Kiểm tra sĩ số và lịch dạy. Gỡ rồi khôi phục lớp mẫu và kiểm tra liên kết cũ.
+- [ ] Mở **Tiện ích** để quản lý tài liệu và thời khóa biểu. Mở **Kết quả** từ thanh bên.
 - [ ] Nhấn quay lại để trở về danh sách lớp.
 
 ## B.2. Nhánh báo giảng
 
-- [ ] Mở **Lớp học → tên lớp → PPCT**, chọn khối và tải PPCT, giáo án cùng mẫu Word nếu có.
+- [ ] Mở **Tiện ích → PPCT và giáo án**, chọn khối và tải PPCT, giáo án cùng mẫu Word nếu có.
 - [ ] Trong **Thời khóa biểu**, khai báo số tiết theo PPCT và xếp lớp vào thời khóa biểu.
 - [ ] Chọn đúng **Ngày bắt đầu tuần 1**.
 - [ ] Lưu và tải lại trang, kiểm tra cảnh báo dư hoặc thiếu tiết chỉ rõ đúng lớp và tiết.
@@ -54,11 +64,11 @@ Checklist này dùng cho một giáo viên nghiệm thu trên dữ liệu mẫu.
 
 ## D. Bài tập và học sinh
 
-- [ ] Tạo bài tập có tiêu đề và đề bài.
-- [ ] Mở liên kết chung trong cửa sổ ẩn danh. Chỉ xem được đề, không nộp được bài.
-- [ ] Mở liên kết riêng của học sinh A. Nộp và cập nhật bài làm.
+- [ ] Chọn đề đã công bố từ Kho đề. Giao đề thi cho một lớp và đề ôn cho nhiều lớp.
+- [ ] Mở liên kết chung trong cửa sổ ẩn danh. Chỉ xem được thông tin đề, không nộp được bài.
+- [ ] Mở liên kết riêng của học sinh A. Lưu bài làm, mở lại rồi xác nhận nộp.
 - [ ] Dùng liên kết riêng của học sinh B. Không nhìn thấy bài của A.
-- [ ] Giáo viên bấm **Cập nhật bài nộp**, kiểm tra câu trả lời hiển thị đúng học sinh.
+- [ ] Giáo viên mở chi tiết đề và kiểm tra đúng học sinh trong danh sách đã nộp.
 - [ ] Đổi tất cả liên kết. Liên kết cũ phải hết hiệu lực.
 
 ## D.1. Kiểm thử tiến độ học sinh
@@ -80,24 +90,15 @@ Checklist này dùng cho một giáo viên nghiệm thu trên dữ liệu mẫu.
 - [ ] Thử hai lượt đã chấm 1/5 và 8/10 cùng một bài chờ chấm. Kỳ vọng trung bình 5/10, tỷ lệ đạt từ 8/10 là 50%.
 - [ ] Lọc theo lớp và xác nhận các thẻ, bảng kết quả và file Excel chỉ chứa dữ liệu lớp đã chọn.
 
-## E. Kết quả kiểm thử tự động
+## E. Kiểm tra trước khi phát hành ngày 31/12/2026
 
-Lệnh đã chạy trong phase này:
+- [x] Django đạt 160 kiểm thử trong lần chạy chuẩn. Bài đo hiệu năng chạy riêng cũng đạt. Không có thay đổi mô hình thiếu migration.
+- [x] Xuất Word 5 khối bằng dữ liệu mẫu cục bộ mất 9,57 giây với mẫu mặc định và 8,72 giây với mẫu trường. Đây là kết quả trên máy thử.
+- [x] Đã kiểm tra 29 kịch bản trình duyệt, gồm tạo tài khoản, lớp học, báo giảng, thi, ôn tập, kết quả và nhập điểm CSV. Kịch bản cũ về thông báo lớp đã ngừng áp dụng.
+- [x] Kiểm tra bố cục ở 320, 375, 768 và 1920 px. Nút tải tệp và chuyển bước dùng chiều cao tối thiểu 44 px. Kiểm tra bàn phím đạt. Công cụ axe vẫn ghi nhận cảnh báo về phần tử điều hướng tiêu điểm của Base UI Select.
+- [x] Image Linux AMD64 chạy được với cấu hình Cloud Run giả lập. Django cảnh báo HSTS cho tên miền phụ và preload. Hai tùy chọn này đang tắt.
+- [ ] Giáo viên xác nhận các phần A–D với dữ liệu thử phù hợp tại trường.
+- [ ] Đối chiếu bản phát hành với mã nguồn đã kiểm thử, kiểm tra sao lưu và xác nhận CI trước khi triển khai.
+- [ ] Sau khi triển khai, kiểm tra phiên ẩn danh, đăng nhập, tải lại trang chi tiết, mở liên kết học sinh và tải Word bằng dữ liệu thử.
 
-```sh
-.venv/bin/python backend/manage.py test plans
-npm run build --prefix frontend
-cd frontend && node check-workflow.mjs
-cd frontend && node check-onboarding.mjs
-cd frontend && node check-assessments.mjs
-cd frontend && node check-practice.mjs
-cd frontend && node check-auth.mjs
-cd frontend && node check-schedule.mjs
-cd frontend && node check-lesson-types.mjs
-cd frontend && node check-preview.mjs
-cd frontend && node check-partial.mjs
-cd frontend && node check-holidays.mjs
-cd frontend && node check-student.mjs
-```
-
-Các luồng trình duyệt, accessibility, xuất Word, ZIP, học sinh và import Excel đã đạt trên fixture mẫu. Checklist A–D vẫn cần một giáo viên thực hiện với dữ liệu trường trước khi gọi là nghiệm thu nghiệp vụ cuối cùng.
+Xem [quy trình kiểm tra bản phát hành](RELEASE-CHECKS.md).

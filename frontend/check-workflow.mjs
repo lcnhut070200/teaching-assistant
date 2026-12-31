@@ -25,7 +25,14 @@ const button = (name) =>
       : { name, exact: true },
   );
 async function audit() {
-  await page.evaluate(() => document.fonts.ready);
+  // Audit the settled controls after upload and export buttons become enabled.
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await new Promise(requestAnimationFrame);
+    await Promise.allSettled(document.getAnimations()
+      .filter(animation => animation instanceof CSSTransition)
+      .map(animation => animation.finished));
+  });
   assert(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
@@ -150,12 +157,12 @@ try {
   };
   await button("Thiết lập năm học").click();
   if (process.env.FILES_FIRST) {
-    await button("Tiện ích").click(); await page.getByRole("region",{name:"Tiện ích"}).getByRole("button",{name:"Mở tài liệu"}).click();
+    await button("Tiện ích").click(); await page.getByRole("region",{name:"Tiện ích"}).getByRole("button",{name:"PPCT và giáo án Mở tài liệu theo khối và mẫu Word chung"}).click();
     await selectGrade4();
     await assertCategory("Phân phối chương trình");
     await upload("PPCT", ppct);
     await page.reload();
-    await button("Tiện ích").click(); await page.getByRole("region",{name:"Tiện ích"}).getByRole("button",{name:"Mở tài liệu"}).click();
+    await button("Tiện ích").click(); await page.getByRole("region",{name:"Tiện ích"}).getByRole("button",{name:"PPCT và giáo án Mở tài liệu theo khối và mẫu Word chung"}).click();
     await openCategory(/Phân phối/);
     await selectGrade4();
     await ppct.waitFor();
@@ -176,9 +183,9 @@ try {
     await button("Áp dụng").click();
   }
   await button("Lưu lớp học").click();
-  await button("Lớp 4C1").click();
-  await page.getByRole("button",{name:/^PPCT Tải/}).click();
-  await button("Thời khóa biểu").click();
+  await button("Lớp 4C1").waitFor();
+  await button("Tiện ích").click();
+  await page.getByRole("region", {name:"Tiện ích"}).getByRole("button",{name:/^Thời khóa biểu/}).click();
   async function setQuota(name, quota) {
     await button("Sửa lớp " + name).click();
     await page.locator("#class-quota").fill(String(quota));
@@ -221,7 +228,7 @@ try {
   }
   await button("Lưu thời khóa biểu").click(); await button("Xem trước báo giảng").click();
   await page.locator(notes4).waitFor();
-  await button("Tiện ích").click(); await page.getByRole("region",{name:"Tiện ích"}).getByRole("button",{name:"Mở tài liệu"}).click();
+  await button("Tiện ích").click(); await page.getByRole("region",{name:"Tiện ích"}).getByRole("button",{name:"PPCT và giáo án Mở tài liệu theo khối và mẫu Word chung"}).click();
   if (multi) {
     // Reproduce a saved one-period draft preceding the new annual roster.
     django(
@@ -252,7 +259,7 @@ WeeklyDraft.objects.create(year=year, grade=1, week=14, monday="2026-12-07",
   await toDraft.click();
   await page.locator(notes4).fill("Giữ ghi chú");
   if (multi) await page.locator("#notes").fill("Khối một");
-  await button("Tiện ích").click(); await page.getByRole("region",{name:"Tiện ích"}).getByRole("button",{name:"Mở tài liệu"}).click();
+  await button("Tiện ích").click(); await page.getByRole("region",{name:"Tiện ích"}).getByRole("button",{name:"PPCT và giáo án Mở tài liệu theo khối và mẫu Word chung"}).click();
   await selectGrade4();
   await assertCategory("Giáo án");
   await openCategory(/Mẫu Word/);
@@ -400,7 +407,7 @@ print(WeeklyDraft.objects.filter(year__teacher__username='${user}',week=15).coun
   await downloadFrom(wordLinks().first());
   await audit();
   if (multi) {
-    await button("Mở menu").click(); await button("Tiện ích").click(); await page.getByRole("region",{name:"Tiện ích"}).getByRole("button",{name:"Mở tài liệu"}).click(); await button("Thời khóa biểu").click();
+    await button("Mở menu").click(); await button("Tiện ích").click(); await page.getByRole("region",{name:"Tiện ích"}).getByRole("button",{name:"PPCT và giáo án Mở tài liệu theo khối và mẫu Word chung"}).click(); await button("Thời khóa biểu").click();
     const toggle = button("Thay đổi tuần dự phòng");
     assert.equal(await toggle.getAttribute("aria-expanded"), "false");
     await page.getByText("Đã bố trí cả hai tiết vào tuần 35").waitFor();

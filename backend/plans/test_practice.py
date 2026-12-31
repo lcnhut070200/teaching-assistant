@@ -60,6 +60,41 @@ class PracticeTest(TestCase):
         self.good = self.item.questions.get().options.get(correct=True).pk
         self.bad = self.item.questions.get().options.get(correct=False).pk
 
+    def test_assign_uses_bank_content_and_target_class(self):
+        self.publish()
+        target = self.url.replace("4A", "4B")
+        body = dict(action="assign", mode="practice", id=self.item.pk,
+                    title="ignored", questions="[]", classes='["4A"]')
+        self.assertEqual(self.client.post(self.url, body).status_code, 400)
+        self.assertEqual(self.client.post(target, {**body, "id": 99999}).status_code, 404)
+        self.assertEqual(self.client.post(target, body).status_code, 200)
+        copy = PracticeSet.objects.get(roster=self.other)
+        self.assertEqual(copy.title, self.item.title)
+        self.assertEqual(copy.questions.get().prompt, self.question["prompt"])
+
+    def test_check_returns_immediate_feedback_without_creating_attempt(self):
+        self.publish()
+        body = dict(action="check", id=self.item.pk)
+        def check(picks, access=None):
+            row = {"question": self.question_id, "selected": picks}
+            return self.visitor.post(self.endpoint, {
+                **(access or self.access), **body, "answers": json.dumps([row]),
+            })
+
+        self.assertEqual(check([self.good], {"join": "join"}).status_code, 403)
+        self.assertEqual(check([self.good, self.bad]).status_code, 400)
+        feedback = check([self.bad]).json()["checked"]
+        self.assertFalse(feedback["correct"])
+        self.assertEqual(feedback["correctOptions"], [self.good])
+        self.assertTrue(check([self.good]).json()["checked"]["correct"])
+        self.item.due_at = timezone.now()
+        self.item.save()
+        self.assertEqual(check([self.good]).status_code, 400)
+        self.item.status = "closed"
+        self.item.save()
+        self.assertEqual(check([self.good]).status_code, 400)
+        self.assertEqual(self.item.attempts.count(), 0)
+
     def submit(self, **kwargs):
         return self.visitor.post(
             self.endpoint,
@@ -87,7 +122,7 @@ class PracticeTest(TestCase):
         self.assertEqual({s["classCode"] for s in library["sets"]}, {"4A", "4B"})
         self.assertEqual(len(library["bank"]), 1)
         self.client.force_login(get_user_model().objects.create_user("second"))
-        self.assertEqual(self.client.get(url).status_code, 400)
+        self.assertEqual(self.client.get(url).json(), {"sets": [], "bank": []})
         AcademicYear.objects.create(
             teacher=get_user_model().objects.get(username="second"),
             start=2026, targets={"4A": 1}, schedule=[]
@@ -198,12 +233,15 @@ class PracticeTest(TestCase):
         self.assertEqual(totals, {"4A": 1, "4B": 0})
 
     def test_assessments_are_separate_and_expire(self):
+        self.question["options"].extend([{"text":"5"}, {"text":"6"}])
         result = self.create(
             mode="assessment", classes='["4A","4B"]', dueAt="2099-01-02T13:00"
         )
-        self.assertEqual(result.status_code, 200)
-        self.assertEqual(Assessment.objects.count(), 2)
+        self.assertEqual(result.status_code, 400)
+        self.assertFalse(Assessment.objects.exists())
         self.assertFalse(PracticeSet.objects.exists())
+        result = self.create(mode="assessment", classes='["4A"]', dueAt="2099-01-02T13:00")
+        self.assertEqual(result.status_code, 200)
         test = self.roster.assessment_set.get()
         test.due_at = timezone.now() - timedelta(seconds=1)
         test.save()

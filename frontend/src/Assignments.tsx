@@ -1,11 +1,10 @@
 import { AssignSet } from "./AssignSet";
 import { useState } from "react";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
-import { Copy, RefreshCw, Send, Trash2 } from "lucide-react";
+import { Copy, RefreshCw, Trash2 } from "lucide-react";
 import { api } from "./lib/api";
 import { Button } from "./components/ui/button";
 import { Input } from "./components/ui/input";
-import { Textarea } from "./components/ui/textarea";
 import { Label } from "./components/ui/label";
 import { Card, CardHeader, CardTitle, CardContent } from "./components/ui/card";
 import {
@@ -59,11 +58,10 @@ function Teacher({ base, classCode, students, onOpenPractice }: Props) {
     queryFn: () => api<Data>(path),
     gcTime: 0,
   });
+  const [privateOpen, showPrivate] = useState(false);
   const [change, setChange] = useState<Change>();
   const [feedback, setFeedback] = useState("");
   const [fallback, setFallback] = useState("");
-  const [title, setTitle] = useState("");
-  const [prompt, setPrompt] = useState("");
   const mutate = useMutation({
     mutationFn: (body: FormData) => api<Data>(path, body),
     onMutate: () => {
@@ -74,16 +72,16 @@ function Teacher({ base, classCode, students, onOpenPractice }: Props) {
       client.setQueryData(queryKey, data);
       setChange(undefined);
       const action = body.get("action");
-      if (action === "create") {
-        setTitle("");
-        setPrompt("");
-      }
+      if (action === "rotate")
+        void client.invalidateQueries({
+          queryKey: [
+            base + "class-access/?class=" + encodeURIComponent(classCode),
+          ],
+        });
       setFeedback(
-        action === "create"
-          ? "Đã giao bài cho lớp."
-          : action === "rotate"
-            ? "Đã đổi liên kết. Hãy gửi lại cho học sinh."
-            : "Đã xóa bài tập.",
+        action === "rotate"
+          ? "Đã đổi liên kết. Hãy gửi lại cho học sinh."
+          : "Đã xóa bài tập.",
       );
     },
     onError: () => setChange(undefined),
@@ -145,126 +143,99 @@ function Teacher({ base, classCode, students, onOpenPractice }: Props) {
                 openBank={onOpenPractice}
               />
             )}
-            <h3 className="font-medium">Hoặc giao bài tự luận</h3>
-            <form
-              className="grid gap-3"
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (busy || !title.trim() || !prompt.trim()) return;
-                const body = new FormData();
-                body.set("action", "create");
-                body.set("title", title.trim());
-                body.set("prompt", prompt.trim());
-                mutate.mutate(body);
-              }}
-            >
-              <Label htmlFor="work-title">Tên bài tập</Label>
-              <Input
-                id="work-title"
-                required
-                maxLength={200}
-                value={title}
-                disabled={busy}
-                onChange={(e) => setTitle(e.target.value)}
-              />
-              <Label htmlFor="work-prompt">Đề bài</Label>
-              <Textarea
-                id="work-prompt"
-                required
-                maxLength={10000}
-                value={prompt}
-                disabled={busy}
-                onChange={(e) => setPrompt(e.target.value)}
-              />
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  type="submit"
-                  disabled={busy || !title.trim() || !prompt.trim()}
-                >
-                  <Send aria-hidden />
-                  Giao bài cho lớp
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={busy}
-                  onClick={() => void query.refetch()}
-                >
-                  <RefreshCw aria-hidden />
-                  Cập nhật bài nộp
-                </Button>
-              </div>
-            </form>
             {mutate.error && (
               <Notice tone="error" title="Không thể cập nhật">
                 {mutate.error.message}
               </Notice>
             )}
-            <details className="rounded-lg border p-3">
-              <summary className="cursor-pointer font-medium">
-                Liên kết làm bài
-              </summary>
-              <p className="my-3 text-muted-foreground">
-                Cả lớp có thể đọc đề qua liên kết chung. Chỉ gửi liên kết riêng
-                cho đúng học sinh để em xem và nộp bài của mình.
-              </p>
-              <div className="flex flex-wrap gap-2">
+            <Card className="bg-primary/5">
+              <CardContent className="grid gap-3">
+                <h3 className="font-medium">Liên kết làm bài</h3>
+                <p className="text-sm text-muted-foreground">
+                  Cả lớp có thể đọc đề qua liên kết chung. Chỉ gửi liên kết
+                  riêng cho đúng học sinh để em xem và nộp bài của mình.
+                </p>
                 {data.join && (
+                  <Input
+                    aria-label="Liên kết chung của lớp"
+                    readOnly
+                    value={
+                      location.origin +
+                      "/#" +
+                      new URLSearchParams({ join: data.join })
+                    }
+                    onFocus={(e) => e.target.select()}
+                  />
+                )}
+                <div className="flex flex-wrap gap-2">
+                  {data.join && (
+                    <Button
+                      variant="outline"
+                      disabled={busy}
+                      onClick={() => void copy()}
+                    >
+                      <Copy aria-hidden />
+                      Sao chép liên kết chung
+                    </Button>
+                  )}
                   <Button
                     variant="outline"
                     disabled={busy}
-                    onClick={() => void copy()}
+                    onClick={() =>
+                      setChange({
+                        action: "rotate",
+                        title: "Tạo lại liên kết?",
+                        description:
+                          "Tất cả liên kết lớp và liên kết riêng hiện tại sẽ hết hiệu lực. Hãy gửi lại liên kết mới.",
+                      })
+                    }
                   >
-                    <Copy aria-hidden />
-                    Sao chép liên kết chung
+                    {data.join ? "Đổi tất cả liên kết" : "Tạo liên kết"}
+                  </Button>
+                </div>
+                {data.join && (
+                  <Button
+                    aria-expanded={privateOpen}
+                    onClick={() => showPrivate(!privateOpen)}
+                  >
+                    {privateOpen
+                      ? "Ẩn liên kết riêng"
+                      : "Lấy liên kết riêng cho học sinh"}
                   </Button>
                 )}
-                <Button
-                  variant="outline"
-                  disabled={busy}
-                  onClick={() =>
-                    setChange({
-                      action: "rotate",
-                      title: "Tạo lại liên kết?",
-                      description:
-                        "Tất cả liên kết lớp và liên kết riêng hiện tại sẽ hết hiệu lực. Hãy gửi lại liên kết mới.",
-                    })
-                  }
+                <ul
+                  hidden={!privateOpen || !data.join}
+                  className="mt-3 max-h-64 overflow-auto"
+                  aria-label="Liên kết riêng"
                 >
-                  {data.join ? "Đổi tất cả liên kết" : "Tạo liên kết"}
-                </Button>
-              </div>
-              <ul
-                className="mt-3 max-h-64 overflow-auto"
-                aria-label="Liên kết riêng"
-              >
-                {(data.credentials ?? []).map((c) => (
-                  <li
-                    key={c.code}
-                    className="flex flex-wrap items-center justify-between gap-2 border-t py-2"
-                  >
-                    <span className="wrap-anywhere">
-                      {names.get(c.code)} · {c.code}
-                    </span>
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      disabled={busy || !c.token || !data.join}
-                      aria-label={
-                        "Sao chép liên kết riêng cho " +
-                        names.get(c.code) +
-                        " " +
-                        c.code
-                      }
-                      onClick={() => void copy(c.code, c.token)}
+                  {(data.credentials ?? []).map((c) => (
+                    <li
+                      key={c.code}
+                      className="flex flex-wrap items-center justify-between gap-2 border-t py-2"
                     >
-                      <Copy aria-hidden />
-                      Sao chép liên kết riêng
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            </details>
+                      <span className="wrap-anywhere">
+                        {names.get(c.code)} · {c.code}
+                      </span>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        disabled={busy || !c.token || !data.join}
+                        aria-label={
+                          "Sao chép liên kết riêng cho " +
+                          names.get(c.code) +
+                          " " +
+                          c.code
+                        }
+                        onClick={() => void copy(c.code, c.token)}
+                      >
+                        <Copy aria-hidden />
+                        Sao chép liên kết riêng
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
             {feedback && <Notice tone="success" title={feedback} />}
             {fallback && (
               <div className="grid gap-2">
@@ -280,10 +251,20 @@ function Teacher({ base, classCode, students, onOpenPractice }: Props) {
                 </Button>
               </div>
             )}
-            {!data.assignments.length && (
-              <p className="text-muted-foreground">
-                Chưa có bài tập. Nhập tên và đề bài để giao bài đầu tiên.
-              </p>
+            {data.assignments.length > 0 && (
+              <>
+                <h3 className="font-semibold">Bài tự luận đã giao trước đây</h3>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-fit"
+                  disabled={busy}
+                  onClick={() => void query.refetch()}
+                >
+                  <RefreshCw aria-hidden />
+                  Cập nhật bài nộp
+                </Button>
+              </>
             )}
             {data.assignments.map((a) => (
               <article className="grid gap-2 border-t pt-3" key={a.id}>

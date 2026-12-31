@@ -4,7 +4,6 @@ import re
 from copy import deepcopy
 from datetime import timedelta
 from io import BytesIO
-from zipfile import ZipFile
 
 import pymupdf as pdf
 from docx import Document
@@ -17,6 +16,7 @@ from .calendar_rules import assigned_slots
 from .curriculum import curriculum, early_curriculum
 from .emphasis import Emphasis
 from .lesson_layout import lesson_items
+from .word_materials import append_lesson, open_word, word_curriculum, word_lessons
 
 WIDTH = 486
 DAYS = ["Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy"]
@@ -54,14 +54,17 @@ def template_parts(doc):
 
 
 def identify(kind, content, grade=4):
+    if content.startswith(b"PK\x03\x04"):
+        document = open_word(content)
+        if kind == "template":
+            template_parts(document)
+            return kind, {}
+        if kind == "ppct":
+            return kind, word_curriculum(document, grade)
+        unit, _, _ = word_lessons(document, grade)
+        return f"unit-{unit}", {}
     if kind == "template":
-        with ZipFile(BytesIO(content)) as archive:
-            if sum(f.file_size for f in archive.infolist()) > 80 * 1024 * 1024:
-                raise ValueError("Mẫu quá lớn.")
-            if any(n.endswith("vbaProject.bin") for n in archive.namelist()):
-                raise ValueError("Mẫu chứa macro.")
-        template_parts(Document(BytesIO(content)))
-        return kind, {}
+        raise ValueError("Mẫu Word cần định dạng DOCX.")
     with pdf.open(stream=content, filetype="pdf") as source:
         if not source.is_pdf or source.needs_pass or not 1 <= len(source) <= 150:
             raise ValueError("Kiểm tra định dạng, mật khẩu và số trang PDF.")
@@ -376,20 +379,26 @@ def mixed_layout(doc, source, starts, period):
 
 def lesson_pages(doc, info, slots, sources, grade, page_break=True):
     num, u, l, lo, hi, period = info
-    with pdf.open(stream=sources[u], filetype="pdf") as source:
-        if grade == 4:
-            title, sections, pictures, key, fonts = split_unit(source, u, l, period)
-            activities = [
-                int(n)
-                for row in sections[4]
-                for n in re.findall(r"Activity (\d)\.", row[0])
-            ]
-            if activities != list(range(lo, hi + 1)):
-                raise ValueError("Cấu trúc giáo án không phù hợp.")
-        else:
-            unit, title, starts = lesson_index(source, grade)
-            if unit != u:
-                raise ValueError("Giáo án không khớp với PPCT.")
+    word = None
+    if sources[u].startswith(b"PK\x03\x04"):
+        unit, title, word = word_lessons(open_word(sources[u]), grade)
+        if unit != u:
+            raise ValueError("Giáo án không khớp với PPCT.")
+    else:
+        with pdf.open(stream=sources[u], filetype="pdf") as source:
+            if grade == 4:
+                title, sections, pictures, key, fonts = split_unit(source, u, l, period)
+                activities = [
+                    int(n)
+                    for row in sections[4]
+                    for n in re.findall(r"Activity (\d)\.", row[0])
+                ]
+                if activities != list(range(lo, hi + 1)):
+                    raise ValueError("Cấu trúc giáo án không phù hợp.")
+            else:
+                unit, title, starts = lesson_index(source, grade)
+                if unit != u:
+                    raise ValueError("Giáo án không khớp với PPCT.")
     p = write(doc.add_paragraph(), f"UNIT {u}: {title}", 15, True, True, 3)
     p.paragraph_format.page_break_before = page_break
     write(doc.add_paragraph(), f"Lesson {l} – Period {period}", 13, True, True, 3)
@@ -406,6 +415,9 @@ def lesson_pages(doc, info, slots, sources, grade, page_break=True):
         True,
         9,
     )
+    if word is not None:
+        append_lesson(doc, word[period - 1])
+        return
     if grade != 4:
         with pdf.open(stream=sources[u], filetype="pdf") as source:
             mixed_layout(doc, source, starts, period)
@@ -601,7 +613,7 @@ def render(year, draft, sources, template=None):
         section.footer_distance = Pt(24)
         footer = write(
             section.footer.paragraphs[0],
-            f"Tiếng Anh {grade}    •    Tuần {week}    •    {' / '.join(classes)}    |    ",
+            f"Khối {grade}    •    Tuần {week}    •    {' / '.join(classes)}    |    ",
             9,
             False,
             True,

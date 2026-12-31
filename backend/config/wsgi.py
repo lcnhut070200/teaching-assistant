@@ -12,6 +12,10 @@ if os.getenv("CLOUD_RUN_APP") == "1":
     static_app = WhiteNoise(application, root=str(settings.BASE_DIR / "dist"), index_file=True)
 
     def application(environ, start_response):
-        if environ["PATH_INFO"].rstrip("/") in {"/terms", "/privacy", "/licenses"}:
+        if environ["PATH_INFO"].split("/")[1] in {
+            "terms", "privacy", "licenses", "home", "classes", "students", "assessments",
+            "practice", "results", "paper", "homeroom", "timetable", "utilities",
+            "settings", "files", "week", "export", "goals",
+        }:
             environ = dict(environ, PATH_INFO="/")
         return static_app(environ, start_response)

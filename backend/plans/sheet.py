@@ -6,6 +6,7 @@ from zipfile import ZipFile
 
 from defusedxml.ElementTree import iterparse
 from django.http import HttpResponse
+from django.utils.http import content_disposition_header
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font, PatternFill
 
@@ -178,24 +179,32 @@ def parse_sheet(upload):
 
 
 def template():
+    return roster_workbook((), "student-roster-template.xlsx")
+
+
+def roster_workbook(rows, filename):
+    keys = ("code", "name", "group")
     workbook = Workbook()
     sheet = workbook.active
     sheet.title = "Học sinh"
     sheet.freeze_panes = "A2"
-    sheet.append([HEADERS[key][0] for key in ("code", "name", "group")])
+    sheet.append([HEADERS[key][0] for key in keys])
     for cell, width in zip(sheet[1], (32, 42, 24)):
         cell.font = Font(bold=True, color="FFFFFF")
         cell.fill = PatternFill("solid", fgColor="24324A")
         column = sheet.column_dimensions[cell.column_letter]
         column.width = width
         column.number_format = "@"
+    for index, row in enumerate(rows, start=2):
+        for column, key in enumerate(keys, start=1):
+            cell = sheet.cell(index, column, row[key])
+            # Keep leading zeros and formula-like names as literal text.
+            cell.data_type = "s"
     stream = BytesIO()
     workbook.save(stream)
     response = HttpResponse(
         stream.getvalue(),
         content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     )
-    response["Content-Disposition"] = (
-        'attachment; filename="student-roster-template.xlsx"'
-    )
+    response["Content-Disposition"] = content_disposition_header(True, filename)
     return response

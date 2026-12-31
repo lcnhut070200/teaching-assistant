@@ -43,9 +43,9 @@ export function ReservePeriods({
       </p>
       <div id={id} className="grid gap-2">
         <p hidden={!open}>
-          Chọn theo thứ tự tiết Tiếng Anh của mỗi lớp trong tuần. Lịch mới áp
-          dụng cho tuần chưa lưu. Với lịch tuần đã lưu, bạn có thể cập nhật ở
-          bước 3.
+          Chọn theo thứ tự tiết dạy của mỗi lớp trong tuần. Lịch mới áp dụng cho
+          tuần chưa lưu. Với tuần đã lưu, bạn có thể cập nhật ở phần Xem trước
+          báo giảng.
         </p>
         {grades.map((g) => {
           const selected = values[g] ?? [69, 70];

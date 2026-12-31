@@ -21,6 +21,18 @@ class ActivityTest(TestCase):
         self.client.force_login(self.teacher)
         self.url = "/api/years/2026/activity/?class=4A"
 
+    def test_year_activity_across_active_classes(self):
+        url = "/api/years/2026/activity/?all=1&limit=3"
+        self.roster.announcements.create(title="First", body="private")
+        for code in ("4B", "3C"):
+            roster = StudentRoster.objects.create(year=self.year, class_code=code, join_code=code)
+            roster.announcements.create(title="Next", body="private")
+        events = self.client.get(url).json()["events"]
+        self.assertEqual([event["classCode"] for event in events], ["4B", "4A"])
+        self.assertNotIn("private", str(events))
+        self.client.force_login(self.other)
+        self.assertEqual(self.client.get(url).json()["events"], [])
+
     def test_empty_and_auth(self):
         self.assertEqual(self.client.get(self.url).json(), {"events": []})
         self.assertEqual(self.client.post(self.url).status_code, 405)

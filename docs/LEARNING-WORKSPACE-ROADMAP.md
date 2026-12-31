@@ -12,13 +12,13 @@ The first-use experience is organized around independent outcomes. A teacher cre
 
 ## Current position
 
-Phases 2A–2G are implemented and available in an isolated staging environment for teacher acceptance. See the [live reference review](EZTHI-BEHAVIOR-AUDIT.md) for observed differences. Production rollout is pending acceptance.
+Phases 2A–2G are implemented. The [acceptance checklist](ACCEPTANCE-CHECKLIST-VI.md) distinguishes local verification from teacher sign-off and [release checks](RELEASE-CHECKS.md). See the [live reference review](EZTHI-BEHAVIOR-AUDIT.md) for observed differences. Production rollout is pending acceptance.
 
 **Deferred scope** OCR or scan-assisted marking, student account registration and multi-school administration are explicitly deferred. They are not part of the current MVP or the next implementation phases and should not receive engineering work until the roadmap is deliberately reprioritized.
 
 ## Product scope decision
 
-Ezthi is a useful reference for the learning workspace. We will cover most of its teacher-facing capabilities over time, while keeping the first release focused on Vietnamese primary English classes. The product will reuse our existing class, roster and link-based student model rather than copying Ezthi's branding or implementation.
+Ezthi is a useful reference for the learning workspace. We will cover most of its teacher-facing capabilities over time, while keeping the first release focused on Vietnamese primary classes across subjects. The product will reuse our existing class, roster and link-based student model rather than copying Ezthi's branding or implementation.
 
 The feature set is grouped by teaching value and dependency. A feature is only promoted when it has a clear user journey, privacy rules and an affordable implementation path.
 
@@ -58,7 +58,7 @@ The feature set is grouped by teaching value and dependency. A feature is only p
 
 **Status** Complete locally. Pilot acceptance pending.
 
-Homeroom is a separate workflow from teaching English, assigning practice or running tests. A homeroom teacher needs a class-level operational view that remains useful even when no assessment is active.
+Homeroom is a separate workflow from teaching a subject, assigning practice or running tests. A homeroom teacher needs a class-level operational view that remains useful even when no assessment is active.
 
 - Mark a class as a homeroom class and assign its homeroom teacher.
 - Show a weekly and monthly homeroom dashboard for attendance, notes and follow-up tasks.

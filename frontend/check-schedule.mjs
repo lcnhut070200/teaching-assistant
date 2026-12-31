@@ -192,10 +192,10 @@ try {
     assert.match(await original.getAttribute("data-lesson"), /Unit 8/);
     const fifth = button("Thứ hai, Sáng, tiết 2, lớp 5C1");
     assert.match(await fifth.getAttribute("data-lesson"), /Unit 9/);
-    assert.equal(await fifth.getByText("Thiếu PDF").count(), 0);
+    assert.equal(await fifth.getByText("Thiếu giáo án").count(), 0);
     if (width < 768) await select("Ngày hiển thị", "Thứ năm");
     await button("Thứ năm, Sáng, tiết 1, lớp 4C1")
-      .getByText("Thiếu PDF")
+      .getByText("Thiếu giáo án")
       .waitFor();
     if (width < 768) await select("Ngày hiển thị", "Thứ hai");
     for (const grade of grades) {
@@ -354,7 +354,7 @@ try {
     assert.equal(await recovery.count(), 0);
     assert.equal(await page.getByText("Thiếu 4C3", { exact: true }).count(), 0);
     await button("Hủy thay đổi").click();
-    await sidebar("Tiện ích");await button("Mở tài liệu").click();await step(3).click();
+    await sidebar("Tiện ích");await button("PPCT và giáo án Mở tài liệu theo khối và mẫu Word chung").click();await step(3).click();
     await button("Sửa lớp 4C1").click();
     await page.locator("#class-quota").fill("3");
     await button("Áp dụng").click();
@@ -400,19 +400,19 @@ try {
     assert.equal(await school.getAttribute("aria-invalid"), "true");
     await school.fill("2026-09-09");
     const library = page.getByRole("heading", { name: "Thư viện tài liệu" });
-    await sidebar("Tiện ích");await button("Mở tài liệu").click();
+    await sidebar("Tiện ích");await button("PPCT và giáo án Mở tài liệu theo khối và mẫu Word chung").click();
     await library.waitFor();
     for (const n of [2,3]) assert(await step(n).isEnabled());
     await step(3).click();
     await emptySchedule(3);
-    await sidebar("Tiện ích");await button("Mở tài liệu").click();
+    await sidebar("Tiện ích");await button("PPCT và giáo án Mở tài liệu theo khối và mẫu Word chung").click();
     await library.waitFor();
     await sidebar("Tiện ích");await button("Xem trước báo giảng").click();
     await emptySchedule(4);
     await sidebar("Lớp học");await button("Tạo lớp học").click();
     await school.waitFor();
     assert.equal(await school.inputValue(), "2026-09-09");
-    await sidebar("Tiện ích");await button("Mở tài liệu").click();
+    await sidebar("Tiện ích");await button("PPCT và giáo án Mở tài liệu theo khối và mẫu Word chung").click();
     await sidebar("Tiện ích");await button("Mở xuất báo giảng").click();
     await emptySchedule(5);
     await button("Thiết lập năm học").last().click();

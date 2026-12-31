@@ -7,6 +7,7 @@ const AuthForm = lazy(() => import("./AuthForm"));
 import { FieldError } from "./components/ui/field";
 import { api } from "./lib/api";
 import LegalPage from "./LegalPage";
+const SharedExam = lazy(() => import("./SharedExam"));
 const StudentPage = lazy(() => import("./StudentPage"));
 
 import "./styles/tokens.css";
@@ -20,12 +21,21 @@ function App() {
     return () => window.removeEventListener("hashchange", refresh);
   }, []);
   const fragment = new URLSearchParams(hash.slice(1));
+  const exam = fragment.get("exam");
+  if (exam && location.pathname === "/")
+    return (
+      <Suspense fallback={<p>Đang tải đề…</p>}>
+        <SharedExam key={exam} shareId={exam} />
+      </Suspense>
+    );
   const join = fragment.get("join");
   if (join && location.pathname === "/")
     return (
       <Suspense fallback={<p role="status">Đang mở bài tập…</p>}>
         <StudentPage
           key={hash}
+          focus={Number(fragment.get("focus"))}
+          practiceFocus={Number(fragment.get("practice"))}
           join={join}
           token={fragment.get("token") ?? ""}
         />

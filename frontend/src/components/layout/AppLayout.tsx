@@ -5,6 +5,7 @@ import {
   Sidebar,
   SidebarContent,
   SidebarGroup,
+  SidebarGroupLabel,
   SidebarHeader,
   SidebarInset,
   SidebarMenu,
@@ -29,21 +30,26 @@ function AppSidebar({ items, active, onSelect }: Navigation) {
   }, [isMobile, setOpenMobile]);
   return (
     <Sidebar>
-      <SidebarHeader className="flex-row items-center justify-between px-5 py-4">
-        <span className="font-semibold">Điều hướng</span>
-        {isMobile && (
-          <SidebarTrigger aria-label="Đóng menu" className="size-11" />
-        )}
+      <SidebarHeader className="flex-row items-center justify-between border-b border-sidebar-border px-4 h-16">
+        <span className="flex items-center gap-2 font-bold">
+          <BookOpen
+            aria-hidden
+            className="size-7 rounded-lg bg-primary text-primary-foreground p-1"
+          />
+          Sổ dạy học
+        </span>
+        {isMobile && <SidebarTrigger aria-label="Đóng menu" />}
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
+          <SidebarGroupLabel>THI &amp; ÔN TẬP</SidebarGroupLabel>
           <nav aria-label="Điều hướng chính">
             <SidebarMenu>
               {items.map(({ id, label, icon: Icon }) => (
                 <SidebarMenuItem key={id}>
                   <SidebarMenuButton
                     type="button"
-                    size="lg"
+                    size="default"
                     isActive={active === id}
                     aria-current={active === id ? "page" : undefined}
                     onClick={() => {
@@ -69,7 +75,6 @@ function MenuTrigger() {
   const expanded = isMobile ? openMobile : open;
   return (
     <SidebarTrigger
-      className="size-11"
       aria-label={expanded ? "Thu gọn menu" : "Mở menu"}
       aria-expanded={expanded}
     />
@@ -79,18 +84,20 @@ function MenuTrigger() {
 type HeaderProps = {
   navigation?: Navigation;
   actions?: ReactNode;
+  yearSelector?: ReactNode;
   title?: string;
 };
 export function Header({
   navigation,
   actions,
+  yearSelector,
   title = "Sổ dạy học",
 }: HeaderProps) {
   return (
     <header className="border-b bg-card">
       <div
         className={cn(
-          "mx-auto flex items-center justify-between flex-wrap gap-2 px-4 sm:px-5 py-4",
+          "mx-auto flex items-center justify-between flex-wrap gap-1 px-2 sm:px-5 py-2",
           !navigation && "max-w-5xl",
         )}
       >
@@ -99,14 +106,28 @@ export function Header({
           <span
             className={cn(
               "rounded-xl bg-primary p-2 text-primary-foreground",
-              navigation && "hidden md:inline-flex",
+              navigation && "hidden",
             )}
           >
             <BookOpen aria-hidden />
           </span>
-          {title}
+          {navigation ? (
+            <span className="hidden sm:inline text-sm font-medium text-muted-foreground">
+              {navigation.active === "home"
+                ? "Màn hình chính"
+                : navigation.items.find((i) => i.id === navigation.active)
+                    ?.label}
+            </span>
+          ) : (
+            title
+          )}
         </div>
-        <div className="flex items-center gap-4">{actions}</div>
+        <div className="contents sm:flex sm:min-w-0 sm:flex-1 sm:flex-wrap sm:items-center sm:justify-end sm:gap-4">
+          {yearSelector}
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-1 sm:ml-0 sm:gap-3">
+            {actions}
+          </div>
+        </div>
       </div>
     </header>
   );
@@ -142,7 +163,9 @@ export function AppLayout({
       </>
     );
   return (
-    <SidebarProvider>
+    <SidebarProvider
+      style={{ "--sidebar-width": "13rem" } as React.CSSProperties}
+    >
       {skip}
       <AppSidebar {...header.navigation} />
       <SidebarInset className="min-w-0">
@@ -150,7 +173,7 @@ export function AppLayout({
         <div
           id={id}
           tabIndex={-1}
-          className="mx-auto w-full max-w-5xl px-5 py-8"
+          className="mx-auto w-full max-w-[1328px] px-4 py-6 sm:px-6"
         >
           {children}
         </div>
