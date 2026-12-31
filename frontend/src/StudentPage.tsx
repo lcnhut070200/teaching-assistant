@@ -1279,6 +1279,14 @@ export default function StudentPage(access: Access) {
   const visibleTasks = tasks
     .filter((task) => focused || task.category === studentSection)
     .sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status));
+  const progressCounts = order.reduce<Record<string, number>>(
+    (counts, status) => {
+      counts[status] = tasks.filter((task) => task.status === status).length;
+      return counts;
+    },
+    {},
+  );
+  const totalProgress = tasks.length;
   return (
     <main className="mx-auto grid w-full max-w-4xl gap-5 p-4 sm:p-6">
       <header className="grid gap-2">
@@ -1345,8 +1353,11 @@ export default function StudentPage(access: Access) {
             <Card aria-label="Tiến độ học tập">
               <CardHeader>
                 <CardTitle className="text-base">Tiến độ của em</CardTitle>
+                <p className="text-sm text-muted-foreground">
+                  Các bài được chia theo trạng thái để em biết việc cần làm tiếp theo.
+                </p>
               </CardHeader>
-              <CardContent className="grid gap-3 sm:grid-cols-3">
+              <CardContent className="grid gap-3 sm:grid-cols-4">
                 <div className="flex items-center justify-between gap-2 rounded-md border p-3">
                   <span>Tổng bài</span>
                   <Badge variant="secondary">
@@ -1358,22 +1369,45 @@ export default function StudentPage(access: Access) {
                 <div className="flex items-center justify-between gap-2 rounded-md border p-3">
                   <span>Đang làm</span>
                   <Badge variant="secondary">
-                    {assessments?.filter(
-                      (a) =>
-                        a.status === "published" &&
-                        a.attempt?.status === "in_progress",
-                    ).length ?? 0}
+                    {progressCounts[order[0]] ?? 0}
                   </Badge>
                 </div>
                 <div className="flex items-center justify-between gap-2 rounded-md border p-3">
                   <span>Đã nộp</span>
                   <Badge variant="secondary">
-                    {(items?.filter((a) => Boolean(a.answer)).length ?? 0) +
-                      (assessments?.filter(
-                        (a) => a.attempt && a.attempt.status !== "in_progress",
-                      ).length ?? 0) +
-                      (practice?.filter((a) => Boolean(a.latest)).length ?? 0)}
+                    {progressCounts[order[2]] ?? 0}
                   </Badge>
+                </div>
+                <div className="flex items-center justify-between gap-2 rounded-md border p-3">
+                  <span>Đã đóng / hết hạn</span>
+                  <Badge variant="outline">
+                    {progressCounts[order[3]] ?? 0}
+                  </Badge>
+                </div>
+                <div className="grid gap-2 sm:col-span-4">
+                  <div className="flex items-center justify-between gap-2 text-sm">
+                    <span>Hoàn thành</span>
+                    <span className="font-medium">
+                      {totalProgress
+                        ? `${progressCounts[order[2]] ?? 0}/${totalProgress}`
+                        : "0/0"}
+                    </span>
+                  </div>
+                  <div
+                    role="progressbar"
+                    aria-label="Tỷ lệ hoàn thành"
+                    aria-valuemin={0}
+                    aria-valuemax={totalProgress || 1}
+                    aria-valuenow={progressCounts[order[2]] ?? 0}
+                    className="h-2 overflow-hidden rounded-full bg-muted"
+                  >
+                    <div
+                      className="h-full rounded-full bg-primary transition-[width]"
+                      style={{
+                        width: `${totalProgress ? ((progressCounts[order[2]] ?? 0) / totalProgress) * 100 : 0}%`,
+                      }}
+                    />
+                  </div>
                 </div>
               </CardContent>
             </Card>

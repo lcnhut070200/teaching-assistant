@@ -90,6 +90,13 @@ try {
     await page.getByRole("tab", { name: /Bài tập/ }).click();
     await page.getByText("Bài đọc", { exact: true }).waitFor();
     assert.equal(await page.getByText("Bài đọc", { exact: true }).count(), 1);
+    if (width === 1280) {
+      await page.getByLabel("Tiến độ học tập").getByText("Tổng bài").waitFor();
+      assert.equal(
+        await page.getByRole("progressbar", { name: "Tỷ lệ hoàn thành" }).getAttribute("aria-valuenow"),
+        "0",
+      );
+    }
     await page.getByRole("tab", { name: /Đề thi/ }).click();
     await page.getByText("Bài kiểm tra", { exact: true }).waitFor();
     assert.equal(await page.getByText("Bài đọc", { exact: true }).count(), 0);

@@ -217,6 +217,8 @@ Students can read through the shared link without an account. A private link ope
 
 With a private link, activities are grouped into **In progress**, **To do**, **Completed** and **Closed or expired**. Assessment answers save automatically after a pause. Use the question navigation to move between questions. If submission fails, keep the page open and select **Try again**.
 
+The **Your progress** card shows total activities, work in progress, submitted work and closed or expired work. Its completion bar gives a quick overview. Use the tabs to focus on Assignments, Tests or Practice.
+
 > **Note:** A private link is a bearer credential. Never post it in the class group.
 
 If a link is malformed, belongs to another class, is a shared link, or has been revoked, the page explains the problem and keeps the entry form available so the student can paste a new private link.

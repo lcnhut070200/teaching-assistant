@@ -260,6 +260,8 @@ Nếu dán sai liên kết, hệ thống chỉ rõ nguyên nhân như sai địn
 
 Khi dùng liên kết riêng, các hoạt động được nhóm thành **Đang làm**, **Cần làm**, **Đã hoàn thành** và **Đã đóng hoặc hết hạn**. Câu trả lời bài kiểm tra được tự lưu sau một khoảng dừng. Dùng thanh điều hướng để chuyển giữa các câu. Nếu nộp bài lỗi, giữ nguyên trang và chọn **Thử nộp lại**.
 
+Thẻ **Tiến độ của em** ở đầu danh sách cho biết tổng số bài, số bài đang làm, đã nộp và đã đóng hoặc hết hạn. Thanh **Hoàn thành** giúp em nhận biết tiến độ chung. Chọn từng mục trong thanh tab để chỉ xem Bài tập, Đề thi hoặc Ôn tập.
+
 > **Lưu ý:** Liên kết riêng hoạt động như chìa khóa. Không đăng liên kết này vào nhóm chung.
 
 ### Theo dõi tiến độ và khôi phục
