@@ -14,9 +14,11 @@ import {
   TableRow,
 } from "./components/ui/table";
 import { Download, ArrowLeft } from "lucide-react";
+import { TeacherReminders } from "./TeacherReminders";
 import { api } from "./lib/api";
 type Props = { base: string; id: number; back?: () => void };
 type Stats = {
+  open: boolean;
   title: string;
   classCode: string;
   totalStudents: number;
@@ -106,6 +108,15 @@ export function PracticeStats({ base, id, back }: Props) {
           </Card>
         ))}
       </div>
+      <TeacherReminders
+        base={base}
+        classCode={s.classCode}
+        id={id}
+        section="practice"
+        students={s.students}
+        completed={s.students.filter((x) => x.completed).map((x) => x.code)}
+        disabled={!s.open}
+      />
       <Card className="min-w-0">
         <CardHeader>
           <CardTitle>Kết quả và tiến bộ</CardTitle>

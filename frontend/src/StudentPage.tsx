@@ -1,3 +1,4 @@
+import { AttemptHistory, type AttemptSummary } from "./AttemptHistory";
 import { PersonalLinkForm } from "./PersonalLinkForm";
 import { Checkbox } from "./components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "./components/ui/radio-group";
@@ -72,6 +73,7 @@ type Assessment = {
   showScore?: boolean;
   showAnswers?: boolean;
   clockOffset: number;
+  history?: AttemptSummary[];
   questions?: AssessmentQuestion[];
   attempt?: {
     status: string;
@@ -79,6 +81,7 @@ type Assessment = {
     maxScore?: number | null;
     attemptNo?: number;
     endsAt?: string | null;
+    retakeReason?: string;
     retakeAvailable?: boolean;
     retakeExpiresAt?: string | null;
     answers: { question: number; selected: number[]; response: string }[];
@@ -91,6 +94,7 @@ type PracticeItem = {
   instructions: string;
   status: string;
   dueAt: string | null;
+  history?: AttemptSummary[];
   questions?: AssessmentQuestion[];
   attempts?: number;
   latest?: {
@@ -369,6 +373,7 @@ function PracticeCard({
             >
               Đã hoàn thành {item.attempts} lượt luyện tập.
             </Notice>
+            <AttemptHistory questions={questions} history={item.history} />
             {questions.map((q, i) => {
               const answer = item.latest!.answers.find(
                 (a) => a.question === q.id,
@@ -567,7 +572,7 @@ function AssessmentCard({
       (q) => !answers[q.id]?.selected.length && !answers[q.id]?.response.trim(),
     ).length ?? 0;
   async function refresh(
-    action: "start" | "save" | "submit",
+    action: "start" | "save" | "submit" | "read",
     violationOverride?: number,
   ) {
     if (pending.current) return;
@@ -587,7 +592,7 @@ function AssessmentCard({
         access,
         action,
         assessment.id,
-        action === "start" ? undefined : rows,
+        action === "start" || action === "read" ? undefined : rows,
         assessment.attempt?.attemptNo,
         violations,
       );
@@ -616,7 +621,9 @@ function AssessmentCard({
           ? ""
           : action === "save"
             ? "Đã lưu bản nháp."
-            : "Đã bắt đầu bài kiểm tra.",
+            : action === "read"
+              ? "Đã cập nhật kết quả."
+              : "Đã bắt đầu bài kiểm tra.",
       );
     } catch (e) {
       setRetrySubmit(action === "submit");
@@ -885,20 +892,49 @@ function AssessmentCard({
               : "Bài làm đã được ghi nhận."}
           </Notice>
         )}
-        {submitted && closed && assessment.attempt?.score != null && (
+        {submitted && assessment.attempt?.score != null && (
           <Notice tone="info" title="Kết quả bài kiểm tra">
             Điểm của em: {assessment.attempt.score}/
             {assessment.attempt.maxScore}.
           </Notice>
         )}
         {submitted &&
+          assessment.attempt?.status === "submitted" &&
+          assessment.attempt.score == null && (
+            <p role="status">
+              {assessment.showScore && !closed
+                ? "Điểm sẽ hiện khi kỳ thi kết thúc."
+                : "Giáo viên chưa công bố điểm."}
+            </p>
+          )}
+        {submitted && (
+          <Button
+            variant="outline"
+            disabled={busy}
+            onClick={() => void refresh("read")}
+          >
+            Cập nhật kết quả
+          </Button>
+        )}
+        {!editing && (
+          <AttemptHistory questions={questions} history={assessment.history} />
+        )}
+        {submitted &&
           closed &&
-          questions.some((q) => q.explanation !== undefined) && (
+          questions.some(
+            (q) =>
+              q.explanation !== undefined ||
+              q.options.some((o) => o.correct !== undefined),
+          ) && (
             <section
               className="grid gap-3 wrap-anywhere"
               aria-label="Đáp án và lời giải"
             >
-              <h3 className="text-lg font-semibold">Đáp án và lời giải</h3>
+              <h3 className="text-lg font-semibold">
+                {questions.some((q) => q.explanation)
+                  ? "Đáp án và lời giải"
+                  : "Đáp án"}
+              </h3>
               {questions.map((q, index) => {
                 const answer = assessment.attempt?.answers.find(
                   (a) => a.question === q.id,
@@ -954,6 +990,11 @@ function AssessmentCard({
               <p className="text-sm">
                 Em có một lượt làm lại. Bài mới sẽ để trống và bài cũ được giữ
                 nguyên.
+                {assessment.attempt.retakeReason && (
+                  <span className="block wrap-anywhere">
+                    Lý do · {assessment.attempt.retakeReason}
+                  </span>
+                )}
                 {assessment.attempt.retakeExpiresAt &&
                   " Bắt đầu trước " +
                     new Date(assessment.attempt.retakeExpiresAt).toLocaleString(
@@ -1180,6 +1221,7 @@ export default function StudentPage(access: Access) {
     "Cần làm",
     "Đã hoàn thành",
     "Đã đóng hoặc hết hạn",
+    "Sắp mở",
   ];
   const tasks = [
     ...(items ?? []).map((a) => ({
@@ -1225,11 +1267,13 @@ export default function StudentPage(access: Access) {
         test.attempt.status !== "in_progress" &&
         !test.attempt.retakeAvailable
           ? order[2]
-          : test.status !== "published" && test.status !== "scheduled"
-            ? order[3]
-            : test.attempt?.status === "in_progress"
-              ? order[0]
-              : order[1],
+          : test.status === "scheduled"
+            ? order[4]
+            : test.status !== "published"
+              ? order[3]
+              : test.attempt?.status === "in_progress"
+                ? order[0]
+                : order[1],
       card: (
         <AssessmentCard
           key={"t" + test.id}
@@ -1287,6 +1331,12 @@ export default function StudentPage(access: Access) {
     {},
   );
   const totalProgress = tasks.length;
+  const completed = tasks.filter(
+    (t) =>
+      t.status === order[2] ||
+      (t.category === "assessments" &&
+        (t.entry.attempt?.retakeAvailable || t.entry.history?.length)),
+  ).length;
   return (
     <main className="mx-auto grid w-full max-w-4xl gap-5 p-4 sm:p-6">
       <header className="grid gap-2">
@@ -1354,57 +1404,54 @@ export default function StudentPage(access: Access) {
               <CardHeader>
                 <CardTitle className="text-base">Tiến độ của em</CardTitle>
                 <p className="text-sm text-muted-foreground">
-                  Các bài được chia theo trạng thái để em biết việc cần làm tiếp theo.
+                  Các bài được chia theo trạng thái để em biết việc cần làm tiếp
+                  theo.
                 </p>
               </CardHeader>
-              <CardContent className="grid gap-3 sm:grid-cols-4">
-                <div className="flex items-center justify-between gap-2 rounded-md border p-3">
-                  <span>Tổng bài</span>
-                  <Badge variant="secondary">
-                    {(items?.length ?? 0) +
-                      (assessments?.length ?? 0) +
-                      (practice?.length ?? 0)}
-                  </Badge>
-                </div>
-                <div className="flex items-center justify-between gap-2 rounded-md border p-3">
-                  <span>Đang làm</span>
-                  <Badge variant="secondary">
-                    {progressCounts[order[0]] ?? 0}
-                  </Badge>
-                </div>
-                <div className="flex items-center justify-between gap-2 rounded-md border p-3">
-                  <span>Đã nộp</span>
-                  <Badge variant="secondary">
-                    {progressCounts[order[2]] ?? 0}
-                  </Badge>
-                </div>
-                <div className="flex items-center justify-between gap-2 rounded-md border p-3">
-                  <span>Đã đóng / hết hạn</span>
-                  <Badge variant="outline">
-                    {progressCounts[order[3]] ?? 0}
-                  </Badge>
-                </div>
-                <div className="grid gap-2 sm:col-span-4">
-                  <div className="flex items-center justify-between gap-2 text-sm">
-                    <span>Hoàn thành</span>
-                    <span className="font-medium">
-                      {totalProgress
-                        ? `${progressCounts[order[2]] ?? 0}/${totalProgress}`
-                        : "0/0"}
-                    </span>
+              <CardContent className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {(
+                  [
+                    ["Tổng bài", totalProgress],
+                    ["Cần làm", progressCounts[order[1]]],
+                    ["Đang làm", progressCounts[order[0]]],
+                    ["Đã nộp", completed],
+                  ] as const
+                ).map(([label, n]) => (
+                  <div
+                    key={label}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3"
+                  >
+                    <span>{label}</span>
+                    <Badge variant="secondary">{n}</Badge>
                   </div>
+                ))}
+                <div className="col-span-full grid gap-2">
+                  <p className="text-sm">
+                    Hoàn thành {completed}/{totalProgress} bài · Sắp mở{" "}
+                    {progressCounts[order[4]]} · Đã đóng chưa nộp{" "}
+                    {
+                      tasks.filter(
+                        (t) =>
+                          t.status === order[3] &&
+                          !(
+                            t.category === "assessments" &&
+                            t.entry.history?.length
+                          ),
+                      ).length
+                    }
+                  </p>
                   <div
                     role="progressbar"
                     aria-label="Tỷ lệ hoàn thành"
                     aria-valuemin={0}
                     aria-valuemax={totalProgress || 1}
-                    aria-valuenow={progressCounts[order[2]] ?? 0}
+                    aria-valuenow={completed}
                     className="h-2 overflow-hidden rounded-full bg-muted"
                   >
                     <div
                       className="h-full rounded-full bg-primary transition-[width]"
                       style={{
-                        width: `${totalProgress ? ((progressCounts[order[2]] ?? 0) / totalProgress) * 100 : 0}%`,
+                        width: `${totalProgress ? (completed / totalProgress) * 100 : 0}%`,
                       }}
                     />
                   </div>
@@ -1463,6 +1510,31 @@ export default function StudentPage(access: Access) {
                       <h3 className="font-semibold wrap-anywhere">
                         {entry.title}
                       </h3>
+                      {access.token && category === "assessments" && (
+                        <Badge variant="outline">
+                          {entry.attempt?.retakeAvailable
+                            ? "Có thể làm lại"
+                            : entry.attempt?.status === "needs_review"
+                              ? "Đã nộp · Chờ chấm"
+                              : entry.attempt?.status === "submitted"
+                                ? entry.attempt.score == null
+                                  ? "Đã chấm"
+                                  : `Đã chấm · ${entry.attempt.score}/${entry.attempt.maxScore}`
+                                : status === order[1]
+                                  ? "Chưa bắt đầu"
+                                  : status}
+                        </Badge>
+                      )}
+                      {category === "assessments" &&
+                        entry.status === "scheduled" &&
+                        entry.startAt && (
+                          <p className="text-sm">
+                            Mở đề ·{" "}
+                            {new Date(entry.startAt).toLocaleString("vi-VN", {
+                              timeZone: "Asia/Ho_Chi_Minh",
+                            })}
+                          </p>
+                        )}
                       {entry.dueAt && (
                         <p className="text-sm text-muted-foreground">
                           Hạn làm bài ·{" "}
@@ -1478,13 +1550,18 @@ export default function StudentPage(access: Access) {
                       })}
                       href={link(category, entry.id)}
                     >
-                      {!access.token || status === order[3]
+                      {!access.token ||
+                      status === order[3] ||
+                      status === order[4]
                         ? "Xem thông tin"
-                        : status === order[2]
-                          ? "Xem kết quả"
-                          : status === order[0]
-                            ? "Tiếp tục"
-                            : "Làm bài"}
+                        : category === "assessments" &&
+                            entry.attempt?.retakeAvailable
+                          ? "Xem lượt làm lại"
+                          : status === order[2]
+                            ? "Xem kết quả"
+                            : status === order[0]
+                              ? "Tiếp tục"
+                              : "Làm bài"}
                     </a>
                   </CardContent>
                 </Card>

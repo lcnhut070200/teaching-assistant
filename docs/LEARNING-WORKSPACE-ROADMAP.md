@@ -78,7 +78,7 @@ Homeroom is a separate workflow from teaching a subject, assigning practice or r
 
 ## Phase 2F — Student workspace pilot
 
-**Status** Implemented locally. Teacher acceptance pending. Students see class, progress, draft and submission states. Teachers can expand the list of missing submissions. Practice explanations remain private. Assessment score publication remains a Phase 3 candidate.
+**Status** Implemented locally. Teacher acceptance pending. Students see class, progress, draft and submission states. Teachers can expand the list of missing submissions. Practice explanations remain private. Assessment score publication, answer visibility, attempt history, teacher feedback and configurable result release are implemented locally. Teacher acceptance is pending.
 
 - Make the student entry page explain the current assignment, class and required action clearly.
 - Show assignment progress and completion state without exposing private classmates' data.
@@ -96,7 +96,7 @@ Implemented locally. Teacher Home preserves class context. Assessment authoring 
 
 - Add a question bank with tags, grade, unit and difficulty filters.
 - Add PPCT/lesson mapping to practice and assessment items.
-- Add configurable exam windows, result publication and answer/explanation visibility.
+- Add richer question-bank workflows and longitudinal reporting after pilot feedback. Exam windows and result publication are implemented in the current learning workspace.
 - Evaluate fullscreen and tab-leave warnings as opt-in classroom controls. They are never a security guarantee.
 - Add richer class competition features only after teacher demand is confirmed.
 

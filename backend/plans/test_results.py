@@ -69,3 +69,41 @@ class ResultsTest(TestCase):
         self.assertEqual(self.client.post(path, {"exam": test.pk}).json()["totalSubmissions"], 2)
         sheet = load_workbook(BytesIO(self.client.post(path, {"search": "4b", "xlsx": 1}).content)).active
         self.assertEqual([cell.value for cell in sheet["A"]], ["Lớp", "4B", "4B"])
+
+    def test_breakdown_respects_exam_search_dates_and_missing_pupils(self):
+        teacher = get_user_model().objects.create_user("teacher")
+        self.client.force_login(teacher)
+        year = AcademicYear.objects.create(teacher=teacher, start=2026, targets={"4A": 2, "4B": 2}, schedule=[])
+        for code in year.targets:
+            roster = StudentRoster.objects.create(year=year, class_code=code)
+            pupil = roster.students.create(student_code="001", display_name="An")
+            roster.students.create(student_code="002", display_name="Lan")
+            roster.students.create(student_code="003", display_name="Inactive", active=False)
+            exam = roster.assessment_set.create(title="Quiz", status="closed")
+            for n in [1, 2]:
+                exam.attempts.create(student=pupil, status="submitted", submitted=timezone.now(),
+                                     score=n, max_score=2, attempt_no=n)
+        path = "/api/years/2026/results/?all=1"
+        data = self.client.post(path, {"exam": exam.pk}).json()
+        self.assertEqual(data["size"], 2)
+        self.assertEqual(len(data["classStats"]), 1)
+        group = data["classStats"][0]
+        self.assertEqual(group["classCode"], "4B")
+        self.assertEqual(group["participants"], 1)
+        self.assertEqual(group["participationRate"], 50)
+        self.assertEqual(group["examCount"], 1)
+        self.assertEqual(group["submissions"], 2)
+        self.assertEqual(group["average"], 7.5)
+        first, missing = data["studentStats"]
+        self.assertEqual(first["best"], 10)
+        self.assertEqual(first["examCount"], 1)
+        self.assertEqual(missing["submissions"], 0)
+        self.assertIsNone(missing["average"])
+        self.assertIsNone(missing["lastSubmission"])
+        data = self.client.post(path, {"search": "LAN"}).json()
+        self.assertEqual(data["size"], 2)
+        self.assertEqual([s["name"] for s in data["studentStats"]], ["Lan", "Lan"])
+        data = self.client.post(path, {"from": "2100-01-01"}).json()
+        self.assertEqual(data["size"], 4)
+        self.assertTrue(all(not s["participants"] for s in data["classStats"]))
+        self.assertEqual(self.client.post(path + "&class=4A", {"exam": exam.pk}).json()["studentStats"], [])

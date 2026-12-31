@@ -42,6 +42,26 @@ type Data = {
   average: number | null;
   highScoreRate: number | null;
   exams: { id: number; title: string; classCode: string }[];
+  classStats?: {
+    classCode: string;
+    students: number;
+    participants: number;
+    examCount: number;
+    submissions: number;
+    participationRate: number;
+    average: number | null;
+  }[];
+  studentStats?: {
+    classCode: string;
+    code: string;
+    name: string;
+    examCount: number;
+    submissions: number;
+    graded: number;
+    average: number | null;
+    best: number | null;
+    lastSubmission: string | null;
+  }[];
   rows: {
     classCode: string;
     id: number;
@@ -299,6 +319,95 @@ export function Results({
         <p role="status">Đang tải kết quả…</p>
       ) : (
         <>
+          {!!data.classStats?.length && (
+            <Card>
+              <CardContent className="grid min-w-0 gap-4">
+                <details>
+                  <summary className="cursor-pointer font-semibold">
+                    Tổng hợp theo lớp ({data.classStats.length})
+                  </summary>
+                  <p className="my-3 text-sm text-muted-foreground">
+                    Mỗi học sinh có ít nhất một lượt nộp khớp bộ lọc được tính
+                    một lần vào tỷ lệ tham gia.
+                  </p>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Lớp</TableHead>
+                        <TableHead>Đã tham gia</TableHead>
+                        <TableHead>Tỷ lệ tham gia</TableHead>
+                        <TableHead>Đề có bài nộp</TableHead>
+                        <TableHead>Lượt nộp</TableHead>
+                        <TableHead>Điểm TB /10</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {data.classStats.map((x) => (
+                        <TableRow key={x.classCode}>
+                          <TableCell>{x.classCode}</TableCell>
+                          <TableCell>
+                            {x.participants}/{x.students}
+                          </TableCell>
+                          <TableCell>{percent(x.participationRate)}</TableCell>
+                          <TableCell>{x.examCount}</TableCell>
+                          <TableCell>{x.submissions}</TableCell>
+                          <TableCell>
+                            {x.average?.toLocaleString("vi") ?? "—"}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </details>
+                <details className="border-t pt-4">
+                  <summary className="cursor-pointer font-semibold">
+                    Chi tiết theo học sinh ({data.size})
+                  </summary>
+                  <p className="my-3 text-sm text-muted-foreground">
+                    Dùng bộ lọc phía trên để tìm tên hoặc mã học sinh. Dấu gạch
+                    ngang cho biết chưa có dữ liệu khớp bộ lọc.
+                  </p>
+                  <div className="max-h-96 overflow-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Lớp</TableHead>
+                          <TableHead>Học sinh</TableHead>
+                          <TableHead>Đề có bài nộp</TableHead>
+                          <TableHead>Lượt nộp</TableHead>
+                          <TableHead>Đã chấm</TableHead>
+                          <TableHead>Điểm TB /10</TableHead>
+                          <TableHead>Cao nhất /10</TableHead>
+                          <TableHead>Lần nộp gần nhất</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {data.studentStats?.map((x) => (
+                          <TableRow key={JSON.stringify([x.classCode, x.code])}>
+                            <TableCell>{x.classCode}</TableCell>
+                            <TableCell>
+                              {x.name} ({x.code})
+                            </TableCell>
+                            <TableCell>{x.examCount}</TableCell>
+                            <TableCell>{x.submissions}</TableCell>
+                            <TableCell>{x.graded}</TableCell>
+                            <TableCell>
+                              {x.average?.toLocaleString("vi") ??
+                                (x.submissions ? "Chờ chấm" : "—")}
+                            </TableCell>
+                            <TableCell>
+                              {x.best?.toLocaleString("vi") ?? "—"}
+                            </TableCell>
+                            <TableCell>{x.lastSubmission ?? "—"}</TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </details>
+              </CardContent>
+            </Card>
+          )}
           <p role="status">
             {data.participants}/{data.size} học sinh có bài nộp khớp bộ lọc.
             Thống kê điểm dựa trên {data.graded} lượt đã chấm, tính cả lần làm

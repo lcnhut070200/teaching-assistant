@@ -133,3 +133,64 @@ class ExamTimingTests(TestCase):
         row = self.call("read").json()["assessments"][0]
         self.assertNotIn("score", row["attempt"])
         self.assertNotIn("explanation", row["questions"][0])
+
+    def test_immediate_score_never_releases_key_early(self):
+        test = self.publish(showScore="1", scoreOnGrade="1", showAnswers="1",
+                            showExplanations="0", questions=json.dumps([
+            dict(kind="single_choice", prompt="Pick", explanation="Private solution",
+                 options=[dict(text=x, correct=x == "A") for x in "ABCD"])
+        ]))
+        self.call("start")
+        row = self.call("submit").json()["assessments"][0]
+        self.assertEqual(row["attempt"]["score"], 0)
+        self.assertEqual(row["history"][0]["score"], 0)
+        self.assertNotIn("correct", row["questions"][0]["options"][0])
+        self.assertNotIn("explanation", row["questions"][0])
+        test.due_at = timezone.now() - timedelta(seconds=1)
+        test.save()
+        question = self.call("read").json()["assessments"][0]["questions"][0]
+        self.assertTrue(question["options"][0]["correct"])
+        self.assertNotIn("explanation", question)
+        response = self.client.post(self.url + "4A", dict(
+            action="release", id=test.pk, showScore="0", scoreOnGrade="1",
+            showAnswers="1", showExplanations="1"))
+        self.assertEqual(response.status_code, 200)
+        row = self.call("read").json()["assessments"][0]
+        for entry in (row["attempt"], *row["history"]):
+            self.assertNotIn("score", entry)
+            self.assertNotIn("maxScore", entry)
+        self.assertEqual(row["questions"][0]["explanation"], "Private solution")
+
+    def test_retake_reasons_are_opt_in_and_scoped_to_attempt_and_student(self):
+        from uuid import uuid4
+
+        test = self.publish(questions=json.dumps([
+            dict(kind="single_choice", prompt="Pick",
+                 options=[dict(text=x, correct=x == "A") for x in "ABCD"])
+        ]))
+        self.call("start")
+        self.call("submit")
+        for number, reason in enumerate(["Private note", "Shared note"], 1):
+            grant = dict(action="grant_retake", code="a", requestId=uuid4(),
+                         id=test.pk, attemptNo=number, reason=reason)
+            if number == 2:
+                grant["shareReason"] = "1"
+            self.assertEqual(self.client.post(self.url + "4A", grant).status_code, 200)
+            item = self.call("read").json()["assessments"][0]
+            self.assertEqual(item["attempt"].get("retakeReason"), reason if number == 2 else None)
+            self.access["attemptNo"] = number
+            started = self.call("start").json()["assessments"][0]
+            self.assertEqual(started["attempt"]["attemptNo"], number + 1)
+            self.assertEqual(len(started["history"]), number)
+            self.access["attemptNo"] = number + 1
+            self.assertEqual(self.call("submit").status_code, 200)
+        history = self.call("read").json()["assessments"][0]["history"]
+        self.assertEqual([r["attemptNo"] for r in history], [3, 2, 1])
+        self.assertEqual([r.get("reason") for r in history], ["Shared note", None, None])
+        self.assertTrue(all("score" not in r for r in history))
+        peer = test.roster.students.create(student_code="b", display_name="Bao")
+        for token in ("", credential(test.roster, peer)):
+            self.access["token"] = token
+            item = self.call("read").json()["assessments"][0]
+            self.assertNotIn("history", item)
+            self.assertNotIn("attempt", item)

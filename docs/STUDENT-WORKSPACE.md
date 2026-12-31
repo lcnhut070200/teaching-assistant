@@ -15,3 +15,11 @@ Choose a published assessment or practice set from the library. Assign an exam t
 ## Answering and recovery
 
 Students select one answer with a radio control or several with checkboxes. Practice checks one question at a time and shows feedback before advancing. Submit the last question to record the attempt. An exam saves after a pause. Students can return to a numbered question, check the countdown for timed exams and confirm submission. Exam feedback depends on the teacher’s publication settings. If a submission fails, keep the page open and retry.
+
+## Result publication and history
+
+Teachers can independently publish scores, correct answers, explanations and written feedback from the assessment settings. Scores can be released after grading or only after the assessment closes. Students see only their own published information. Each completed attempt is retained in order, and an approved retake appears as a separate attempt.
+
+## Progress, statistics and reminders
+
+The teacher results page includes class participation, missing pupils, per-pupil averages and best scores. Practice statistics compare first, latest and best attempts and identify pupils needing support. In an open assessment or practice set, use the reminder panel to filter pupils who have not submitted, copy a class reminder, or copy a private link for one pupil. Nothing is sent automatically, and private links are generated only after the teacher selects that pupil.

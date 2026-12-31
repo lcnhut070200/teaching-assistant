@@ -189,6 +189,9 @@ class Assessment(models.Model):
     closed = models.DateTimeField(null=True, blank=True)
     show_score = models.BooleanField(default=False)
     show_answers = models.BooleanField(default=False)
+    score_on_grade = models.BooleanField(default=False)
+    show_explanations = models.BooleanField(default=True)
+    show_feedback = models.BooleanField(default=False)
     require_fullscreen = models.BooleanField(default=False)
     block_tab_switch = models.BooleanField(default=False)
     max_violations = models.PositiveSmallIntegerField(default=3)
@@ -260,6 +263,7 @@ class RetakeGrant(models.Model):
     created = models.DateTimeField(auto_now_add=True)
     expires = models.DateTimeField(null=True, blank=True)
     reason = models.CharField(max_length=500, blank=True)
+    share_reason = models.BooleanField(default=False)
     used_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
@@ -482,6 +486,9 @@ class QuestionDraft(models.Model):
     target_class = models.CharField(max_length=64, blank=True, default="")
     show_score = models.BooleanField(default=False)
     show_answers = models.BooleanField(default=False)
+    score_on_grade = models.BooleanField(default=False)
+    show_explanations = models.BooleanField(default=True)
+    show_feedback = models.BooleanField(default=False)
     require_fullscreen = models.BooleanField(default=False)
     block_tab_switch = models.BooleanField(default=False)
     max_violations = models.PositiveSmallIntegerField(default=3)
@@ -495,5 +502,7 @@ class QuestionDraft(models.Model):
                     dueAt=self.due_at.isoformat() if self.due_at else None,
                     durationMinutes=self.duration_minutes, targetClass=self.target_class,
                     showScore=self.show_score, showAnswers=self.show_answers,
+                    scoreOnGrade=self.score_on_grade, showExplanations=self.show_explanations,
+                    showFeedback=self.show_feedback,
                     requireFullscreen=self.require_fullscreen, blockTabSwitch=self.block_tab_switch,
                     maxViolations=self.max_violations, submitted=0, attempts=0, total=0, submissions=0)

@@ -100,6 +100,8 @@ try {
     .filter({ has: teacher.locator("#assessment-title") });
   await button(teacher,"Soạn đề thủ công").click();
   await form.locator("#assessment-title").fill(title);
+  await form.getByRole("checkbox",{name:/xem điểm/}).click();
+  await form.getByRole("checkbox",{name:/Hiện điểm ngay/}).click();
   await button(form,"Tạo đề thi và chuyển sang soạn câu hỏi").click();
   await form.locator("#assessment-instructions").fill("Chọn một đáp án đúng.");
   await form.getByLabel("Nội dung câu 1").fill(prompt);
@@ -153,6 +155,9 @@ try {
   await teacher.reload();
   await item.getByText(/Đã nộp: 1/).waitFor();
   const attemptRow = item;
+  await item.getByText(/Tùy chọn làm lại/).click();
+  await item.locator('[name="reason"]').fill("Ôn lại từ vựng");
+  await item.getByRole("checkbox",{name:/Chia sẻ lý do/}).click();
   await button(attemptRow, "Cho làm lại").click();
   await teacher.getByText("Đã cho phép học sinh làm lại bài.").waitFor();
   const afterGrant = await teacher.request.get(
@@ -190,6 +195,12 @@ try {
   await item.getByText(/Lần 2/).waitFor();
   assert.match(await item.innerText(), /Lần 1.*0\/1/);
   assert.match(await item.innerText(), /Lần 2.*1\/1/);
+  const history = student.getByRole("region",{name:"Lịch sử làm bài"});
+  await history.getByText(/Tăng 1 điểm/).waitFor();
+  await history.getByText(/Ôn lại từ vựng/).waitFor();
+  await button(student,"Cập nhật kết quả").click();
+  await history.getByText(/Tăng 1 điểm/).waitFor();
+  const historyShot = await capture(student,history);
   const teacherShot = await capture(teacher, item);
   const result = await teacher.request.get(
     origin + "api/years/2026/assessments/?class=4A",
@@ -209,7 +220,7 @@ try {
 
   if (process.argv.includes("--screenshots")) {
     const folder = resolve(root, "docs/user-guide/screenshots");
-    writeFileSync(resolve(folder, "21-retake.png"), teacherShot);
+    writeFileSync(resolve(folder, "student-history.png"), historyShot);
     writeFileSync(resolve(folder, "22-retry.png"), retryShot);
   }
   console.log(

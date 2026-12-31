@@ -14,8 +14,15 @@ def locked_draft(user, mode, raw_id):
     raise ValueError("Không tìm thấy bản nháp. Hãy tải lại danh sách.")
 
 
+VISIBILITY = {
+    "showScore": "show_score", "showAnswers": "show_answers",
+    "scoreOnGrade": "score_on_grade", "showExplanations": "show_explanations",
+    "showFeedback": "show_feedback",
+}
+
+
 def set_visibility(request, item):
-    for key, field in (("showScore", "show_score"), ("showAnswers", "show_answers")):
+    for key, field in VISIBILITY.items():
         if key in request.POST:
             if request.POST[key] not in ("0", "1"):
                 raise ValueError("Cài đặt công bố kết quả không hợp lệ.")

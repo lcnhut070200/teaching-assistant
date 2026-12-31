@@ -89,3 +89,28 @@ class AssessmentReportTest(TestCase):
         self.assertEqual(csv[1:], ["S1,An,submitted,1,2"])
         self.answer.refresh_from_db()
         self.assertEqual(self.answer.awarded, 2)
+
+    def test_feedback_requires_opt_in_and_closure_even_with_immediate_scores(self):
+        access = dict(join=self.roster.join_code, token=credential(self.roster, self.student))
+        guest = Client()
+
+        def read():
+            return guest.post("/api/attempts/", access).json()["assessments"][0]["history"][0]
+
+        release = dict(action="release", id=self.assessment.pk, showScore="1",
+                       scoreOnGrade="1", showFeedback="1")
+        self.assertEqual(self.client.post(self.url, release).status_code, 200)
+        pending = read()
+        self.assertEqual(pending["status"], "needs_review")
+        self.assertNotIn("score", pending)
+        self.assertNotIn("feedback", pending)
+        grade = dict(action="review", answer=self.answer.pk, score=2, comment="Good effort")
+        self.assertEqual(self.client.post(self.report_url, grade).status_code, 200)
+        graded = read()
+        self.assertEqual(graded["score"], 2)
+        self.assertNotIn("feedback", graded)
+        close = dict(action="close", id=self.assessment.pk)
+        self.assertEqual(self.client.post(self.url, close).status_code, 200)
+        self.assertEqual(read()["feedback"], [dict(question=self.question.pk, comment="Good effort")])
+        self.assertEqual(self.client.post(self.url, dict(release, showFeedback="0")).status_code, 200)
+        self.assertNotIn("feedback", read())

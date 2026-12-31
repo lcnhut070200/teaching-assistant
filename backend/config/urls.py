@@ -1,7 +1,7 @@
 from plans import results, dashboard, exam_export
 from plans.practice_work import practice_attempt
 from django.urls import path
-from plans import activity, paper, views, classroom, assessments, assessment_reports, practice, practice_stats, question_import, homeroom, announcements
+from plans import reminders, activity, paper, views, classroom, assessments, assessment_reports, practice, practice_stats, question_import, homeroom, announcements
 from plans.accounts import session
 from plans.class_access import shared_link
 from plans.class_management import manage_class
@@ -17,6 +17,7 @@ urlpatterns = [
     path("api/years/<int:start>/weeks/<int:week>/", views.weekly),
     path("api/years/<int:start>/materials/", views.materials),
     path("api/years/<int:start>/students/", classroom.students),
+    path("api/years/<int:start>/reminder/", reminders.reminder),
     path("api/years/<int:start>/assignments/", classroom.assignments),
     path("api/years/<int:start>/assessments/", assessments.assessments),
     path("api/years/<int:start>/assessments/<int:assessment_id>/report/", assessment_reports.report),

@@ -50,8 +50,14 @@ def student_set(item,student):
     if not student:
         return result
     attempts=item.attempts.filter(student=student,submitted__isnull=False)
-    result['attempts']=attempts.count()
-    latest=attempts.order_by('-pk').first()
+    completed = list(attempts.order_by("-pk"))
+    result["attempts"] = len(completed)
+    result["history"] = [
+        dict(attemptNo=len(completed)-i, submittedAt=a.submitted.isoformat(),
+             status="submitted", score=a.score, maxScore=a.max_score)
+        for i, a in enumerate(completed)
+    ]
+    latest = completed[0] if completed else None
     if status=='published' or latest:
         result['questions']=questions(item)
     if latest:

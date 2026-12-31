@@ -251,7 +251,7 @@ Filter by name, class or status. Choose **Soạn câu hỏi** to edit a draft, *
 ![Exam library](user-guide/screenshots/42-exam-library.png)
 
 1. Choose **Soạn đề thủ công**, enter a title and optionally select one class. Check the 45-minute duration and seven-day window in Vietnam time. Saving a draft keeps it private.
-2. Enable scores or answer keys independently. Both stay hidden by default and require a graded submission and a closed or expired exam.
+2. Enable scores or answer keys independently. Both are hidden by default. Select **Hiện điểm ngay khi chấm xong** to release scores as soon as grading finishes. Otherwise enabled scores appear after closure. Answer keys, optional explanations and opt-in written comments require both grading and exam closure. An individual timer cannot release the answer key.
 
 ![Exam setup](user-guide/screenshots/40-exam-create.png)
 
@@ -276,6 +276,14 @@ Open **Quản lý thi** to monitor live attempts and scores, preview the exam or
 
 ![Monitoring](user-guide/screenshots/41-exam-manage.png)
 
+**Remind students while work is open**
+
+1. Open **Quản lý thi** or the assigned practice set’s **Thống kê**. Select **Sao chép nhắc cả lớp** for a general class link.
+2. Expand **Chọn học sinh để nhắc riêng**. For exams, filter by **Chưa bắt đầu** or **Đang làm**. A submitted first attempt excludes a student even during a retake.
+3. Select **Sao chép nhắc riêng** and paste the message only into that pupil’s private conversation. Nothing is sent automatically.
+
+![Reminder filters](user-guide/screenshots/reminders.png)
+
 ### Review submission history
 
 ![Results](user-guide/screenshots/30-results.png)
@@ -285,6 +293,8 @@ Open **Quản lý thi** to monitor live attempts and scores, preview the exam or
 3. Use **Export Excel by class** for the selected class, **Export all** for the school year, or the filtered export for the current result set. Clear filters to restore all classes.
 
 ![Students still to submit](user-guide/screenshots/26-missing.png)
+
+Expand **Tổng hợp theo lớp** for participation, counting each pupil once. **Chi tiết theo học sinh** shows distinct exams, submissions, mean and best grades out of ten. Date filters restrict submissions and retain matching pupils with zero submissions.
 
 ### Resume and submit on a phone
 
@@ -400,6 +410,10 @@ In **Ôn tập**, search by title or filter by class and status. Each pupil coun
 
 1. Reopen the individual link and select **Làm lại bài kiểm tra** before the start deadline. The new attempt starts blank and consumes one grant.
 2. Select **Lưu bài làm** to resume later. Submit with **Nộp bài kiểm tra** and **Xác nhận nộp** before the assessment closes.
+
+Select **Chia sẻ lý do với học sinh** to share the retake reason. It stays private by default. On their private link, students can compare the latest and first scores in **Lịch sử làm bài** after submission. Select **Cập nhật kết quả** to refresh exam scores and published comments.
+
+![Attempt history](user-guide/screenshots/student-history.png)
 
 ## 12. View the class activity timeline
 

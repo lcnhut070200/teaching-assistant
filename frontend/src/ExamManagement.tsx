@@ -41,6 +41,7 @@ import {
   TableRow,
 } from "./components/ui/table";
 import { cn } from "./lib/utils";
+import { TeacherReminders } from "./TeacherReminders";
 
 type Props = {
   item: Assessment;
@@ -263,6 +264,22 @@ export function ExamManagement({
           Làm mới danh sách và bảng điểm
         </Button>
       </div>
+      <TeacherReminders
+        base={base}
+        classCode={classCode}
+        id={item.id}
+        started={attempts.map((a) => a.code)}
+        section="assessments"
+        students={students}
+        completed={Array.from(
+          new Set(
+            attempts
+              .filter((a) => a.status !== "in_progress")
+              .map((a) => a.code),
+          ),
+        )}
+        disabled={item.status !== "published"}
+      />
       <Tabs defaultValue="scores" className="w-full min-w-0 gap-5">
         <TabsList
           className={pageTabs + " grid-cols-2"}

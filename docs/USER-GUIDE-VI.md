@@ -303,7 +303,7 @@ Tìm theo tên, lớp hoặc trạng thái. Chọn **Soạn câu hỏi** để t
 
 1. Chọn **Soạn đề thủ công**, nhập tên và chọn một lớp. Bạn có thể để trống lớp đến khi mở đề.
 2. Kiểm tra thời lượng và lịch thi theo giờ Việt Nam. Mặc định là 45 phút, hạn nộp sau 7 ngày. Đề vẫn ở trạng thái nháp cho đến khi bạn mở.
-3. Chọn quyền xem điểm và đáp án. Mặc định cả hai đều ẩn. Học sinh chỉ xem được kết quả sau khi kỳ thi kết thúc và bài đã được chấm.
+3. Chọn quyền xem điểm và đáp án. Mặc định cả hai đều ẩn. Bật **Hiện điểm ngay khi chấm xong** để công bố điểm sớm. Nếu chỉ bật xem điểm, học sinh cần chờ đề đóng. Đáp án, **Kèm lời giải** và **Chia sẻ nhận xét tự luận** chỉ hiện sau khi đề đóng và bài đã chấm. Hết giờ cá nhân không làm lộ đáp án.
 
 ![Thiết lập đề thi](user-guide/screenshots/40-exam-create.png)
 
@@ -343,6 +343,14 @@ Trong **Quản lý thi**, chuyển giữa **Đang thi** và **Bảng điểm**. 
 
 ![Theo dõi bài thi](user-guide/screenshots/41-exam-manage.png)
 
+**Nhắc nộp khi đề đang mở**
+
+1. Vào **Quản lý thi** hoặc **Ôn tập → Thống kê** của đúng lớp. Chọn **Sao chép nhắc cả lớp** để lấy lời nhắc kèm liên kết chung.
+2. Để nhắc riêng, chọn **Chọn học sinh để nhắc riêng**. Với đề thi, lọc **Chưa bắt đầu** hoặc **Đang làm**. Học sinh đã nộp lần đầu sẽ không nằm trong danh sách dù đang làm lại.
+3. Nhấn **Sao chép nhắc riêng** và dán vào tin nhắn cho đúng học sinh. Liên kết này mở bài của riêng em đó. Hệ thống không tự gửi tin.
+
+![Chọn học sinh để nhắc nộp](user-guide/screenshots/reminders.png)
+
 ## 6.2.b. Xem lịch sử và xuất Excel
 
 ![Lịch sử kết quả](user-guide/screenshots/30-results.png)
@@ -350,6 +358,8 @@ Trong **Quản lý thi**, chuyển giữa **Đang thi** và **Bảng điểm**. 
 1. Mở **Kết quả**. Giữ **Tất cả lớp** hoặc chọn một lớp. Nhập mã hoặc tên học sinh, chọn đề và khoảng ngày rồi nhấn **Áp dụng bộ lọc**.
 2. Xem giờ nộp theo giờ Việt Nam, số lượt nộp và số đề có bài nộp. Điểm trung bình và tỷ lệ đạt từ 8/10 tính trên từng lượt đã chấm sau khi quy đổi về thang 10, kể cả lần làm lại. Bài chờ chấm chưa tính vào hai chỉ số này.
 3. Chọn **Tải Excel toàn bộ kết quả đã lọc** để lấy tất cả các trang khớp bộ lọc. **Xuất Excel theo lớp** xuất toàn bộ lượt nộp của lớp đang chọn, còn **Xuất tổng thể** xuất toàn năm học. Nhấn **Xóa bộ lọc** để xem lại tất cả lớp.
+
+**Tổng hợp theo lớp** tính mỗi học sinh có bài nộp một lần. Mở **Chi tiết theo học sinh** để xem số đề, lượt nộp, điểm trung bình và cao nhất trên thang 10. Lọc ngày chỉ giới hạn lượt nộp. Học sinh chưa nộp trong khoảng đã chọn vẫn có dòng riêng.
 
 ## 6.2.1. Tiếp tục và nộp bài kiểm tra
 
@@ -472,6 +482,10 @@ Trong **Ôn tập**, tìm theo tên hoặc lọc theo lớp và trạng thái. M
 3. Chọn **Lưu bài làm** nếu cần tiếp tục sau. Khi hoàn tất, chọn **Nộp bài kiểm tra** rồi **Xác nhận nộp**.
 
 > **Lưu ý:** Mỗi lượt chỉ dùng một lần. Hạn bắt đầu làm lại không gia hạn thời gian nộp bài. Hãy nộp trước khi bài đóng.
+
+Chọn **Chia sẻ lý do với học sinh** khi cấp lượt nếu muốn học sinh đọc lý do. Mặc định lý do được giữ riêng. Sau khi nộp, học sinh mở **Lịch sử làm bài** trên liên kết riêng để so sánh lần đầu và lần gần nhất. Với đề thi, chọn **Cập nhật kết quả** để xem điểm và nhận xét mới được công bố.
+
+![Lịch sử hai lần nộp](user-guide/screenshots/student-history.png)
 
 ## 6.9. Xem nhật ký hoạt động lớp
 

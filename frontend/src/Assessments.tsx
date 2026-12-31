@@ -1,4 +1,11 @@
 import {
+  PublicationSettings,
+  publicationDefaults,
+  publicationFrom,
+  appendPublication,
+  type Publication,
+} from "./PublicationSettings";
+import {
   PageBreadcrumb,
   pageTitle,
   SearchField,
@@ -80,7 +87,7 @@ function timeText(value?: string | null) {
       })
     : "Chưa đặt";
 }
-export type Assessment = {
+export type Assessment = Partial<Publication> & {
   id: number;
   classCode?: string;
   targetClass?: string;
@@ -90,8 +97,7 @@ export type Assessment = {
   startAt?: string | null;
   dueAt?: string | null;
   durationMinutes?: number | null;
-  showScore?: boolean;
-  showAnswers?: boolean;
+
   blockTabSwitch?: boolean;
   requireFullscreen?: boolean;
 
@@ -186,8 +192,7 @@ export function Assessments({
   );
   const [durationMinutes, setDurationMinutes] = useState(45);
   const [targetClass, setTargetClass] = useState("");
-  const [showScore, setShowScore] = useState(false);
-  const [showAnswers, setShowAnswers] = useState(false);
+  const [publication, setPublication] = useState(publicationDefaults);
   const [questions, setQuestions] = useState<Question[]>([blank()]);
   const [editRow, setEditRow] = useState<{
     index: number;
@@ -385,8 +390,7 @@ export function Assessments({
       const body = new FormData();
       body.set("id", String(editing));
       body.set("action", "release");
-      body.set("showScore", showScore ? "1" : "0");
-      body.set("showAnswers", showAnswers ? "1" : "0");
+      appendPublication(body, publication);
       return api(path, body);
     },
     onSuccess: (data) => {
@@ -430,8 +434,7 @@ export function Assessments({
         durationMinutes ? String(durationMinutes) : "",
       );
       body.set("targetClass", targetClass);
-      body.set("showScore", showScore ? "1" : "0");
-      body.set("showAnswers", showAnswers ? "1" : "0");
+      appendPublication(body, publication);
       body.set(
         "questions",
         JSON.stringify(
@@ -488,8 +491,7 @@ export function Assessments({
         ? (item.targetClass ?? "")
         : "",
     );
-    setShowScore(copy ? false : !!item.showScore);
-    setShowAnswers(copy ? false : !!item.showAnswers);
+    setPublication(copy ? publicationDefaults : publicationFrom(item));
     setQuestions(
       item.questions.length
         ? item.questions.map((q) => ({
@@ -1130,48 +1132,21 @@ export function Assessments({
                     <CardTitle className="text-base">Công bố kết quả</CardTitle>
                     <p className="text-sm text-muted-foreground">
                       {editing
-                        ? "Lưu riêng hai tùy chọn này mà không thay đổi câu hỏi đang soạn."
+                        ? "Lưu riêng các tùy chọn này mà không thay đổi câu hỏi đang soạn."
                         : metadataOnly
                           ? "Nhập tên đề trước. Lưu cài đặt lần đầu sẽ tạo bản nháp."
                           : "Quyền xem kết quả được lưu cùng bản nháp."}
                     </p>
                   </CardHeader>
                   <CardContent className="grid gap-3 sm:grid-cols-2">
-                    <Label className="flex items-start gap-3 font-normal">
-                      <Checkbox
-                        checked={showScore}
-                        disabled={busy}
-                        onCheckedChange={(v) => {
-                          setReleaseMessage("");
-                          setShowScore(v === true);
-                        }}
-                      />
-                      <span>
-                        <strong>Cho học sinh xem điểm</strong>
-                        <br />
-                        <span className="text-sm text-muted-foreground">
-                          Chỉ hiển thị sau khi kỳ thi kết thúc và bài đã được
-                          chấm.
-                        </span>
-                      </span>
-                    </Label>
-                    <Label className="flex items-start gap-3 font-normal">
-                      <Checkbox
-                        checked={showAnswers}
-                        disabled={busy}
-                        onCheckedChange={(v) => {
-                          setReleaseMessage("");
-                          setShowAnswers(v === true);
-                        }}
-                      />
-                      <span>
-                        <strong>Cho học sinh xem đáp án và lời giải</strong>
-                        <br />
-                        <span className="text-sm text-muted-foreground">
-                          Áp dụng sau khi kỳ thi kết thúc và bài đã được chấm.
-                        </span>
-                      </span>
-                    </Label>
+                    <PublicationSettings
+                      value={publication}
+                      disabled={busy}
+                      onChange={(next) => {
+                        setPublication(next);
+                        setReleaseMessage("");
+                      }}
+                    />
                     {(editing || metadataOnly) && (
                       <div className="col-span-full flex flex-wrap items-center gap-2">
                         <Button
@@ -1193,8 +1168,7 @@ export function Assessments({
                                 "durationMinutes",
                                 String(durationMinutes || ""),
                               );
-                              body.set("showScore", showScore ? "1" : "0");
-                              body.set("showAnswers", showAnswers ? "1" : "0");
+                              appendPublication(body, publication);
                               mutation.mutate(body);
                             }
                           }}
@@ -1566,42 +1540,14 @@ export function Assessments({
                   <Card tabIndex={-1} ref={focusClassSettings}>
                     <CardHeader>
                       <CardTitle>Công bố kết quả</CardTitle>
-                      <p>
-                        Chỉ áp dụng sau khi kỳ thi kết thúc và bài đã được chấm.
-                      </p>
                     </CardHeader>
                     <CardContent>
-                      <form
-                        key={String(item.showScore) + String(item.showAnswers)}
-                        className="grid gap-4 sm:grid-cols-2"
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          const body = new FormData(e.currentTarget);
-                          body.set("action", "release");
-                          body.set("id", String(item.id));
-                          for (const key of ["showScore", "showAnswers"])
-                            body.set(key, body.has(key) ? "1" : "0");
-                          mutation.mutate(body);
-                        }}
-                      >
-                        <Label>
-                          <Checkbox
-                            name="showScore"
-                            defaultChecked={item.showScore}
-                          />
-                          Cho học sinh xem điểm
-                        </Label>
-                        <Label>
-                          <Checkbox
-                            name="showAnswers"
-                            defaultChecked={item.showAnswers}
-                          />
-                          Cho học sinh xem đáp án và lời giải
-                        </Label>
-                        <Button className="w-fit" type="submit" disabled={busy}>
-                          Lưu cài đặt công bố kết quả
-                        </Button>
-                      </form>
+                      <PublishedSettings
+                        key={JSON.stringify([item.id, publicationFrom(item)])}
+                        item={item}
+                        busy={busy}
+                        save={(body) => mutation.mutate(body)}
+                      />
                     </CardContent>
                   </Card>
                 )}
@@ -1854,6 +1800,14 @@ function AttemptList({
                               disabled={busy}
                             />
                           </Label>
+                          <Label>
+                            <Checkbox
+                              name="shareReason"
+                              value="1"
+                              disabled={busy}
+                            />
+                            Chia sẻ lý do với học sinh
+                          </Label>
                         </div>
                       </details>
                       <Button
@@ -1871,5 +1825,39 @@ function AttemptList({
           })}
       </ul>
     </>
+  );
+}
+
+function PublishedSettings({
+  item,
+  busy,
+  save,
+}: {
+  item: Assessment;
+  busy: boolean;
+  save: (body: FormData) => void;
+}) {
+  const [value, setValue] = useState(() => publicationFrom(item));
+  return (
+    <form
+      className="grid gap-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const body = new FormData();
+        body.set("id", String(item.id));
+        body.set("action", "release");
+        appendPublication(body, value);
+        save(body);
+      }}
+    >
+      <PublicationSettings value={value} disabled={busy} onChange={setValue} />
+      <Button
+        type="submit"
+        className="w-fit max-w-full h-auto whitespace-normal"
+        disabled={busy}
+      >
+        Lưu cài đặt công bố kết quả
+      </Button>
+    </form>
   );
 }

@@ -14,7 +14,7 @@ from django.views.decorators.http import require_POST
 
 from .accounts import error
 from .classroom import credential, scope, selected, text_field
-from .question_drafts import set_visibility
+from .question_drafts import VISIBILITY, set_visibility
 from .models import (
     Assessment,
     AssessmentOption,
@@ -162,7 +162,7 @@ def summary(test):
                 durationMinutes=test.duration_minutes,
                 requireFullscreen=test.require_fullscreen, blockTabSwitch=test.block_tab_switch,
                 maxViolations=test.max_violations,
-                showScore=test.show_score, showAnswers=test.show_answers)
+                **{key: getattr(test, field) for key, field in VISIBILITY.items()})
 
 
 def timed_end(test, attempt):
@@ -184,6 +184,7 @@ def grant_retake(test, request):
     except ValueError:
         return error("Mã yêu cầu không hợp lệ.", field="requestId")
     reason = clean(request.POST.get("reason", ""), 500)
+    share_reason = request.POST.get("shareReason") == "1"
     expires = None
     if request.POST.get("expiresAt"):
         try:
@@ -195,7 +196,7 @@ def grant_retake(test, request):
             return error("Hạn bắt đầu không hợp lệ.", field="expiresAt")
     previous = test.retake_grants.filter(request_id=key).first()
     if previous:
-        if (previous.student_id, previous.reason, previous.expires) != (student.pk, reason, expires):
+        if (previous.student_id, previous.reason, previous.expires, previous.share_reason) != (student.pk, reason, expires, share_reason):
             return error("Mã yêu cầu đã dùng cho lượt làm lại khác.", 409)
         return
     now = timezone.now()
@@ -212,7 +213,7 @@ def grant_retake(test, request):
         Q(expires=None) | Q(expires__gt=now)
     ).exists():
         return error("Học sinh đã có lượt làm lại.", 409)
-    test.retake_grants.create(student=student, request_id=key, expires=expires, reason=reason)
+    test.retake_grants.create(student=student, request_id=key, expires=expires, reason=reason, share_reason=share_reason)
 
 
 def grant_state(grant, now):
@@ -267,7 +268,7 @@ def assessments(request, year, start):
             elif action == "release":
                 item = locked_draft(request.user, "assessment", request.POST.get("id", ""))
                 set_visibility(request, item)
-                item.save(update_fields=["show_score", "show_answers"])
+                item.save(update_fields=VISIBILITY.values())
             elif action == "delete":
                 locked_draft(request.user, "assessment", request.POST.get("id", "")).delete()
             elif action in ("update", "publish"):
@@ -292,7 +293,7 @@ def assessments(request, year, start):
                                       require_fullscreen=item.require_fullscreen,
                                       block_tab_switch=item.block_tab_switch,
                                       max_violations=item.max_violations,
-                                      show_score=item.show_score, show_answers=item.show_answers)
+                                      **{field: getattr(item, field) for field in VISIBILITY.values()})
                     write_questions(test, item.questions)
                     item.delete()
                     published = code
@@ -338,7 +339,7 @@ def assessments(request, year, start):
             test.save()
         elif action == "release" and test.status in ("published", "closed"):
             set_visibility(request, test)
-            test.save(update_fields=["show_score", "show_answers"])
+            test.save(update_fields=VISIBILITY.values())
         elif action == "close" and test.status == "published":
             test.closed = timezone.now()
             test.status = "closed"
@@ -498,18 +499,41 @@ def student_action(request):
                 store_answers(attempt, rows(request, "answers"), submit)
     result = {test.pk: summary(test) for test in tests}
     if pupil:
-        current = (
-            pupil.assessmentattempt_set.filter(assessment__in=tests).order_by("assessment_id","-attempt_no").distinct("assessment_id")
-            .select_related("assessment")
-            .prefetch_related("answers", "assessment__questions__options")
-        )
-        grants = {g.assessment_id: g for g in pupil.retake_grants.filter(
-            assessment__in=tests
-        ).order_by("pk")}
+        attempts = (pupil.assessmentattempt_set.filter(assessment__in=tests)
+                    .order_by("assessment_id", "-attempt_no")
+                    .select_related("assessment").prefetch_related("answers", "assessment__questions__options"))
+        grants = {}
+        used = {}
+        for grant in pupil.retake_grants.filter(assessment__in=tests).order_by("pk"):
+            grants[grant.assessment_id] = grant
+            if grant.used_at:
+                used.setdefault(grant.assessment_id, []).append(grant)
         now = timezone.now()
-        for at in current:
+        for at in attempts:
             item = result[at.assessment_id]
+            test = at.assessment
+            # An individual attempt timeout must never release the exam key.
+            ended = test.status == "closed" or bool(test.due_at and test.due_at <= now)
+            graded = bool(at.submitted and at.status == "submitted")
+            visible = graded and test.show_score and (ended or test.score_on_grade)
             grant = grants.get(at.assessment_id)
+            if at.submitted:
+                row = dict(attemptNo=at.attempt_no, submittedAt=at.submitted.isoformat(), status=at.status)
+                if visible:
+                    row.update(score=at.score, maxScore=at.max_score)
+                if ended and graded and test.show_feedback:
+                    row["feedback"] = [
+                        dict(question=a.question_id, comment=a.comment)
+                        for a in at.answers.all() if a.comment
+                    ]
+                reasons = used.get(at.assessment_id, [])
+                if 2 <= at.attempt_no <= len(reasons) + 1:
+                    prior = reasons[at.attempt_no - 2]
+                    if prior.share_reason:
+                        row["reason"] = prior.reason
+                item.setdefault("history", []).append(row)
+            if "attempt" in item:
+                continue
             available = (item["status"] == "published" and at.status == "submitted"
                          and grant_state(grant, now) == "available")
             deadline = timed_end(at.assessment, at)
@@ -529,14 +553,15 @@ def student_action(request):
                     for a in at.answers.all()
                 ],
             )
-            # A student's individual timer must never release the exam key early.
-            released = (
-                at.submitted is not None and at.status == "submitted"
-                and item["status"] in ("closed", "expired")
-            )
-            if released and at.assessment.show_score:
+            if available and grant.share_reason:
+                item["attempt"]["retakeReason"] = grant.reason
+            if visible:
                 item["attempt"].update(score=at.score, maxScore=at.max_score)
-            item["questions"] = questions(at.assessment, reveal=released and at.assessment.show_answers)
+            reveal = graded and ended and test.show_answers
+            item["questions"] = questions(test, reveal=reveal)
+            if reveal and not test.show_explanations:
+                for question in item["questions"]:
+                    question.pop("explanation", None)
     return JsonResponse({"assessments": list(result.values()), "serverNow": timezone.now().isoformat()})
 
 @never_cache

@@ -1,4 +1,6 @@
 """Teacher-only online results. Keep pupil searches out of URLs."""
+from collections import defaultdict
+
 from django.http import JsonResponse, HttpResponse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
@@ -23,6 +25,45 @@ def template(request, year, start):
     return response
 
 
+def summarize(rows):
+    marks = [10 * r["score"] / r["total"] for r in rows
+             if r["score"] is not None and r["total"]]
+    return {
+        "examCount": len({row["exam"] for row in rows}),
+        "submissions": len(rows),
+        "graded": len(marks),
+        "average": round(sum(marks) / len(marks), 2) if marks else None,
+        "best": round(max(marks), 2) if marks else None,
+    }
+
+
+def breakdown(pupils, rows):
+    by_class = defaultdict(list)
+    by_pupil = defaultdict(list)
+    for row in rows:
+        by_class[row["classCode"]].append(row)
+        by_pupil[row["classCode"], row["code"]].append(row)
+    counts = defaultdict(int)
+    students = []
+    for pupil in pupils:
+        code = pupil.roster.class_code
+        counts[code] += 1
+        own = by_pupil[code, pupil.student_code]
+        students.append({
+            "classCode": code, "code": pupil.student_code, "name": pupil.display_name,
+            "lastSubmission": own[0]["date"] if own else None, **summarize(own),
+        })
+    classes = []
+    for code, size in counts.items():
+        subset = by_class[code]
+        participants = len({row["code"] for row in subset})
+        classes.append({
+            "classCode": code, "students": size, "participants": participants,
+            "participationRate": 100 * participants / size, **summarize(subset),
+        })
+    return classes, students
+
+
 @private
 @require_POST
 def results(request, year, start):
@@ -37,22 +78,28 @@ def results(request, year, start):
     tests = Assessment.objects.filter(
         **scope, status__in=["published", "closed"]
     ).order_by("-pk")
-    rows = []
-    attempts = AssessmentAttempt.objects.filter(
-        assessment__in=tests, student__in=pupils, submitted__isnull=False,
-        student__roster_id=F("assessment__roster_id")).select_related("student__roster", "assessment").order_by("-submitted", "-pk")
     params = request.POST
     search = params.get("search", "").strip().casefold()
     first, last = params.get("from", ""), params.get("to", "")
+    exams = list(tests.values("id", "title", classCode=F("roster__class_code")))
+    if params.get("exam"):
+        tests = tests.filter(pk__in=[e["id"] for e in exams if str(e["id"]) == params["exam"]])
+        pupils = pupils.filter(roster_id__in=tests.values("roster_id"))
+    # Date filters affect submissions only. Keep matched pupils without submissions.
+    pupils = [
+        p for p in pupils.select_related("roster").order_by("roster__class_code", "student_code")
+        if search in (p.display_name + " " + p.student_code).casefold()
+    ]
+    rows = []
+    attempts = AssessmentAttempt.objects.filter(
+        assessment__in=tests, student__in=pupils, submitted__isnull=False,
+        student__roster_id=F("assessment__roster_id")
+    ).select_related("student__roster", "assessment").order_by("-submitted", "-pk")
     for a in attempts:
         stamp = timezone.localtime(a.submitted)
         day = stamp.date().isoformat()
         student = a.student
-        if params.get("exam") and str(a.assessment_id) != params["exam"]:
-            continue
         if day < first or (last and day > last):
-            continue
-        if search and search not in (student.display_name + " " + student.student_code).casefold():
             continue
         rows.append(dict(id=a.pk, exam=a.assessment_id, title=a.assessment.title,
                          classCode=student.roster.class_code,
@@ -76,14 +123,17 @@ def results(request, year, start):
         100 * row["score"] / row["total"] for row in rows
         if row["score"] is not None and row["total"]
     ]
+    class_stats, pupil_stats = breakdown(pupils, rows)
     return JsonResponse({
         "rows": rows,
-        "exams": list(tests.values("id", "title", classCode=F("roster__class_code"))),
-        "size": pupils.count(),
+        "exams": exams,
+        "size": len(pupils),
         "totalSubmissions": len(rows),
         "graded": len(scores),
         "average": sum(scores) / len(scores) if scores else None,
         "highScoreRate": 100 * sum(score >= 80 for score in scores) / len(scores) if scores else None,
         "examCount": len({row["exam"] for row in rows}),
         "participants": len({(row["classCode"], row["code"]) for row in rows}),
+        "classStats": class_stats,
+        "studentStats": pupil_stats,
     })

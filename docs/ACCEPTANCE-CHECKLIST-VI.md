@@ -102,3 +102,11 @@ Checklist này dùng cho một giáo viên nghiệm thu trên dữ liệu mẫu.
 - [ ] Sau khi triển khai, kiểm tra phiên ẩn danh, đăng nhập, tải lại trang chi tiết, mở liên kết học sinh và tải Word bằng dữ liệu thử.
 
 Xem [quy trình kiểm tra bản phát hành](RELEASE-CHECKS.md).
+
+## Tiến độ, công bố kết quả và nhắc nộp
+
+- [ ] Mở liên kết lớp và liên kết riêng trên điện thoại. Chỉ liên kết riêng hiển thị tiến độ và lịch sử cá nhân.
+- [ ] Thử ẩn điểm, công bố ngay sau chấm và công bố sau khi đóng. Kiểm tra riêng đáp án, lời giải và nhận xét tự luận.
+- [ ] Cho làm lại hai lần, kiểm tra lý do được chia sẻ và lý do riêng. Đối chiếu điểm từng lần với bảng theo lớp và theo học sinh.
+- [ ] Lọc lớp, đề và ngày. Kiểm tra học sinh chưa nộp và học sinh trùng mã ở hai lớp.
+- [ ] Sao chép nhắc chung và riêng cho đề thi và ôn tập. Kiểm tra liên kết chung không có thông tin cá nhân, đề đóng không còn nút nhắc.

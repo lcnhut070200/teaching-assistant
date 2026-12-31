@@ -373,7 +373,11 @@ with transaction.atomic():
   await item.getByText(/Đã đóng/).waitFor();
 
   await teacher.goto(origin + "?year=2026&step=results");
-  await teacher.getByText("An (001)", { exact: true }).waitFor();
+  await teacher.getByRole("cell", {name:"An (001)",exact:true}).waitFor();
+  await teacher.getByText(/^Tổng hợp theo lớp/).click();
+  await teacher.getByText(/^Chi tiết theo học sinh/).click();
+  await teacher.locator("details").getByText("An (001)", {exact:true}).waitFor();
+  await teacher.locator("details").getByText(/\(002\)/).waitFor();
   const history = await capture(teacher, teacher.locator("main"));
   const download = teacher.waitForEvent("download");
   await teacher.getByRole("button", { name: /Tải Excel/ }).click();

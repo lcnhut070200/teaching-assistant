@@ -267,3 +267,23 @@ class PracticeTest(TestCase):
         self.other_student.save()
         self.assertEqual(self.create(classes='["4A","4B"]').status_code, 400)
         self.assertFalse(PracticeSet.objects.exists())
+
+    def test_history_is_private_newest_first_and_retry_safe(self):
+        self.publish()
+        self.submit()
+        self.submit()
+        other = self.roster.students.create(student_code="S2", display_name="Binh")
+        token = credential(self.roster, other)
+        self.submit(token=token, requestId="peer")
+        result = self.submit(requestId="second", answers=json.dumps([
+            dict(question=self.question_id, selected=[self.bad])
+        ])).json()["sets"][0]
+        history = result["history"]
+        self.assertEqual([(r["attemptNo"], r["score"], r["maxScore"]) for r in history],
+                         [(2, 0, 2), (1, 2, 2)])
+        self.assertTrue(all(r["submittedAt"] and "answers" not in r for r in history))
+        peer = self.visitor.post(self.endpoint, dict(self.access, token=token)).json()["sets"][0]
+        self.assertEqual(len(peer["history"]), 1)
+        self.assertEqual(peer["history"][0]["score"], 2)
+        public = self.visitor.post(self.endpoint, {"join": "join"}).json()["sets"][0]
+        self.assertNotIn("history", public)

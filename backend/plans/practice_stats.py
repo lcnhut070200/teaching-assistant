@@ -87,6 +87,7 @@ def practice_stats(request, year, start, practice_id):
     questions.sort(key=lambda q: q["accuracy"] if q["accuracy"] is not None else 101)
     latest = [x["latest"] for x in rows if x["attempts"]]
     data = {
+        "open": item.status == "published" and (not item.due_at or item.due_at > timezone.now()),
         "title": item.title, "classCode": item.roster.class_code, "totalStudents": len(rows),
         "completed": len(latest), "attempts": sum(x["attempts"] for x in rows),
         "average": round(sum(latest) / len(latest), 1) if latest else None,
