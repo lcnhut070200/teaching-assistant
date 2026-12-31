@@ -1,4 +1,4 @@
-import { pageTabs } from "./components/layout/PageChrome";
+import { PageToolbar, pageTabs } from "./components/layout/PageChrome";
 import { useEffect, useState } from "react";
 import { Download, RefreshCw, Save } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -175,21 +175,24 @@ export function Homeroom({
         <>
           {(!query.data?.enabled ||
             (tab !== "expenses" && tab !== "students")) && (
-            <Card>
-              <CardContent className="flex flex-wrap items-end gap-3 pt-5">
-                <div className="grid gap-1">
-                  <Label htmlFor="homeroom-date">Ngày xem</Label>
-                  <DatePicker
-                    id="homeroom-date"
-                    disabled={locked}
-                    value={date}
-                    onDateChange={(value) => {
-                      save.reset();
-                      setDate(value);
-                    }}
-                  />
-                </div>
+            <PageToolbar className="items-end gap-3">
+              <div className="grid w-full min-w-0 gap-2 sm:w-44">
+                <Label htmlFor="homeroom-date">Ngày xem</Label>
+                <DatePicker
+                  id="homeroom-date"
+                  disabled={locked}
+                  value={date}
+                  onDateChange={(value) => {
+                    save.reset();
+                    setDate(value);
+                  }}
+                />
+              </div>
+              <div className="grid w-full min-w-0 gap-2 sm:w-44">
+                <Label htmlFor="homeroom-period">Khoảng báo cáo</Label>
                 <Choice
+                  id="homeroom-period"
+                  className="w-full"
                   label="Khoảng báo cáo"
                   disabled={locked}
                   options={["Theo tuần", "Theo tháng"]}
@@ -199,7 +202,10 @@ export function Homeroom({
                     setPeriod(i === 0 ? "week" : "month");
                   }}
                 />
+              </div>
+              <div className="flex w-full flex-wrap gap-2 sm:w-auto">
                 <Button
+                  className="max-sm:w-full"
                   variant="outline"
                   onClick={() => void query.refetch()}
                   disabled={locked || query.isFetching}
@@ -210,7 +216,7 @@ export function Homeroom({
                   !locked &&
                   !query.error &&
                   !query.isFetching && (
-                    <>
+                    <div className="flex gap-2 max-sm:w-full max-sm:*:flex-1">
                       <a
                         className={buttonVariants({ variant: "outline" })}
                         href={`/api/${path}&format=csv`}
@@ -222,10 +228,10 @@ export function Homeroom({
                         classCode={classCode}
                         data={query.data}
                       />
-                    </>
+                    </div>
                   )}
-              </CardContent>
-            </Card>
+              </div>
+            </PageToolbar>
           )}
           {dirty && (
             <Notice tone="warning" title="Có thay đổi chưa lưu">

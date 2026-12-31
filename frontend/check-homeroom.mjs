@@ -290,6 +290,31 @@ try {
   });
   await csv("002,Bình,2026-10-01,2026-10-31,1,0,0,0");
   const overview = await capture(teacher, section);
+  for (const width of [1400, 768, 375, 320]) {
+    await teacher.setViewportSize({ width, height: 900 });
+    const toolbar = teacher.locator("#homeroom-period").locator("../..");
+    const metrics = await toolbar.evaluate((node) => {
+      const box = node.getBoundingClientRect();
+      const labels = [...node.querySelectorAll("label")];
+      const date = node.querySelector('[data-slot="input-group"]').getBoundingClientRect();
+      const period = node.querySelector("#homeroom-period").getBoundingClientRect();
+      return {
+        linked: labels.length === 2 && labels.every(label => label.control),
+        top: labels[0].getBoundingClientRect().top - box.top,
+        bottom: box.bottom - node.lastElementChild.getBoundingClientRect().bottom,
+        aligned: widthCheck(),
+        fits: node.scrollWidth <= node.clientWidth && box.right <= innerWidth,
+      };
+      function widthCheck() {
+        return innerWidth < 640 ? date.bottom < period.top : date.bottom === period.bottom;
+      }
+    });
+    assert(metrics.linked && metrics.aligned && metrics.fits, JSON.stringify(metrics));
+    assert(Math.abs(metrics.top - metrics.bottom) <= 1, JSON.stringify(metrics));
+    if (process.argv.includes("--screenshots"))
+      await toolbar.screenshot({path: "/tmp/homeroom-toolbar-" + width + ".png"});
+  }
+  await teacher.setViewportSize({width:1400,height:1040});
   const refresh = button(timeline, "Làm mới nhật ký");
   const route = "**/activity/**";
   await teacher.route(route, (r) => r.abort(), { times: 1 });

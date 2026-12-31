@@ -44,6 +44,7 @@ export type Lesson = [number, number, number, number, number, number, string?];
 const days = ["Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy"];
 const sessions = ["Sáng", "Chiều"];
 export function Choice({
+  id,
   className,
   label,
   options,
@@ -51,6 +52,7 @@ export function Choice({
   change,
   disabled,
 }: {
+  id?: string;
   className?: string;
   label: string;
   options: string[];
@@ -67,7 +69,7 @@ export function Choice({
         if (n !== null) change(n);
       }}
     >
-      <SelectTrigger className={className} aria-label={label}>
+      <SelectTrigger id={id} className={className} aria-label={label}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent alignItemWithTrigger={false}>
