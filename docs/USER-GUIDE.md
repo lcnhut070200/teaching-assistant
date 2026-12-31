@@ -371,7 +371,7 @@ In **Ôn tập**, search by title or filter by class and status. Each pupil coun
 3. Mark each student as **Present**, **Absent**, **Late** or **Excused**.
 4. Open **Profile and history** to enter private notes, groups, class roles and seats.
 5. Select **Save attendance and notes**. Corrections retain an attendance change history.
-6. Choose a weekly or monthly report, then select **Download CSV** or **Print report**.
+6. Under **Khoảng báo cáo**, select **Theo tuần** or **Theo tháng**. The report covers the week or month containing **Ngày xem**. Choose **Tải CSV** to download or **In báo cáo** to print. On phones, these actions appear below the filters.
 
 > **Note:** Homeroom notes are restricted to authorized teachers. Public student links never expose them.
 

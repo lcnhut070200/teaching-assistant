@@ -436,7 +436,7 @@ Trong **Ôn tập**, tìm theo tên hoặc lọc theo lớp và trạng thái. M
 3. Chọn trạng thái **Có mặt**, **Vắng**, **Muộn** hoặc **Có phép** cho từng học sinh.
 4. Mở **Hồ sơ và lịch sử** để nhập ghi chú riêng, tổ, vai trò ban cán sự và chỗ ngồi.
 5. Chọn **Lưu điểm danh và ghi chú**. Có thể sửa lại trạng thái, hệ thống giữ lịch sử thay đổi.
-6. Chọn báo cáo theo tuần hoặc tháng, rồi chọn **Tải CSV** hoặc **In báo cáo**.
+6. Trong **Khoảng báo cáo**, chọn **Theo tuần** hoặc **Theo tháng**. Báo cáo dùng tuần hoặc tháng chứa **Ngày xem**. Chọn **Tải CSV** hoặc **In báo cáo**. Trên điện thoại, các nút nằm dưới bộ lọc.
 
 > **Lưu ý:** Ghi chú chủ nhiệm chỉ giáo viên được phân quyền xem. Liên kết học sinh công khai không hiển thị dữ liệu này.
 
