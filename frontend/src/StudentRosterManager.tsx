@@ -2,7 +2,19 @@ import { pageTabs, SearchField } from "./components/layout/PageChrome";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "./components/ui/tabs";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, Pencil, Trash2, Undo2, Shuffle } from "lucide-react";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "./components/ui/popover";
+import {
+  Ellipsis,
+  Download,
+  Pencil,
+  Trash2,
+  Undo2,
+  Shuffle,
+} from "lucide-react";
 import { api } from "./lib/api";
 import {
   Dialog,
@@ -132,6 +144,7 @@ function ClassRoster({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [pending, setPending] = useState<"undo" | "clear">();
   const [section, setSection] = useState(() => {
     const value = new URL(location.href).searchParams.get("section");
@@ -160,6 +173,7 @@ function ClassRoster({
       <p role="status">Đang tải danh sách…</p>
     );
   function reset() {
+    setToolsOpen(false);
     setPreview(undefined);
     setApproved(false);
     setError("");
@@ -307,7 +321,7 @@ function ClassRoster({
               </DialogFooter>
             </DialogContent>
           </Dialog>
-          {error && !removal && !editing && (
+          {error && !removal && !editing && !pending && (
             <Notice tone="error" title="Không thể cập nhật danh sách">
               {error}
             </Notice>
@@ -552,8 +566,8 @@ function ClassRoster({
           <Card className="min-w-0">
             <CardHeader className="flex flex-wrap items-center justify-between gap-3">
               <CardTitle>Danh sách học sinh</CardTitle>
-              {!preview && !pending && (
-                <div className="flex flex-wrap gap-2">
+              {!preview && (
+                <div className="grid w-full grid-cols-1 gap-2 min-[380px]:grid-cols-2 sm:flex sm:w-auto sm:flex-wrap sm:justify-end">
                   <Button disabled={busy} onClick={() => switchMode(false)}>
                     Nhập từ Excel
                   </Button>
@@ -566,7 +580,10 @@ function ClassRoster({
                   </Button>
                   {data.students.length > 0 && (
                     <a
-                      className={buttonVariants({ variant: "outline" })}
+                      className={buttonVariants({
+                        variant: "outline",
+                        className: "max-sm:w-full",
+                      })}
                       href={"/api/" + path + "&xlsx=1"}
                       download
                     >
@@ -574,45 +591,91 @@ function ClassRoster({
                       Tải danh sách Excel
                     </a>
                   )}
-                  {data.canUndo && (
-                    <Button
-                      variant="outline"
-                      disabled={busy}
-                      onClick={() => setPending("undo")}
-                    >
-                      <Undo2 />
-                      Hoàn tác
-                    </Button>
+                  {(data.canUndo || data.students.length > 0) && (
+                    <Popover open={toolsOpen} onOpenChange={setToolsOpen}>
+                      <PopoverTrigger
+                        render={<Button variant="outline" disabled={busy} />}
+                      >
+                        <Ellipsis aria-hidden /> Thao tác khác
+                      </PopoverTrigger>
+                      <PopoverContent
+                        align="end"
+                        aria-label="Thao tác với danh sách"
+                        className="w-52 gap-1"
+                      >
+                        {data.canUndo && (
+                          <Button
+                            variant="ghost"
+                            className="justify-start"
+                            onClick={() => {
+                              reset();
+                              setPending("undo");
+                            }}
+                          >
+                            <Undo2 aria-hidden />
+                            Hoàn tác
+                          </Button>
+                        )}
+                        {data.students.length > 0 && (
+                          <Button
+                            variant="destructive"
+                            className="justify-start"
+                            onClick={() => {
+                              reset();
+                              setPending("clear");
+                            }}
+                          >
+                            <Trash2 aria-hidden />
+                            Xóa danh sách
+                          </Button>
+                        )}
+                      </PopoverContent>
+                    </Popover>
                   )}
                 </div>
               )}
             </CardHeader>
-            <CardContent>
-              {pending && !preview && (
-                <Notice
-                  tone="warning"
-                  title={
-                    pending === "undo"
-                      ? "Hoàn tác thay đổi danh sách gần nhất? Liên kết sẽ đổi và bài nộp của học sinh mới thêm sẽ bị xóa."
-                      : "Xóa vĩnh viễn danh sách, bài tập và mọi bài nộp của lớp " +
-                        classCode +
-                        "?"
-                  }
-                >
-                  <div className="flex gap-2">
-                    <Button
-                      variant="outline"
-                      disabled={busy}
-                      onClick={() => setPending(undefined)}
-                    >
+            <CardContent className="grid min-w-0 gap-2">
+              <Dialog
+                open={!!pending}
+                onOpenChange={(open) => {
+                  if (!open && !busy) reset();
+                }}
+              >
+                <DialogContent showCloseButton={!busy}>
+                  <DialogHeader>
+                    <DialogTitle>
+                      {pending === "clear"
+                        ? "Xóa danh sách lớp " + classCode + "?"
+                        : "Hoàn tác thay đổi danh sách lớp " + classCode + "?"}
+                    </DialogTitle>
+                    <DialogDescription>
+                      {pending === "clear"
+                        ? "Bạn sẽ xóa vĩnh viễn danh sách " +
+                          data.students.length +
+                          " học sinh, bài tập và mọi bài nộp của lớp này. Không thể hoàn tác."
+                        : "Danh sách sẽ trở về trước lần thay đổi gần nhất. Liên kết sẽ đổi và bài nộp của học sinh mới thêm sẽ bị xóa."}
+                    </DialogDescription>
+                  </DialogHeader>
+                  {error && (
+                    <Notice tone="error" title="Không thể cập nhật danh sách">
+                      {error}
+                    </Notice>
+                  )}
+                  <DialogFooter>
+                    <Button variant="outline" disabled={busy} onClick={reset}>
                       Hủy
                     </Button>
-                    <Button disabled={busy} onClick={() => submit(pending)}>
-                      Xác nhận
+                    <Button
+                      variant={pending === "clear" ? "destructive" : "default"}
+                      disabled={busy}
+                      onClick={() => pending && submit(pending)}
+                    >
+                      {pending === "clear" ? "Xóa vĩnh viễn" : "Xác nhận"}
                     </Button>
-                  </div>
-                </Notice>
-              )}
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
               {data.students.length ? (
                 <>
                   <SearchField
@@ -683,23 +746,6 @@ function ClassRoster({
             classCode={classCode}
             version={data.version}
           />
-          {data.students.length > 0 && !pending && (
-            <details>
-              <summary className="cursor-pointer text-sm">
-                Quản lý dữ liệu lớp
-              </summary>
-              <Button
-                variant="destructive"
-                disabled={busy}
-                onClick={() => {
-                  setPending("clear");
-                  window.scrollTo(0, 0);
-                }}
-              >
-                Xóa danh sách
-              </Button>
-            </details>
-          )}
         </TabsContent>
         <TabsContent value="assign" keepMounted>
           {!data.students.length && (

@@ -172,6 +172,13 @@ try {
   await confirmRoster();
   await button("Sửa Nguyễn Thị Bình").waitFor();
   await shot("03-students");
+  await click("Thao tác khác");
+  await click("Xóa danh sách");
+  await p.getByRole("dialog").getByText(/Xóa danh sách lớp 4A/).waitFor();
+  await shot("roster-clear");
+  await click("Hủy");
+  await dialogClosed();
+  await button("Sửa Nguyễn Thị Bình").waitFor();
   await p.getByLabel("Tìm học sinh").fill("binh");
   await click("Sửa Nguyễn Thị Bình");
   await p.locator("#student-group").fill("Tổ 1");
@@ -206,6 +213,7 @@ try {
   await click("Xóa Nguyễn Thị Bình (001)");
   await click("Xóa khỏi lớp");
   await dialogClosed();
+  await click("Thao tác khác");
   await click("Hoàn tác");
   await click("Xác nhận");
   await button("Sửa Nguyễn Thị Bình").waitFor();
@@ -261,7 +269,8 @@ try {
   const picker = p.locator("header").getByRole("combobox", { name: "Năm học đang chọn", exact: true });
   await picker.click();
   await p.getByRole("option", { name: "2026 – 2027 (đã thiết lập)" }).click();
-  await p.getByText(/Năm học đã được thiết lập/).waitFor();
+  await button("Sửa lớp 4A").waitFor();
+  await shot("year-edit");
   assert.equal(await p.locator("#firstMonday").inputValue(), "2026-09-09");
   await button("Sửa lớp 4A").waitFor();
   for (const code of ["3B", "4A"]) {

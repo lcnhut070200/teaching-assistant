@@ -78,69 +78,99 @@ export function Roster({
           </Button>
         )}
       </div>
-      <p className="text-sm text-muted-foreground">
-        {classesOnly
-          ? "Chọn “Thêm lớp” và nhập tên lớp. Sau khi lưu, bạn có thể thêm học sinh ngay."
-          : "Chọn tên lớp để nhập số tiết mỗi tuần theo phân phối chương trình. Các lớp cùng khối dùng chung số tiết."}
-      </p>
+      {(!classesOnly || !classes.length || !manage) && (
+        <p className="text-sm text-muted-foreground">
+          {!classesOnly
+            ? "Chọn tên lớp để nhập số tiết mỗi tuần theo phân phối chương trình. Các lớp cùng khối dùng chung số tiết."
+            : classes.length
+              ? "Lưu lớp học trước khi thêm học sinh."
+              : "Chọn “Thêm lớp” để tạo lớp hoặc dùng lại tên lớp có sẵn."}
+        </p>
+      )}
       {grades.map((grade) => (
-        <div key={grade} className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-medium">Khối {grade}</span>
-          {classes
-            .filter((name) => name[0] === grade)
-            .map((name) => {
-              const count = counts.get(name) ?? 0;
-              const target = targets[name];
-              if (classesOnly)
-                return (
-                  <div
-                    key={name}
-                    className="flex flex-wrap gap-2 rounded-xl border p-3 items-center"
-                  >
-                    <Button
-                      type="button"
-                      variant="outline"
-                      aria-label={"Sửa lớp " + name}
-                      onClick={() => setEditing(name)}
+        <div
+          key={grade}
+          className={
+            classesOnly
+              ? "grid gap-2 sm:grid-cols-[4rem_minmax(0,1fr)]"
+              : "flex flex-wrap items-center gap-2"
+          }
+        >
+          <span
+            className={
+              classesOnly
+                ? "text-sm font-medium sm:pt-4"
+                : "text-sm font-medium"
+            }
+          >
+            Khối {grade}
+          </span>
+          <div
+            className={
+              classesOnly
+                ? "grid min-w-0 gap-2 sm:grid-cols-[repeat(auto-fill,minmax(min(100%,21rem),1fr))]"
+                : "contents"
+            }
+          >
+            {classes
+              .filter((name) => name[0] === grade)
+              .map((name) => {
+                const count = counts.get(name) ?? 0;
+                const target = targets[name];
+                if (classesOnly)
+                  return (
+                    <div
+                      key={name}
+                      className="flex flex-wrap gap-2 rounded-xl border p-2 items-center"
                     >
-                      {name}
-                      <Pencil aria-hidden />
-                    </Button>
-                    <Badge
-                      variant={homeroom === name ? "default" : "secondary"}
-                    >
-                      {homeroom === name ? "Chủ nhiệm" : "Bộ môn"}
-                    </Badge>
-                    {manage && (
                       <Button
                         type="button"
-                        variant="link"
-                        onClick={() => manage(name)}
+                        variant="outline"
+                        aria-label={"Sửa lớp " + name}
+                        onClick={() => setEditing(name)}
                       >
-                        Quản lý học sinh
+                        {name}
+                        <Pencil aria-hidden />
                       </Button>
+                      <Badge
+                        variant={homeroom === name ? "default" : "secondary"}
+                      >
+                        {homeroom === name ? "Chủ nhiệm" : "Bộ môn"}
+                      </Badge>
+                      {manage && (
+                        <Button
+                          type="button"
+                          variant="link"
+                          className="ml-auto"
+                          onClick={() => manage(name)}
+                        >
+                          Quản lý học sinh
+                        </Button>
+                      )}
+                    </div>
+                  );
+                return (
+                  <Button
+                    type="button"
+                    key={name}
+                    variant={count === target ? "secondary" : "outline"}
+                    aria-label={"Sửa lớp " + name}
+                    aria-describedby={
+                      classesOnly ? undefined : "roster-" + name
+                    }
+                    onClick={() => setEditing(name)}
+                  >
+                    {name}{" "}
+                    {!classesOnly && (
+                      <span id={"roster-" + name} className="tabular-nums">
+                        {target ? `${count}/${target}` : "Chưa xếp lịch"}
+                      </span>
                     )}
-                  </div>
+                    <Pencil aria-hidden />
+                  </Button>
                 );
-              return (
-                <Button
-                  type="button"
-                  key={name}
-                  variant={count === target ? "secondary" : "outline"}
-                  aria-label={"Sửa lớp " + name}
-                  aria-describedby={classesOnly ? undefined : "roster-" + name}
-                  onClick={() => setEditing(name)}
-                >
-                  {name}{" "}
-                  {!classesOnly && (
-                    <span id={"roster-" + name} className="tabular-nums">
-                      {target ? `${count}/${target}` : "Chưa xếp lịch"}
-                    </span>
-                  )}
-                  <Pencil aria-hidden />
-                </Button>
-              );
-            })}
+              })}
+          </div>
         </div>
       ))}
       <Dialog

@@ -228,7 +228,7 @@ Chọn **Thêm học sinh**, nhập họ tên, mã học sinh và nhóm, sau đ�
 ### Hoàn tác hoặc xóa
 
 - **Hoàn tác** khôi phục danh sách trước đó và đổi liên kết học sinh.
-- **Quản lý dữ liệu lớp → Xóa danh sách** xóa danh sách, bài tập và bài nộp của lớp sau bước xác nhận.
+- **Xóa danh sách** trong nhóm công cụ quản lý danh sách xóa danh sách, bài tập và bài nộp của lớp sau bước xác nhận.
 
 ## 6. Giao bài và nhận bài nộp
 

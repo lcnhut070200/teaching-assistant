@@ -414,12 +414,17 @@ export function PlanForm({
                 : "grid gap-4"
             }
           >
-            <div className="grid gap-4 sm:grid-cols-2">
-              {classesOnly && (
+            <div
+              className={
+                classesOnly
+                  ? "grid gap-4 sm:max-w-md"
+                  : "grid gap-4 sm:grid-cols-2"
+              }
+            >
+              {classesOnly && !config.year && (
                 <p className="text-sm text-muted-foreground">
-                  {config.year
-                    ? "Năm học đã được thiết lập. Bạn đang chỉnh sửa dữ liệu hiện có."
-                    : "Để đổi năm học, chọn năm trên thanh điều hướng ở đầu trang."}
+                  Chọn ngày học đầu tiên theo lịch của trường. Tuần 2 bắt đầu
+                  vào thứ Hai kế tiếp.
                 </p>
               )}
               <form.Field name="monday">
@@ -464,15 +469,16 @@ export function PlanForm({
                 }}
               </form.Field>
             </div>
-            <p className="text-muted-foreground">
-              {classesOnly && config.year
-                ? "Thêm lớp để quản lý học sinh ngay. Bạn có thể xếp lịch sau khi tải tài liệu."
-                : config.year
+            {classesOnly && config.year && <hr />}
+            {!classesOnly && (
+              <p className="text-muted-foreground">
+                {config.year
                   ? "Tuần chưa lưu dùng lịch mới. Nếu đổi lớp hoặc số tiết, bạn có thể cập nhật từng khối trong lịch tuần đã lưu ở bước Xem trước."
                   : schoolStep
                     ? "Chọn ngày học đầu tiên theo lịch trường. Nếu bắt đầu giữa tuần, tuần 2 tính từ thứ Hai kế tiếp."
                     : "Tuần học được tính từ ngày này. Thêm lớp và xếp lịch dạy theo thời khóa biểu của trường."}
-            </p>
+              </p>
+            )}
           </div>
         ) : (
           <form.Field name="monday">

@@ -194,7 +194,7 @@ This is a separate **weekly report** branch. It is not required to create classe
 
 ### Undo and clear
 
-**Undo latest import** restores the previous confirmed roster and rotates student links. **Quản lý dữ liệu lớp → Xóa danh sách** removes the roster, assignments and submissions after confirmation.
+**Undo latest import** restores the previous confirmed roster and rotates student links. **Xóa danh sách** trong nhóm công cụ quản lý danh sách removes the roster, assignments and submissions after confirmation.
 
 ## 6. Create assignments and receive submissions
 
