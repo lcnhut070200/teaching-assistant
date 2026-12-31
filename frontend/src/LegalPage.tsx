@@ -1,7 +1,6 @@
 import { LEGAL_VERSION } from "./legalVersion";
 
-const source =
-  "https://github.com/lcnhut070200/teaching-assistant/tree/v1.5.0";
+const source = "https://github.com/lcnhut070200/teaching-assistant/tree/v1.5.1";
 const pages = {
   terms: {
     title: "Điều khoản sử dụng",
@@ -96,7 +95,7 @@ export default function LegalPage({ kind }: { kind: keyof typeof pages }) {
         ))}
         {kind === "licenses" && (
           <div className="mt-6 grid gap-3 underline underline-offset-4">
-            <a href={source}>Mã nguồn phiên bản đang chạy (v1.5.0)</a>
+            <a href={source}>Mã nguồn phiên bản đang chạy (v1.5.1)</a>
             <a href={source.replace("/tree/", "/blob/") + "/LICENSE"}>
               GNU AGPL v3
             </a>
@@ -110,7 +109,6 @@ export default function LegalPage({ kind }: { kind: keyof typeof pages }) {
           </div>
         )}
       </main>
-      <LegalLinks />
     </>
   );
 }

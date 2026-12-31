@@ -220,6 +220,7 @@ try {
 
   if (process.argv.includes("--screenshots")) {
     const folder = resolve(root, "docs/user-guide/screenshots");
+    writeFileSync(resolve(folder, "21-retake.png"), teacherShot);
     writeFileSync(resolve(folder, "student-history.png"), historyShot);
     writeFileSync(resolve(folder, "22-retry.png"), retryShot);
   }

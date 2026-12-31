@@ -1,4 +1,3 @@
-import { LegalLinks } from "../../LegalPage";
 import { useEffect, useId, type ReactNode } from "react";
 import { BookOpen, type LucideIcon } from "lucide-react";
 import {
@@ -159,7 +158,6 @@ export function AppLayout({
         >
           {children}
         </main>
-        <LegalLinks />
       </>
     );
   return (
@@ -177,7 +175,6 @@ export function AppLayout({
         >
           {children}
         </div>
-        <LegalLinks />
       </SidebarInset>
     </SidebarProvider>
   );

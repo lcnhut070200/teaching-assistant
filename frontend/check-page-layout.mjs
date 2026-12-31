@@ -106,6 +106,7 @@ try {
             ).length,
           ];
         });
+        assert.equal(await p.locator('a[href="/licenses"]').count(), 0);
         ref ??= metrics;
         assert.deepEqual(
           metrics,
@@ -119,7 +120,7 @@ try {
         )
           await p.screenshot({
             path:
-              "../docs/user-guide/screenshots/" +
+              import.meta.dirname + "/../docs/user-guide/screenshots/" +
               {
                 utilities: "39-utilities",
                 files: "05-materials",

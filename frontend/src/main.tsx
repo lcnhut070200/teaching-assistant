@@ -6,7 +6,7 @@ import { Button } from "./components/ui/button";
 const AuthForm = lazy(() => import("./AuthForm"));
 import { FieldError } from "./components/ui/field";
 import { api } from "./lib/api";
-import LegalPage from "./LegalPage";
+import LegalPage, { LegalLinks } from "./LegalPage";
 const SharedExam = lazy(() => import("./SharedExam"));
 const StudentPage = lazy(() => import("./StudentPage"));
 
@@ -90,29 +90,32 @@ function SessionApp() {
       </Suspense>
     );
   return (
-    <AppLayout actions={<ThemePicker />}>
-      {user === undefined ? (
-        <div role="status">
-          {error ? (
-            <>
-              <FieldError>{error}</FieldError>
-              <Button onClick={() => session()}>Thử lại</Button>
-            </>
-          ) : (
-            "Đang kiểm tra phiên đăng nhập…"
-          )}
-        </div>
-      ) : (
-        <Suspense fallback={<p role="status">Đang mở biểu mẫu…</p>}>
-          <AuthForm
-            key={String(register)}
-            register={register}
-            switchMode={() => setRegister(!register)}
-            submit={(body) => session(register ? "register" : "login", body)}
-          />
-        </Suspense>
-      )}
-    </AppLayout>
+    <>
+      <AppLayout actions={<ThemePicker />}>
+        {user === undefined ? (
+          <div role="status">
+            {error ? (
+              <>
+                <FieldError>{error}</FieldError>
+                <Button onClick={() => session()}>Thử lại</Button>
+              </>
+            ) : (
+              "Đang kiểm tra phiên đăng nhập…"
+            )}
+          </div>
+        ) : (
+          <Suspense fallback={<p role="status">Đang mở biểu mẫu…</p>}>
+            <AuthForm
+              key={String(register)}
+              register={register}
+              switchMode={() => setRegister(!register)}
+              submit={(body) => session(register ? "register" : "login", body)}
+            />
+          </Suspense>
+        )}
+      </AppLayout>
+      {user === null && <LegalLinks />}
+    </>
   );
 }
 initializeTheme();

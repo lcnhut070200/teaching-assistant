@@ -17,6 +17,15 @@ const multi = Boolean(process.env.MULTI_GRADE);
 const grades = multi ? [1, 4] : [4];
 const notes4 = multi ? "#notes-4" : "#notes";
 let page;
+async function guideShot(name) {
+  if (!process.env.GUIDE) return;
+  await page.mouse.move(1, 1);
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({
+    path: import.meta.dirname + "/../docs/user-guide/screenshots/" + name + ".png",
+    fullPage: true, animations: "disabled", caret: "hide",
+  });
+}
 const button = (name) =>
   page.getByRole(
     "button",
@@ -324,6 +333,7 @@ WeeklyDraft.objects.create(year=year, grade=1, week=14, monday="2026-12-07",
     assert.equal(await button("Xem thay đổi").count(), 0);
     await button("Thứ bảy, Sáng, tiết 1, lớp 1B").waitFor();
   }
+  await guideShot("06-weekly-preview");
   await button("Tiếp tục xuất Word").click();
   for (const grade of grades) {
     const checkbox = page.getByRole("checkbox", {
@@ -335,6 +345,7 @@ WeeklyDraft.objects.create(year=year, grade=1, week=14, monday="2026-12-07",
   }
   await button("Xuất Word mặc định").click();
   await checkReports();
+  await guideShot("08-export");
   if (multi) {
     await page
       .getByRole("region", { name: "Khối 1", exact: true })

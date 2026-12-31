@@ -21,7 +21,20 @@ try {
     const input = (key) => page.locator("#" + key);
     const focus = async (id) =>
       page.waitForFunction((x) => document.activeElement.id === x, id);
+    async function checkFooter(file) {
+      for (const route of ["terms", "privacy", "licenses"]) {
+        await page.locator(`footer a[href="/${route}"]`).waitFor();
+      }
+      if (width === 1280 && process.argv.includes("--screenshots")) {
+        await page.evaluate(() => document.fonts.ready);
+        await page.screenshot({
+          path: import.meta.dirname + "/../docs/user-guide/screenshots/" + file + ".png",
+          fullPage: true, animations: "disabled", caret: "hide",
+        });
+      }
+    }
     await input("username").waitFor();
+    await checkFooter("01-login");
     assert.equal(await errors.count(), 0);
     await input("username").focus();
     await page.keyboard.press("Tab");
@@ -32,6 +45,8 @@ try {
     await click("Đăng nhập");
     await focus("password");
     await click("Đăng ký bằng mã mời");
+    await input("code").waitFor();
+    await checkFooter("07-register");
     assert.equal(await errors.count(), 0);
     await click("Đăng ký");
     await focus("username");
@@ -82,6 +97,11 @@ try {
     assert.equal(posts, 1);
     await input("code").fill("changed");
     assert.equal(await errors.count(), 0);
+    for (const route of ["terms", "privacy", "licenses"]) {
+      await page.goto("http://127.0.0.1:5188/" + route);
+      await page.getByRole("heading", {level: 1}).waitFor();
+      assert.equal(await page.locator('footer a[href="/terms"]').count(), 0);
+    }
     console.log(width, "OK");
   }
 } finally {
