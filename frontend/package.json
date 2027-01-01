@@ -13,7 +13,8 @@
     "check-stories": "node check-stories.mjs && node check-form.mjs",
     "check-ui": "node check-ui.mjs",
     "check-accessibility": "node check-accessibility.mjs",
-    "check-themes": "node check-themes.mjs"
+    "check-themes": "node check-themes.mjs",
+    "check-assistant": "node check-assistant.mjs"
   },
   "keywords": [],
   "author": "",

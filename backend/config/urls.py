@@ -1,13 +1,32 @@
-from plans import results, dashboard, exam_export
-from plans.practice_work import practice_attempt
 from django.urls import path
-from plans import reminders, activity, paper, views, classroom, assessments, assessment_reports, practice, practice_stats, question_import, homeroom, announcements
+from plans import (
+    activity,
+    announcements,
+    assessment_reports,
+    assessments,
+    chatbot,
+    classroom,
+    dashboard,
+    exam_export,
+    homeroom,
+    paper,
+    practice,
+    practice_stats,
+    question_import,
+    reminders,
+    results,
+    views,
+)
 from plans.accounts import session
 from plans.class_access import shared_link
 from plans.class_management import manage_class
+from plans.practice_work import practice_attempt
 
 urlpatterns = [
     path("api/years/<int:start>/classes/", manage_class),
+    path("api/years/<int:start>/chat/", chatbot.chat),
+    path("api/years/<int:start>/chat/inspect/", chatbot.inspect_material),
+    path("api/years/<int:start>/calendar/", chatbot.calendar),
     path("api/years/<int:start>/dashboard/", dashboard.overview),
     path("api/years/<int:start>/results/", results.results),
     path("api/years/<int:start>/assessments/<int:assessment_id>/original/", exam_export.original),

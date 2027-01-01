@@ -4,7 +4,7 @@ Run from the repository root with a local PostgreSQL server, a Python virtual en
 
 ## Verify the candidate
 
-1. Check the candidate diff, including new files. Confirm that the tag includes all Django migrations, frontend imports, tests and guide images. For this release, review migrations 0022 through 0027.
+1. Check the candidate diff, including new files. Confirm that the tag includes all Django migrations, frontend imports, tests and guide images. For this release, review migrations 0029 and 0030.
 2. Run the following checks. The image test uses placeholder services and checks route handling, static assets, the anonymous session and production settings. It does not verify live database or object storage access.
 
 ```sh
@@ -18,6 +18,20 @@ git diff --check
 
 3. With the app on port 5188, run the browser checks listed in the [CI workflow](../.github/workflows/checks.yml) from frontend. Use a disposable local pilot database for integration scripts. The server and test process must use the same database. Run the onboarding and report workflows from frontend so they can locate the virtual environment. Test both MULTI_GRADE=1 and FILES_FIRST=1 separately.
 4. Run Storybook on port 6006 and check stories, themes and accessibility. Review reported Base UI focus guards and test keyboard navigation. See the [teacher checklist](ACCEPTANCE-CHECKLIST-VI.md) and [guide policy](USER-GUIDE-MAINTENANCE.md).
+
+## HTTPS and HSTS
+
+Cloud Run serves the frontend through Django security middleware. The image check verifies HTTPS redirects and response headers on the root page, a deep link, JavaScript and the session API. It also checks two alternative HSTS policies inside isolated processes.
+
+Set these variables separately on each deployment. Development keeps HTTP enabled and HSTS disabled. Staging and production default to one hour for the exact host.
+
+| Variable | Default outside development | Meaning |
+|---|---|---|
+| `SECURE_HSTS_SECONDS` | `3600` | Lifetime in seconds. Zero omits the header. Previously cached policies can persist until expiry. |
+| `SECURE_HSTS_INCLUDE_SUBDOMAINS` | `0` | Use `1` only after confirming HTTPS support for every descendant of the served hostname. |
+| `SECURE_HSTS_PRELOAD` | `0` | Use `1` only with subdomains enabled and at least 31536000 seconds. The header alone does not register a domain. |
+
+Django reports W005 and W021 under the default policy. Review domain ownership before widening the policy. The `.app` top-level domain already enforces HTTPS through browser preload. After release, check the public HTTPS responses for both `/assistant` and `/api/session/` and verify that each returns a single matching Strict-Transport-Security header.
 
 ## Release and recovery
 

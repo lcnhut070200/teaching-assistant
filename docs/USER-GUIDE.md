@@ -34,6 +34,8 @@
 - [14. Import paper scores from CSV](#14-import-paper-scores-from-csv)
 - [15. Common issues](#15-common-issues)
 - [16. Minimum security rules](#16-minimum-security-rules)
+- [17. Teacher assistant](#17-teacher-assistant)
+  - [Floating quick chat](#floating-quick-chat)
 
 ## Start here
 
@@ -474,3 +476,15 @@ Select **Chia sẻ lý do với học sinh** to share the retake reason. It stay
 ## 16. Minimum security rules
 
 Use only the minimum student data needed for class work. Do not share private links. Sign out on shared computers. Delete a roster when it is no longer needed and report suspected link disclosure to the administrator.
+
+## 17. Teacher assistant
+
+Open **Trợ lý** to ask for a quick summary of a teaching week. The assistant reads the saved timetable, weekly drafts, marked holiday periods and teacher-owned calendar events. Example prompts include `Lịch tuần 15` and `Báo giảng tuần 15 đã sẵn sàng chưa?`.
+
+Use **Lịch và nhắc việc** to save a teacher-owned exam or holiday event. Use **Tài liệu** to analyse a PPCT or lesson PDF/DOCX for a grade. Review the preview and warnings before exporting a Word report.
+
+### Floating quick chat
+
+The circular **Mở trợ lý giáo viên** button appears at the lower-right corner of the main screens. The panel includes suggested questions and Enter-to-send input. Select **Báo giảng** or the paperclip. Check the week and grade in the conversation, analyse files and confirm replacements. Scroll down inside chat to export Word or select multiple grades for ZIP. Save files before closing or changing grades.
+
+When the assistant shows **Cần kiểm tra trên trang chi tiết**, use the button under each issue to open the relevant settings, timetable, class, materials or export history. Save changes there and repeat the query. You can also upload missing teaching materials directly in chat.

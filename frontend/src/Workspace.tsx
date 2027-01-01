@@ -33,6 +33,7 @@ import {
   ClipboardCheck,
   LayoutDashboard,
   ChartColumn,
+  Sparkles,
 } from "lucide-react";
 import { AppLayout } from "./components/layout/AppLayout";
 import { ThemePicker } from "./components/shared/ThemePicker";
@@ -61,6 +62,8 @@ import { Homeroom } from "./Homeroom";
 import { ClassHub } from "./ClassHub";
 import { Utilities } from "./Utilities";
 import { Card, CardContent } from "./components/ui/card";
+import { Assistant, type Conversation } from "./Assistant";
+import { QuickChat } from "./QuickChat";
 
 type Job = {
   ready: boolean;
@@ -76,6 +79,7 @@ const items = [
   { id: "paper", label: "Chấm bài giấy", icon: ScanLine },
   { id: "utilities", label: "Tiện ích", icon: Settings },
   { id: "homeroom", label: "Chủ nhiệm", icon: Users },
+  { id: "assistant", label: "Trợ lý", icon: Sparkles },
 ];
 const weeks = Array.from({ length: 35 }, (_, i) => "Tuần " + (i + 1));
 
@@ -239,7 +243,15 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
     remember(year, chosenWeek, id, selection);
     setCurrentPage(id);
   }
+  const [handoff, transfer] = useState<{
+    base: string;
+    history: Conversation;
+    text: string;
+  }>();
   const base = "years/" + year + "/";
+  useEffect(() => {
+    if (active !== "assistant" || handoff?.base !== base) transfer(undefined);
+  }, [page, base]);
   const config = useQuery({ queryKey: [base], queryFn: () => api<Year>(base) });
   const week =
     chosenWeek ??
@@ -409,6 +421,7 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
     global = false,
     shortcut = "",
     code = "",
+    detailWeek?: number,
   ) {
     if (!(await canLeave())) return;
     if (
@@ -435,7 +448,12 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
       chooseClass(config.data.homeroomClass);
     if ((id === "assessments" || id === "practice") && global)
       setExamEntry((n) => n + 1);
-    setPage(id);
+    transfer(undefined);
+    if (detailWeek && (id === "week" || id === "export")) {
+      setWeek(detailWeek);
+      remember(year, detailWeek, id);
+      setCurrentPage(id);
+    } else setPage(id);
     if (shortcut) {
       const url = new URL(location.href);
       url.searchParams.set("open", shortcut);
@@ -562,6 +580,30 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
       }
     >
       <PageNavigation.Provider value={(id) => void navigate(id, true)}>
+        {config.data && active !== "assistant" && (
+          <QuickChat
+            key={base}
+            base={base}
+            week={week}
+            config={config.data}
+            grade={grade}
+            dirty={edits || setup || busy || uploading}
+            setBusy={setUploading}
+            openFiles={openFiles}
+            onNavigate={(id, code, w) => void navigate(id, true, "", code, w)}
+            onOpenAssistant={async (history, text) => {
+              if (!(await canLeave())) return false;
+              const next = history.at(-1)?.answer.week ?? week;
+              transfer({ base, history, text });
+              chooseClass("");
+              setWeek(next);
+              remember(year, next, "assistant");
+              setCurrentPage("assistant");
+              window.scrollTo(0, 0);
+              return true;
+            }}
+          />
+        )}
         <div className="grid min-w-0 gap-5">
           <Dialog
             open={!!pendingYear}
@@ -748,6 +790,29 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
           ) : (
             <>
               {active === "goals" && <Goals onNavigate={navigate} />}
+              {active === "assistant" && (
+                <Assistant
+                  initial={handoff?.base === base ? handoff.history : undefined}
+                  initialText={
+                    handoff?.base === base ? handoff.text : undefined
+                  }
+                  key={base}
+                  base={base}
+                  week={week}
+                  config={config.data}
+                  classes={assessmentClasses}
+                  grade={grade}
+                  setBusy={setUploading}
+                  openFiles={openFiles}
+                  onWeek={(next) => {
+                    setWeek(next);
+                    remember(year, next, active);
+                  }}
+                  onNavigate={(id, code, w) =>
+                    void navigate(id, true, "", code, w)
+                  }
+                />
+              )}
               {active === "home" && (
                 <TeacherHome
                   user={user}

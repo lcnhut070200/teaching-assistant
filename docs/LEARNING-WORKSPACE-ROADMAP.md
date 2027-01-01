@@ -114,3 +114,15 @@ Each slice ships behind tests and a small teacher-facing journey. The English an
 ## Information architecture refactor
 
 See [the implementation plan](INFORMATION-ARCHITECTURE-IMPLEMENTATION-PLAN.md) for the Ezthi-aligned sidebar, class workspace, exam/practice libraries, results dashboard and utilities flow.
+
+## Phase 2H — Teacher assistant (implemented locally)
+
+- Ask for a deterministic weekly timetable, holiday, exam and report summary.
+- Store teacher-owned calendar events for exams and days off.
+- Analyse PPCT and lesson files from the assistant screen using the existing document parser.
+- Create an export job through the existing Word report pipeline after the teacher reviews readiness.
+- Keep an adapter seam for an optional language model. The local implementation does not send files or pupil data to an external model.
+
+The floating chat and full assistant share an inline report form for uploads, Word and ZIP downloads. The selected chat week is independent of the page behind the floating chat.
+
+![Inline report in quick chat](user-guide/screenshots/chat-report.png)

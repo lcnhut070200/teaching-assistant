@@ -11,11 +11,11 @@ INSTALLED_APPS = ["django.contrib.auth", "django.contrib.contenttypes",
                   "django.contrib.sessions", "rest_framework", "plans"]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
-    "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 DATABASES = {"default": {
     "ENGINE": "django.db.backends.postgresql",
@@ -28,6 +28,9 @@ DATABASES = {"default": {
 EXPORT_INLINE = os.getenv("EXPORT_INLINE") == "1"
 CLOUD_RUN_APP = os.getenv("CLOUD_RUN_APP") == "1"
 if CLOUD_RUN_APP:
+    MIDDLEWARE.insert(2, "config.frontend.FrontendMiddleware")
+    WHITENOISE_ROOT = BASE_DIR / "dist"
+    WHITENOISE_INDEX_FILE = True
     required = ("SECRET_KEY", "ALLOWED_HOSTS", "POSTGRES_HOST", "POSTGRES_DB",
                 "POSTGRES_USER", "POSTGRES_PASSWORD", "S3_BUCKET", "S3_ENDPOINT",
                 "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY")
@@ -53,12 +56,25 @@ FILE_UPLOAD_PERMISSIONS = 0o600
 DATA_UPLOAD_MAX_NUMBER_FILES = 1
 SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = not DEBUG
 SECURE_SSL_REDIRECT = not DEBUG
-SECURE_HSTS_SECONDS = 0 if DEBUG else 3600
+SECURE_HSTS_SECONDS = 0
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
-    # Staging does not control sibling deployments or commit a domain to preload.
-    SECURE_HSTS_INCLUDE_SUBDOMAINS = False
-    SECURE_HSTS_PRELOAD = False
+    # Each deployment opts in only after verifying its domain and descendants.
+    seconds = os.getenv("SECURE_HSTS_SECONDS", "3600")
+    if not seconds.isascii() or not seconds.isdecimal() or len(seconds) > 10:
+        raise ImproperlyConfigured("SECURE_HSTS_SECONDS must be a non-negative integer.")
+    SECURE_HSTS_SECONDS = int(seconds)
+    for flag in ("SECURE_HSTS_INCLUDE_SUBDOMAINS", "SECURE_HSTS_PRELOAD"):
+        if os.getenv(flag, "0") not in ("0", "1"):
+            raise ImproperlyConfigured(f"{flag} must be 0 or 1.")
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = os.getenv("SECURE_HSTS_INCLUDE_SUBDOMAINS") == "1"
+    SECURE_HSTS_PRELOAD = os.getenv("SECURE_HSTS_PRELOAD") == "1"
+    if SECURE_HSTS_PRELOAD and (
+        not SECURE_HSTS_INCLUDE_SUBDOMAINS or SECURE_HSTS_SECONDS < 31536000
+    ):
+        raise ImproperlyConfigured(
+            "HSTS preload requires includeSubDomains and max-age of at least one year."
+        )
 if os.getenv("S3_BUCKET"):
     STORAGES = {"default": {"BACKEND": "storages.backends.s3.S3Storage", "OPTIONS": {
         "bucket_name": os.environ["S3_BUCKET"],

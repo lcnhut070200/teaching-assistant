@@ -14,6 +14,7 @@ const pages = new Set([
   "week",
   "export",
   "goals",
+  "assistant",
 ]);
 export function route(url = new URL(location.href)) {
   const [page, child, view] = url.pathname.split("/").slice(1);

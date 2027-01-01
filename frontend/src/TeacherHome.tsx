@@ -227,6 +227,10 @@ export function TeacherHome({
             có thể chuẩn bị đề ngay cả khi chưa tạo lớp.
           </p>
           <div className="mt-2 grid gap-3 sm:flex sm:flex-wrap">
+            <Button size="lg" variant="outline" onClick={() => go("assistant")}>
+              <Sparkles aria-hidden />
+              Hỏi trợ lý
+            </Button>
             <Button size="lg" onClick={() => go("assessments", "import")}>
               <FileUp aria-hidden />
               Tải đề thi lên <Badge variant="secondary">Word / PDF</Badge>

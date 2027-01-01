@@ -51,6 +51,24 @@ class WeeklyDraft(models.Model):
         ]
 
 
+class CalendarEvent(models.Model):
+    """Teacher-owned dates surfaced by the assistant and calendar views."""
+    TYPES = [("exam", "Lịch thi"), ("holiday", "Ngày nghỉ"), ("meeting", "Cuộc họp"), ("reminder", "Nhắc việc"), ("other", "Sự kiện khác")]
+    year = models.ForeignKey(AcademicYear, on_delete=models.CASCADE, related_name="calendar_events")
+    kind = models.CharField(max_length=16, choices=TYPES, default="other")
+    title = models.CharField(max_length=200)
+    starts = models.DateField()
+    ends = models.DateField(null=True, blank=True)
+    class_code = models.CharField(max_length=32, blank=True)
+    notes = models.TextField(max_length=2000, blank=True)
+    confirmed = models.BooleanField(default=True)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["starts", "pk"]
+        indexes = [models.Index(fields=["year", "starts"], name="plans_calend_year_6f7b1a_idx")]
+
+
 class Material(models.Model):
     year = models.ForeignKey(AcademicYear, on_delete=models.CASCADE)
     grade = models.PositiveSmallIntegerField(null=True, default=4)

@@ -16,12 +16,21 @@ request() {
   curl --retry 8 --retry-delay 1 --retry-all-errors -fsS -H 'X-Forwarded-Proto: https' "$url$1"
 }
 html=$(request /)
-for route in terms privacy licenses home classes students assessments assessments/1/edit \
+for route in assistant terms privacy licenses home classes students assessments assessments/1/edit \
   practice results paper homeroom timetable utilities settings files week export goals; do
   test "$(request "/$route")" = "$html"
 done
 asset=$(printf '%s' "$html" | grep -Eo '/assets/index-[^"]+\.js' | head -1)
-request "$asset" >/dev/null
+for path in / '/assistant?week=8' "$asset" /api/session/; do
+  headers=$(curl -fsS -D - -o /dev/null -H 'X-Forwarded-Proto: https' "$url$path" | tr -d '\r')
+  for expected in 'Strict-Transport-Security: max-age=3600' 'X-Content-Type-Options: nosniff' \
+    'Referrer-Policy: same-origin' 'Cross-Origin-Opener-Policy: same-origin' 'X-Frame-Options: DENY'; do
+    grep -Fixq "$expected" <<<"$headers" || { echo "Missing $expected on $path"; exit 1; }
+  done
+  redirect=$(curl -sS -D - -o /dev/null "$url$path" | tr -d '\r')
+  grep -Fixq "Location: https://localhost:$port$path" <<<"$redirect"
+  if grep -qi '^Strict-Transport-Security:' <<<"$redirect"; then exit 1; fi
+done
 request /api/session/ | grep -F '"user": null'
 test "$(curl -s -H 'X-Forwarded-Proto: https' -o /dev/null -w '%{http_code}' "$url/media/sample.pdf")" = 404
 docker exec "$container" python manage.py check --deploy --fail-level ERROR
@@ -34,5 +43,18 @@ assert settings.DATABASES["default"]["OPTIONS"]["sslmode"] == "verify-full"
 assert Path(settings.DATABASES["default"]["OPTIONS"]["sslrootcert"]).is_file()
 assert default_storage.bucket_name == "test"
 assert not Path("/app/media").exists()
+'
+docker exec -e APP_ENV=staging -e SECURE_HSTS_SECONDS=600 "$container" python manage.py shell -c '
+from django.test import Client
+for path in ("/assistant", "/api/session/"):
+    assert Client(HTTP_HOST="localhost").get(path, secure=True)["Strict-Transport-Security"] == "max-age=600"
+'
+docker exec -e SECURE_HSTS_SECONDS=31536000 -e SECURE_HSTS_INCLUDE_SUBDOMAINS=1 \
+  -e SECURE_HSTS_PRELOAD=1 "$container" python manage.py shell -c '
+from django.test import Client
+for path in ("/", "/assistant", "/api/session/"):
+    response = Client(HTTP_HOST="localhost").get(path, secure=True)
+    assert response.status_code == 200
+    assert response["Strict-Transport-Security"] == "max-age=31536000; includeSubDomains; preload"
 '
 echo "Cloud Run image OK"

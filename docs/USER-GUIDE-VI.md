@@ -40,6 +40,8 @@
 - [6.11. Nhập điểm bài giấy bằng CSV](#611-nhập-điểm-bài-giấy-bằng-csv)
 - [7. Lỗi thường gặp](#7-lỗi-thường-gặp)
   - [Quy tắc bảo mật](#quy-tắc-bảo-mật)
+- [11. Trợ lý Teaching Assistant](#11-trợ-lý-teaching-assistant)
+  - [Chat nhanh dạng hộp nổi](#chat-nhanh-dạng-hộp-nổi)
 
 ## Bắt đầu tại đây
 
@@ -549,3 +551,21 @@ Chọn **Chia sẻ lý do với học sinh** khi cấp lượt nếu muốn họ
 - Đăng xuất trên máy tính dùng chung.
 - Xóa danh sách khi không còn cần thiết.
 - Báo quản trị viên nếu nghi ngờ liên kết bị lộ.
+
+## 11. Trợ lý Teaching Assistant
+
+![Màn hình Trợ lý](user-guide/screenshots/assistant.png)
+
+Mở **Trợ lý** ở thanh điều hướng để hỏi nhanh về tuần học. Trợ lý có thể tóm tắt thời khóa biểu, tiết nghỉ đã đánh dấu, lịch thi và các khối chưa có bản nháp. Câu hỏi mẫu là `Lịch tuần 15` hoặc `Báo giảng tuần 15 đã sẵn sàng chưa?`.
+
+Khi thấy **Cần kiểm tra trên trang chi tiết**, chọn nút dưới lý do để mở trang cần sửa. Ví dụ, nếu lớp 4A chưa có học sinh, chọn **Quản lý học sinh · 4A**. Lưu thay đổi rồi hỏi lại. Khi thiếu PPCT hoặc giáo án, có thể tải tệp trực tiếp trong chat hoặc mở thư viện đúng khối.
+
+Trong cùng màn hình, phần **Lịch và nhắc việc** cho phép lưu một sự kiện của năm học. Sự kiện được đưa vào bản tóm tắt tuần khi ngày nằm trong tuần đó. Kiểm tra lại ngày và phạm vi áp dụng trước khi sử dụng.
+
+Phần **Tài liệu** nhận PPCT hoặc giáo án PDF/DOCX theo khối. Hệ thống phân tích cấu trúc tài liệu và lưu vào thư viện. Sau đó hỏi lại tuần cần làm, mở bản xem trước để xử lý cảnh báo rồi xuất Word. Trợ lý không tự quyết định khi thiếu PPCT, thiếu giáo án hoặc số tiết không khớp.
+
+### Chat nhanh dạng hộp nổi
+
+![Hộp chat nổi](user-guide/screenshots/quick-chat.png)
+
+Nút tròn **Mở trợ lý giáo viên** xuất hiện ở góc phải phía dưới trên các màn hình chính. Hộp chat có chỉ báo kết nối mạng, câu hỏi gợi ý và ô nhập hỗ trợ Enter để gửi. Chọn **Báo giảng**, nhấn biểu tượng kẹp giấy hoặc nhập “Báo giảng tuần 15 khối 4”. Ngay trong hội thoại, kiểm tra tuần và khối, chọn tệp rồi nhấn **Phân tích tài liệu**. Kiểm tra tệp sẽ thay thế trước khi chọn **Xác nhận lưu vào thư viện**. Nếu đã đủ tài liệu, cuộn xuống để xuất và tải Word. Chọn nhiều khối để tải ZIP khi có ít nhất hai tệp sẵn sàng. Hoàn tất lưu trước khi đóng hộp chat hoặc chuyển khối.
