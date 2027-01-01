@@ -2,7 +2,7 @@
 
 *Effective date: 30 December 2026*
 
-Teaching Assistant is a community project that helps teachers prepare weekly teaching reports. This policy describes how the MVP handles data and is not legal advice.
+Lên Lớp is a community project that helps teachers prepare weekly teaching reports. This policy describes how the MVP handles data and is not legal advice.
 
 ## Data we store
 

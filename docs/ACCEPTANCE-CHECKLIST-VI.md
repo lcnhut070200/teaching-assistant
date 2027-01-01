@@ -1,4 +1,4 @@
-# Checklist nghiệm thu Sổ dạy học
+# Checklist nghiệm thu Lên Lớp
 
 Checklist này dùng cho một giáo viên nghiệm thu trên dữ liệu mẫu. Không dùng tên, mã học sinh hoặc tài liệu thật khi chạy thử đầu tiên.
 

@@ -152,11 +152,11 @@ def serve(environ, start_response):
     if path.startswith("/api/"):
         return application(environ, start_response)
     static = folder / "dist"
-    file = (static / (path.lstrip("/") if path.startswith("/assets/") else "index.html")).resolve()
+    file = (static / (path.lstrip("/") if path.startswith("/assets/") or path == "/favicon.svg" else "index.html")).resolve()
     if not file.is_relative_to(static) or not file.is_file():
         start_response("404 Not Found", [])
         return [b""]
-    start_response("200 OK", [("Content-Type", {".html":"text/html", ".js":"text/javascript", ".css":"text/css", ".woff2":"font/woff2"}.get(file.suffix,"application/octet-stream"))])
+    start_response("200 OK", [("Content-Type", {".html":"text/html", ".js":"text/javascript", ".css":"text/css", ".woff2":"font/woff2", ".svg":"image/svg+xml"}.get(file.suffix,"application/octet-stream"))])
     return [file.read_bytes()]
 
 

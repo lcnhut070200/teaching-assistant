@@ -1,4 +1,5 @@
 import { build } from "vite";
+import { resolve } from "node:path";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 
@@ -29,6 +30,8 @@ try {
     page.setDefaultTimeout(3500);
     await page.route("**/*", (route) => {
       const u = new URL(route.request().url());
+      if (u.origin === "https://calendar.invalid" && u.pathname === "/favicon.svg")
+        return route.fulfill({ path: resolve("public/favicon.svg") });
       const f = output.find(
         (o) =>
           o.fileName ===
@@ -351,7 +354,7 @@ try {
           u.pathname === "/" + dest && u.searchParams.get("year") === "2026",
       );
       await page.getByRole("heading", { level: 1 }).first().waitFor();
-      assert.equal(await page.title(), label + " | Sổ dạy học");
+      assert.equal(await page.title(), label + " | Lên Lớp");
       assert.deepEqual(errors, [], dest + " " + errors);
     }
     for (const [name, dest] of [

@@ -1,6 +1,6 @@
-# Teaching Assistant
+# Lên Lớp
 
-Teaching Assistant helps Vietnamese primary school teachers prepare weekly English teaching reports. It matches a timetable to a curriculum and lesson PDFs, then generates a Word document for each grade. The interface and reports are in Vietnamese. The public source release excludes private lesson materials, credentials and internal planning documents.
+Lên Lớp helps Vietnamese primary school teachers prepare weekly English teaching reports. It matches a timetable to a curriculum and lesson PDFs, then generates a Word document for each grade. The interface and reports are in Vietnamese. The public source release excludes private lesson materials, credentials and internal planning documents.
 
 ## Local development
 

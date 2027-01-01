@@ -96,6 +96,15 @@ try {
         "[data-section] > h2 > button:visible, [data-section] > h3 > button:visible",
       );
       assert((await main.innerText()).trim(), name);
+      assert.match(await page.title(), / \| Lên Lớp$/, name);
+      assert(
+        await page
+          .locator('img[src="/favicon.svg"]:visible')
+          .evaluateAll((images) =>
+            images.every((img) => img.complete && img.naturalWidth > 0),
+          ),
+        name,
+      );
       console.log(
         name,
         await page.title(),

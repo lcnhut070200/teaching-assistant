@@ -1,5 +1,6 @@
 import { useEffect, useId, type ReactNode } from "react";
-import { BookOpen, X, type LucideIcon } from "lucide-react";
+import { Brand } from "../../Brand";
+import { X, type LucideIcon } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -31,15 +32,7 @@ function AppSidebar({ items, active, onSelect }: Navigation) {
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="flex-row items-center justify-between border-b border-sidebar-border px-4 h-16 shrink-0 group-data-[collapsible=icon]:justify-center">
-        <span className="flex items-center gap-2 font-bold whitespace-nowrap">
-          <BookOpen
-            aria-hidden
-            className="size-7 rounded-lg bg-primary text-primary-foreground p-1"
-          />
-          <span className="group-data-[collapsible=icon]:hidden">
-            Sổ dạy học
-          </span>
-        </span>
+        <Brand compact />
         {isMobile && (
           <SidebarTrigger aria-label="Đóng menu" className="size-11">
             <X />
@@ -109,7 +102,7 @@ export function Header({
   navigation,
   actions,
   yearSelector,
-  title = "Sổ dạy học",
+  title,
 }: HeaderProps) {
   return (
     <header className="border-b bg-card">
@@ -121,14 +114,6 @@ export function Header({
       >
         <div className="flex items-center gap-2 text-sm sm:text-base font-bold">
           {navigation && <MobileMenuTrigger />}
-          <span
-            className={cn(
-              "rounded-xl bg-primary p-2 text-primary-foreground",
-              navigation && "hidden",
-            )}
-          >
-            <BookOpen aria-hidden />
-          </span>
           {navigation ? (
             <span className="hidden lg:inline whitespace-nowrap text-sm font-medium text-muted-foreground">
               {navigation.active === "home"
@@ -137,7 +122,7 @@ export function Header({
                     ?.label}
             </span>
           ) : (
-            title
+            (title ?? <Brand />)
           )}
         </div>
         <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-1 sm:gap-3">

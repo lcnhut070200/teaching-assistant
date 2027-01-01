@@ -2,7 +2,7 @@
 
 *Effective date: 30 December 2026*
 
-Teaching Assistant is community software released under the GNU Affero General Public License v3 or any later version. By using the service, you agree to these terms and the [Privacy Policy](PRIVACY.md).
+Lên Lớp is community software released under the GNU Affero General Public License v3 or any later version. By using the service, you agree to these terms and the [Privacy Policy](PRIVACY.md).
 
 ## Acceptable use
 

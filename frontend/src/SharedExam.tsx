@@ -1,3 +1,4 @@
+import { Brand } from "./Brand";
 import { useEffect, useState } from "react";
 import { api } from "./lib/api";
 import { PageState } from "./PageState";
@@ -34,6 +35,7 @@ export default function SharedExam({ shareId }: { shareId: string }) {
     <main className="mx-auto w-full max-w-4xl p-3 sm:p-6 [&_[data-slot=button]]:min-h-11">
       <Card>
         <CardHeader>
+          <Brand className="text-sm" />
           <h1 className="text-2xl font-semibold wrap-anywhere">
             {info?.title ?? "Đề thi"}
           </h1>

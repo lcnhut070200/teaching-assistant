@@ -226,7 +226,7 @@ try {
         const selected = page.locator('nav [aria-current="page"]');
         assert.equal(
           await selected.evaluate(el => getComputedStyle(el).backgroundColor),
-          await page.locator("[data-slot=sidebar-header] .bg-primary").first().evaluate(el => getComputedStyle(el).backgroundColor),
+          await page.locator("[data-slot=home-actions] .bg-primary").first().evaluate(el => getComputedStyle(el).backgroundColor),
         );
       }
       await page.screenshot({

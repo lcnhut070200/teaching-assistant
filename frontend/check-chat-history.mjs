@@ -30,7 +30,7 @@ try {
     };
     await input.waitFor();
     if (!quick) {
-      assert.equal(await page.title(), "Trợ lý | Sổ dạy học");
+      assert.equal(await page.title(), "Trợ lý | Lên Lớp");
       const header = page.locator('[data-slot="page-header"]');
       const main = page.locator('main > div[tabindex="-1"]');
       const width = await main.evaluate((el) => {

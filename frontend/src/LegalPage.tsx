@@ -1,14 +1,16 @@
+import { Brand, appName } from "./Brand";
 import { usePageTitle } from "./usePageTitle";
 import { LEGAL_VERSION } from "./legalVersion";
 
-const source = "https://github.com/lcnhut070200/teaching-assistant/tree/v1.5.2";
+const source = "https://github.com/lcnhut070200/teaching-assistant/tree/main";
 const pages = {
   terms: {
     title: "Điều khoản sử dụng",
     sections: [
       [
         "Phạm vi",
-        "Sổ dạy học là dự án cộng đồng hỗ trợ giáo viên lập báo giảng. Hãy kiểm tra từng tiết, nội dung và bố cục Word trước khi nộp. Ứng dụng không tự gửi báo giảng cho nhà trường.",
+        appName +
+          " là dự án cộng đồng hỗ trợ giáo viên lập báo giảng. Hãy kiểm tra từng tiết, nội dung và bố cục Word trước khi nộp. Ứng dụng không tự gửi báo giảng cho nhà trường.",
       ],
       [
         "Tài khoản và tài liệu",
@@ -49,7 +51,7 @@ const pages = {
     title: "Mã nguồn và giấy phép",
     sections: [
       [
-        "Sổ dạy học",
+        appName,
         "Mã nguồn ứng dụng được cung cấp theo GNU AGPL phiên bản 3 hoặc mới hơn, không kèm bảo đảm trong phạm vi pháp luật cho phép. Bạn có thể xem, tải và sửa mã theo giấy phép này.",
       ],
       [
@@ -82,8 +84,8 @@ export default function LegalPage({ kind }: { kind: keyof typeof pages }) {
   return (
     <>
       <main className="mx-auto max-w-2xl px-5 py-10">
-        <a href="/" className="underline underline-offset-4">
-          Sổ dạy học
+        <a href="/" className="inline-flex rounded-lg">
+          <Brand />
         </a>
         <h1 className="mt-8 text-3xl font-semibold">{page.title}</h1>
         <p className="mt-2 text-sm text-muted-foreground">
@@ -97,7 +99,7 @@ export default function LegalPage({ kind }: { kind: keyof typeof pages }) {
         ))}
         {kind === "licenses" && (
           <div className="mt-6 grid gap-3 underline underline-offset-4">
-            <a href={source}>Mã nguồn phiên bản đang chạy (v1.5.2)</a>
+            <a href={source}>Mã nguồn {appName}</a>
             <a href={source.replace("/tree/", "/blob/") + "/LICENSE"}>
               GNU AGPL v3
             </a>

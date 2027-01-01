@@ -1,3 +1,4 @@
+import { slogan } from "./Brand";
 import { useState, type ComponentProps } from "react";
 import { useForm } from "@tanstack/react-form";
 import { z } from "zod";
@@ -140,7 +141,7 @@ export default function AuthForm({ register, switchMode, submit }: Props) {
         <CardDescription>
           {register
             ? "Dùng mã mời một lần để tạo tài khoản giáo viên."
-            : "Mở báo giảng và tài liệu của bạn."}
+            : slogan}
         </CardDescription>
       </CardHeader>
       <CardContent>

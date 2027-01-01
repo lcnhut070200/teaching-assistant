@@ -156,7 +156,7 @@ try {
         url.searchParams.get("class") === "4A",
     );
     const label = page === "students" ? "Học sinh" : name;
-    await p.waitForFunction((label) => document.title === label + " | Sổ dạy học", label);
+    await p.waitForFunction((label) => document.title === label + " | Lên Lớp", label);
     await p.goto(goal);
   }
   await card("4A").getByRole("button",{name:"Quản lý học sinh"}).click();
@@ -253,14 +253,14 @@ try {
   await shot("39-utilities");
   await utilities.getByRole("button",{name:/^Thời khóa biểu/}).click();
   await p.getByRole("heading",{name:"Thời khóa biểu",exact:true}).first().waitFor();
-  await p.waitForFunction(() => document.title === "Thời khóa biểu | Sổ dạy học");
+  await p.waitForFunction(() => document.title === "Thời khóa biểu | Lên Lớp");
   await p.getByRole("button", {name:"Thêm hoạt động",exact:true}).click();
   const activityDialog = p.getByRole("dialog",{name:"Thêm hoạt động ngoài PPCT"});
   await activityDialog.getByLabel("Tên hoạt động").fill("Tập kèn trống");
   await activityDialog.getByRole("button",{name:"Hủy",exact:true}).click();
   await activityDialog.waitFor({state:"hidden"});
   await p.goBack();
-  await p.waitForFunction(() => document.title === "Tiện ích | Sổ dạy học");
+  await p.waitForFunction(() => document.title === "Tiện ích | Lên Lớp");
   await p.getByRole("button", { name: /^PPCT và giáo án/ }).click();
   assert.equal(new URL(p.url()).searchParams.has("class"), false);
   await p.getByRole("tab", {name:/Khối 4/}).click();
@@ -309,7 +309,7 @@ try {
   const emptyClasses = p.locator('[data-slot="empty"][data-kind="classes"]');
   await emptyClasses.getByRole("button", { name: "Xem hướng dẫn" }).waitFor();
   assert.equal(await p.getByLabel("Tìm lớp học").count(), 0);
-  assert.equal(await p.title(), "Lớp học | Sổ dạy học");
+  assert.equal(await p.title(), "Lớp học | Lên Lớp");
   await emptyClasses.getByRole("button", { name: "Tạo lớp học" }).waitFor();
   assert.equal(await button("Tạo lớp học").count(), 1);
   await click("Tạo lớp học");

@@ -1,3 +1,4 @@
+import { appName } from "../../Brand";
 import { useState } from "react";
 import { BookOpen, CalendarDays, FolderOpen, History } from "lucide-react";
 import {
@@ -38,7 +39,7 @@ function Navigation() {
       <Sidebar collapsible="icon">
         <SidebarContent>
           <SidebarGroup>
-            <SidebarGroupLabel>Sổ dạy học</SidebarGroupLabel>
+            <SidebarGroupLabel>{appName}</SidebarGroupLabel>
             <nav aria-label="Điều hướng chính">
               <SidebarMenu>
                 {items.map((item) => (

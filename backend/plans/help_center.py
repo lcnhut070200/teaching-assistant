@@ -26,7 +26,7 @@ SUPPORT = "Hỗ trợ"
 
 GUIDES = {
     "home": guide(
-        "Bắt đầu với Sổ dạy học", START, "27-home", "bắt đầu|trang chủ|lần đầu|giao diện", "Mở trang chủ",
+        "Bắt đầu với Lên Lớp", START, "27-home", "bắt đầu|trang chủ|lần đầu|giao diện", "Mở trang chủ",
         "Chọn năm học ở bên phải thanh trên cùng. Trên máy tính, nhấn nút dưới cùng của thanh bên để thu gọn hoặc mở rộng. Rê chuột lên biểu tượng để xem tên mục. Vàng năng động là giao diện mặc định. Mở Giao diện để chọn Sáng, Tối hoặc Theo hệ thống.",
         "Trên điện thoại, nhấn Mở menu để xem các mục và dấu × để đóng. Chọn liên kết có mũi tên ở cuối thẻ để mở danh sách. Chọn Tạo lớp để thiết lập năm học. Nếu chỉ cần soạn đề, thầy cô có thể lưu nháp trước khi tạo lớp.",
         "Thời khóa biểu của tôi mở tuần hiện tại theo giờ Việt Nam, độc lập với tuần báo giảng. Chọn Hôm nay để quay lại hoặc In / PDF để lưu lịch.",

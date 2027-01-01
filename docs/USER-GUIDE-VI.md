@@ -1,4 +1,4 @@
-# Hướng dẫn sử dụng Teaching Assistant
+# Hướng dẫn sử dụng Lên Lớp
 
 Trong ứng dụng, chọn **Hướng dẫn sử dụng** ở thanh bên để tìm bài theo từ khóa. Nút **?** trên thanh đầu trang mở hướng dẫn cho công việc hiện tại. Trong Trợ lý, thử hỏi “Làm sao để tạo đề thi?”.
 
@@ -42,7 +42,7 @@ Chọn tiêu đề có mũi tên để thu gọn hoặc mở lại từng mục.
 - [6.9. Xem nhật ký hoạt động lớp](#69-xem-nhật-ký-hoạt-động-lớp)
 - [7. Lỗi thường gặp](#7-lỗi-thường-gặp)
   - [Quy tắc bảo mật](#quy-tắc-bảo-mật)
-- [11. Trợ lý Teaching Assistant](#11-trợ-lý-teaching-assistant)
+- [11. Trợ lý Lên Lớp](#11-trợ-lý-lên-lớp)
   - [Chat nhanh dạng hộp nổi](#chat-nhanh-dạng-hộp-nổi)
 
 ## Bắt đầu tại đây
@@ -66,7 +66,7 @@ Chọn **Giao diện** ở đầu trang để đổi từ **Vàng năng động*
 
 ![Màn hình đăng nhập](user-guide/screenshots/01-login.png)
 
-1. Mở [Sổ dạy học](https://teaching-assistant-467661499119.asia-southeast1.run.app/). Nếu đã có tài khoản, nhập tên đăng nhập và mật khẩu rồi nhấn **Đăng nhập**.
+1. Mở [Lên Lớp](https://teaching-assistant-467661499119.asia-southeast1.run.app/). Nếu đã có tài khoản, nhập tên đăng nhập và mật khẩu rồi nhấn **Đăng nhập**.
 2. Chọn **Đăng ký bằng mã mời**. Các liên kết điều khoản, bảo mật và mã nguồn nằm cuối trang đăng nhập và đăng ký.
 
 ## 1.1. Tạo tài khoản giáo viên
@@ -255,7 +255,7 @@ Chọn **Thêm học sinh**, nhập họ tên, mã học sinh và nhóm, sau đ�
 Trong **Danh sách học sinh**, mở **Thao tác khác** cạnh nút tải Excel.
 
 - Chọn **Hoàn tác** rồi **Xác nhận** để khôi phục danh sách trước đó và đổi liên kết học sinh. Tùy chọn này chỉ hiện khi có thể khôi phục.
-- Chọn **Xóa danh sách** để xem tên lớp và số học sinh. Nếu chỉ muốn xóa một em, nhấn **Hủy** rồi dùng **Xóa** ở dòng của em đó.
+- Chọn **Thao tác khác** rồi **Xóa danh sách** để xem tên lớp và số học sinh. Nếu chỉ muốn xóa một em, nhấn **Hủy** rồi dùng **Xóa** ở dòng của em đó.
 - **Xóa vĩnh viễn** xóa danh sách, bài tập và bài nộp của lớp. Bạn không thể hoàn tác thao tác này.
 
 ![Kiểm tra lớp trước khi xóa](user-guide/screenshots/roster-clear.png)
@@ -557,7 +557,7 @@ Chọn **Chia sẻ lý do với học sinh** khi cấp lượt nếu muốn họ
 - Xóa danh sách khi không còn cần thiết.
 - Báo quản trị viên nếu nghi ngờ liên kết bị lộ.
 
-## 11. Trợ lý Teaching Assistant
+## 11. Trợ lý Lên Lớp
 
 ![Màn hình Trợ lý](user-guide/screenshots/assistant.png)
 

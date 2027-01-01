@@ -32,7 +32,12 @@ export function PersonalLinkForm({
             "Hãy sao chép và dán toàn bộ liên kết cá nhân, bắt đầu bằng http:// hoặc https://.",
           );
         }
-        if (url.origin !== location.origin)
+        // Personal links issued before the domain change remain valid on Lên Lớp.
+        const previousLink =
+          location.origin === "https://lenlop.dpdns.org" &&
+          url.origin ===
+            "https://teaching-assistant-467661499119.asia-southeast1.run.app";
+        if (url.origin !== location.origin && !previousLink)
           return setError(
             "Liên kết này thuộc trang khác. Hãy dùng liên kết cá nhân trên trang này.",
           );

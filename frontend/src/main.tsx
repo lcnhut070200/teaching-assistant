@@ -1,3 +1,4 @@
+import { appName } from "./Brand";
 import { usePageTitle } from "./usePageTitle";
 import { createRoot } from "react-dom/client";
 import { lazy, Suspense, useEffect, useState } from "react";
@@ -105,7 +106,7 @@ function SessionApp() {
     );
   if (user)
     return (
-      <Suspense fallback={<PageState loading="Đang mở Sổ dạy học…" />}>
+      <Suspense fallback={<PageState loading={`Đang mở ${appName}…`} />}>
         <Workspace
           key={user}
           user={user}

@@ -1,3 +1,4 @@
+import { Brand } from "./Brand";
 import { pageTabs } from "./components/layout/PageChrome";
 import { Section } from "./components/shared/Section";
 import { PageState } from "./PageState";
@@ -1438,6 +1439,7 @@ export default function StudentPage(access: Access) {
   return (
     <main className="mx-auto grid w-full max-w-4xl gap-4 p-3 sm:gap-5 sm:p-6 [&_[data-slot=button]]:min-h-11 [&_a]:min-h-11">
       <header className="grid gap-2">
+        <Brand className="text-sm" />
         <div className="flex items-center justify-between gap-2">
           <h1 className="text-2xl font-semibold tracking-tight">
             {access.practiceFocus

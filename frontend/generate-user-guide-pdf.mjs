@@ -60,7 +60,7 @@ const browser = await chromium.launch({ channel: "chrome" });
 try {
   writeFileSync(
     html,
-    `<!doctype html><html lang="vi"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src file:; style-src 'unsafe-inline'"><title>Hướng dẫn sử dụng Teaching Assistant</title><base href="${pathToFileURL(docs + "/").href}"><style>${css}</style>${body}`,
+    `<!doctype html><html lang="vi"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src file:; style-src 'unsafe-inline'"><title>Hướng dẫn sử dụng Lên Lớp</title><base href="${pathToFileURL(docs + "/").href}"><style>${css}</style>${body}`,
   );
 
   const page = await browser.newPage({

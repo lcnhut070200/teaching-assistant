@@ -1,6 +1,6 @@
+import { Brand } from "./Brand";
 import { Component, type ReactNode } from "react";
 import {
-  BookOpen,
   House,
   RefreshCw,
   LoaderCircle,
@@ -84,14 +84,7 @@ export function PageState({
       )}
     >
       <div className="grid w-full max-w-md justify-items-center gap-5">
-        {!inline && (
-          <div className="mb-2 flex items-center gap-2 font-semibold">
-            <span className="rounded-lg bg-primary p-1.5 text-primary-foreground">
-              <BookOpen className="size-5" aria-hidden />
-            </span>
-            Sổ dạy học
-          </div>
-        )}
+        {!inline && <Brand className="mb-2" />}
         {loading ? (
           <div
             role="status"

@@ -1,4 +1,4 @@
-# Teaching Assistant User Guide
+# Lên Lớp User Guide
 
 With a personal link, check your name and class at the top before starting. Shared links hide the student name.
 
