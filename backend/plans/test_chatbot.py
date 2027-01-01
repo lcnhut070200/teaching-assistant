@@ -90,7 +90,7 @@ class ChatbotTest(TestCase):
         )
         self.assertIn("hay xem kết quả", follow("Cho mình báo cáo tuần 8")["message"])
         self.assertEqual(
-            follow("Còn tuần 9?", previousCode="4B")["fixes"][0]["page"], "settings"
+            follow("Còn tuần 9?", previousCode="4B")["fixes"][0]["page"], "classes"
         )
         self.assertEqual(self.ask("Còn tuần 9?").json()["tool"], "week")
 
@@ -201,7 +201,7 @@ class ChatbotTest(TestCase):
 
     def test_no_classes_or_schedule(self):
         self.year.schedule = []
-        for targets, page in (({}, "settings"), ({"4A": 0}, "timetable")):
+        for targets, page in (({}, "classes"), ({"4A": 0}, "timetable")):
             self.year.targets = targets
             self.year.save()
             data = self.ask("Báo giảng tuần 1").json()
@@ -217,7 +217,7 @@ class ChatbotTest(TestCase):
         ]:
             with self.subTest(text=text):
                 data = self.ask(text).json()
-                self.assertEqual(data["fixes"][0]["page"], "settings")
+                self.assertEqual(data["fixes"][0]["page"], "classes")
                 self.assertNotIn("summary", data)
                 self.assertNotIn("results", data["tool"])
 

@@ -4,6 +4,12 @@ from django.db import models
 
 class Invitation(models.Model):
     digest = models.CharField(max_length=64, unique=True)
+    label = models.CharField(max_length=150, blank=True, db_default="")
+    campaign = models.CharField(max_length=150, blank=True, db_default="")
+    school = models.CharField(max_length=150, blank=True, db_default="")
+    max_uses = models.PositiveIntegerField(null=True, default=50, db_default=1)
+    use_count = models.PositiveIntegerField(default=0, db_default=0)
+    disabled = models.BooleanField(default=False, db_default=False)
     expires = models.DateTimeField()
     used = models.BooleanField(default=False)
     terms_version = models.CharField(max_length=32, null=True, blank=True)
@@ -24,6 +30,9 @@ class SchoolProfile(models.Model):
 
 
 class AcademicYear(models.Model):
+    calendar = models.JSONField(default=dict, db_default={})
+    archived = models.BooleanField(default=False, db_default=False)
+    calendar_revision = models.PositiveIntegerField(default=0, db_default=0)
     reserves = models.JSONField(default=dict)
     teacher = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     start = models.PositiveSmallIntegerField()
@@ -60,6 +69,7 @@ class WeeklyDraft(models.Model):
 
 class CalendarEvent(models.Model):
     """Teacher-owned dates surfaced by the assistant and calendar views."""
+    from_calendar = models.BooleanField(default=False, db_default=False)
     TYPES = [("exam", "Lịch thi"), ("holiday", "Ngày nghỉ"), ("meeting", "Cuộc họp"), ("reminder", "Nhắc việc"), ("other", "Sự kiện khác")]
     year = models.ForeignKey(AcademicYear, on_delete=models.CASCADE, related_name="calendar_events")
     kind = models.CharField(max_length=16, choices=TYPES, default="other")
@@ -582,3 +592,44 @@ class ScheduleActivity(models.Model):
                 name="valid_activity_periods",
             )
         ]
+
+
+class Redemption(models.Model):
+    invitation = models.ForeignKey(Invitation, on_delete=models.PROTECT)
+    teacher = models.OneToOneField(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
+    accepted = models.DateTimeField(null=True)
+    version = models.CharField(max_length=32, blank=True)
+
+
+class OperatorKey(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    nonce = models.CharField(max_length=64)
+    last_step = models.BigIntegerField(default=0)
+    failures = models.PositiveIntegerField(default=0)
+    blocked_until = models.DateTimeField(null=True)
+
+
+class AccountEvent(models.Model):
+    actor = models.PositiveBigIntegerField()
+    action = models.CharField(max_length=64)
+    target = models.CharField(max_length=64, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+
+
+class TeacherRecord(models.Model):
+    teacher = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    group = models.CharField(max_length=150, blank=True)
+    tags = models.JSONField(default=list)
+    reset_digest = models.CharField(max_length=64, blank=True)
+    reset_until = models.DateTimeField(null=True)
+
+
+class SupportEntry(models.Model):
+    teacher = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    kind = models.CharField(max_length=16)
+    message = models.TextField()
+    created = models.DateTimeField(auto_now_add=True)
+    author = models.PositiveBigIntegerField()
+    reply = models.TextField(blank=True)
+    replied_at = models.DateTimeField(null=True)
+    replied_by = models.PositiveBigIntegerField(null=True)

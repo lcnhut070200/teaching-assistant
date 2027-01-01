@@ -446,9 +446,16 @@ export function ClassForm({
                                 .filter(Boolean)
                                 .join(" ") || undefined
                             }
-                            onBlur={() => {
+                            onBlur={(event) => {
+                              // Keep footer actions in place between pointer down and click.
+                              if (
+                                event.relatedTarget?.closest(
+                                  '[data-slot="dialog-footer"]',
+                                )
+                              )
+                                return;
                               field.handleBlur();
-                              void field.validate("change");
+                              if (meta.isDirty) void field.validate("change");
                             }}
                             onChange={(event) => {
                               direct?.reset();

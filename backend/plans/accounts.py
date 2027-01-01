@@ -10,10 +10,11 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_http_methods
 
-from .models import Invitation, SchoolProfile
+from .operator_auth import start_enrollment
+from .models import AccountEvent, Invitation, Redemption, SchoolProfile, TeacherRecord
 
 User = get_user_model()
-TERMS_VERSION = "2026-12-30"
+TERMS_VERSION = "2027-01-01"
 
 
 def error(message, status=400, *, field=None):
@@ -21,6 +22,18 @@ def error(message, status=400, *, field=None):
     if field:
         payload["field"] = field
     return JsonResponse(payload, status=status)
+
+
+def operator_scope(get_response):
+    """Keep staff sessions inside the administration and session APIs."""
+    def middleware(request):
+        path = request.path_info
+        if (path.startswith("/api/") and path not in ("/api/admin/", "/api/session/")
+                and request.user.is_staff):
+            return error("Tài khoản quản trị chỉ dùng cho trang quản trị.", 403)
+        return get_response(request)
+
+    return middleware
 
 
 @never_cache
@@ -31,6 +44,8 @@ def session(request):
         action = request.POST.get("action")
         name = request.POST.get("username", "").strip()
         password = request.POST.get("password", "")
+        if request.user.is_staff and action not in ("login", "logout"):
+            return error("Hãy dùng menu tài khoản trong trang quản trị.", 403)
         if action == "profile":
             if not request.user.is_authenticated:
                 return error("Hãy đăng nhập lại.", 401)
@@ -49,11 +64,29 @@ def session(request):
                     SchoolProfile.objects.update_or_create(teacher=request.user, defaults=fields)
         elif action == "logout":
             logout(request)
+        elif action == "reset":
+            with transaction.atomic():
+                user = User.objects.select_for_update().filter(
+                    username=name, is_active=True, is_staff=False, is_superuser=False).first()
+                digest = sha256(request.POST.get("code", "").strip().encode()).hexdigest()
+                if not user or not TeacherRecord.objects.filter(
+                        teacher=user, reset_digest=digest, reset_until__gt=timezone.now()).exists():
+                    return error("Mã đặt lại không hợp lệ hoặc đã hết hạn.")
+                try:
+                    validate_password(password, user)
+                except ValidationError as exc:
+                    return error(" ".join(exc.messages), field="password")
+                user.set_password(password)
+                user.save(update_fields=["password"])
+                TeacherRecord.objects.filter(teacher=user).update(reset_digest="", reset_until=None)
+                AccountEvent.objects.create(actor=user.pk, action="Đặt lại mật khẩu")
+            login(request, user)
         elif action == "login":
             user = authenticate(request, username=name, password=password)
             if user is None:
                 return error("Tên đăng nhập hoặc mật khẩu không đúng.", 401)
             login(request, user)
+            start_enrollment(request, user)
         elif action == "register":
             if request.POST.get("consent") != TERMS_VERSION:
                 return error(
@@ -63,11 +96,11 @@ def session(request):
             digest = sha256(request.POST.get("code", "").strip().encode()).hexdigest()
             try:
                 with transaction.atomic():
-                    claimed = Invitation.objects.filter(
-                        digest=digest, used=False, expires__gt=timezone.now()
-                    ).update(used=True)
-                    if not claimed:
-                        return error("Mã mời không đúng, đã dùng hoặc đã hết hạn.", field="code")
+                    invitation = Invitation.objects.select_for_update().filter(digest=digest).first()
+                    if (not invitation or invitation.disabled or invitation.used
+                            or invitation.expires <= timezone.now()
+                            or (invitation.max_uses is not None and invitation.use_count >= invitation.max_uses)):
+                        return error("Mã mời không đúng, đã hết lượt, bị tắt hoặc hết hạn.", field="code")
                     user = User(username=name)
                     field = "username"
                     user.full_clean(exclude=["password"])
@@ -75,11 +108,18 @@ def session(request):
                     validate_password(password, user)
                     user.set_password(password)
                     user.save()
-                    Invitation.objects.filter(digest=digest).update(
-                        terms_version=TERMS_VERSION,
-                        terms_accepted_at=timezone.now(),
-                        accepted_by=user,
-                    )
+                    accepted = timezone.now()
+                    Redemption.objects.create(invitation=invitation, teacher=user,
+                                              version=TERMS_VERSION, accepted=accepted)
+                    invitation.use_count += 1
+                    invitation.used = invitation.use_count == invitation.max_uses
+                    if invitation.max_uses == 1:
+                        invitation.terms_version = TERMS_VERSION
+                        invitation.terms_accepted_at = accepted
+                        invitation.accepted_by = user
+                    invitation.save()
+                    if invitation.school:
+                        TeacherRecord.objects.create(teacher=user, group=invitation.school)
             except ValidationError as exc:
                 return error(" ".join(exc.messages), field=field)
             except IntegrityError:
@@ -87,8 +127,11 @@ def session(request):
             login(request, user)
         else:
             return error("Thao tác không hợp lệ.")
-    profile = getattr(request.user, "schoolprofile", None)
+        if action in ("login", "register", "reset"):
+            AccountEvent.objects.create(actor=user.pk, action="Đăng ký" if action == "register" else "Đăng nhập")
+    profile = None if request.user.is_staff else getattr(request.user, "schoolprofile", None)
     return JsonResponse({
+        "staff": request.user.is_staff,
         "locality": profile.locality if profile else "",
         "school": profile.school if profile else "",
         "user": request.user.get_username() if request.user.is_authenticated else None,

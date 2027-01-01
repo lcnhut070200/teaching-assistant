@@ -92,15 +92,36 @@ function PasswordInput(props: ComponentProps<typeof Input>) {
 
 type Props = {
   register: boolean;
+  reset?: boolean;
+  startReset?: () => void;
   switchMode: () => void;
   submit: (body: FormData) => Promise<void>;
 };
-export default function AuthForm({ register, switchMode, submit }: Props) {
-  const title = register ? "Đăng ký" : "Đăng nhập";
-  const names: Name[] = register
-    ? ["username", "password", "confirm", "code"]
-    : ["username", "password"];
-  const schema = register ? registration : login;
+export default function AuthForm({
+  reset,
+  startReset,
+  register,
+  switchMode,
+  submit,
+}: Props) {
+  const title = reset ? "Đặt lại mật khẩu" : register ? "Đăng ký" : "Đăng nhập";
+  const names: Name[] =
+    register || reset
+      ? ["username", "password", "confirm", "code"]
+      : ["username", "password"];
+  const schema = reset
+    ? login
+        .extend({
+          code: z.string().trim().min(1, "Nhập mã đặt lại."),
+          password: z.string().min(8, "Nhập ít nhất 8 ký tự."),
+        })
+        .refine((v) => v.password === v.confirm, {
+          path: ["confirm"],
+          message: "Mật khẩu xác nhận chưa khớp.",
+        })
+    : register
+      ? registration
+      : login;
   const [failure, setFailure] = useState<ApiError>();
   const form = useForm({
     defaultValues: {
@@ -139,9 +160,11 @@ export default function AuthForm({ register, switchMode, submit }: Props) {
       <CardHeader>
         <h1 className="text-2xl font-semibold">{title}</h1>
         <CardDescription>
-          {register
-            ? "Dùng mã mời một lần để tạo tài khoản giáo viên."
-            : slogan}
+          {reset
+            ? "Nhập mã đặt lại do quản trị viên cấp trong vòng 15 phút."
+            : register
+              ? "Dùng mã mời để tạo tài khoản giáo viên."
+              : slogan}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -176,7 +199,11 @@ export default function AuthForm({ register, switchMode, submit }: Props) {
                       const Control = secret ? PasswordInput : Input;
                       return (
                         <Field data-invalid={!!message}>
-                          <FieldLabel htmlFor={name}>{labels[name]}</FieldLabel>
+                          <FieldLabel htmlFor={name}>
+                            {reset && name === "code"
+                              ? "Mã đặt lại"
+                              : labels[name]}
+                          </FieldLabel>
                           <Control
                             id={name}
                             name={name}
@@ -185,7 +212,7 @@ export default function AuthForm({ register, switchMode, submit }: Props) {
                             maxLength={name === "username" ? 150 : undefined}
                             autoComplete={
                               secret
-                                ? register
+                                ? register || reset
                                   ? "new-password"
                                   : "current-password"
                                 : name === "username"
@@ -309,10 +336,15 @@ export default function AuthForm({ register, switchMode, submit }: Props) {
               disabled={busy}
               onClick={switchMode}
             >
-              {register ? "Quay lại đăng nhập" : "Đăng ký bằng mã mời"}
+              {register || reset ? "Quay lại đăng nhập" : "Đăng ký bằng mã mời"}
             </Button>
           )}
         </form.Subscribe>
+        {!register && !reset && startReset && (
+          <Button className="w-full" variant="ghost" onClick={startReset}>
+            Đã có mã đặt lại mật khẩu
+          </Button>
+        )}
       </CardContent>
     </Card>
   );

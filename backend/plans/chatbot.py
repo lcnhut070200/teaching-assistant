@@ -23,7 +23,6 @@ from .models import (
 )
 from .report import DAYS, identify, lesson_cells, pdf
 from .views import (
-    annual_monday,
     export_history,
     parse_grade,
     private,
@@ -32,6 +31,7 @@ from .views import (
     week_drafts,
     week_materials,
 )
+from .school_calendar import teaching_monday
 from .teacher_schedule import describe, occurrences, teaching_weeks
 from .word_materials import open_word
 
@@ -382,7 +382,7 @@ def chat(request, year, start):
         previous_grade = request.POST.get("previousGrade")
         if previous_code:
             if previous_code not in year.targets:
-                fix("settings", "Kiểm tra mã lớp trong danh sách lớp của năm học.")
+                fix("classes", "Kiểm tra mã lớp trong danh sách lớp của năm học.")
                 return reply("Lớp vừa hỏi không còn trong năm học. Hãy chọn lại lớp.")
             q += " lop " + fold(previous_code)
         elif previous_grade:
@@ -397,11 +397,11 @@ def chat(request, year, start):
     ]
     matches = [c for c in year.targets if fold(c) in tokens] if tokens else []
     if tokens and (len(matches) != 1 or len(set(tokens)) != 1):
-        fix("settings", "Kiểm tra mã lớp trong danh sách lớp của năm học.")
+        fix("classes", "Kiểm tra mã lớp trong danh sách lớp của năm học.")
         return reply("Hãy chọn một mã lớp đã thiết lập.")
     code = matches[0] if matches else ""
     if code and g and not code.startswith(str(g)):
-        fix("settings", "Mã lớp và khối không khớp. Kiểm tra lại danh sách lớp.")
+        fix("classes", "Mã lớp và khối không khớp. Kiểm tra lại danh sách lớp.")
         return reply("Không thể xác định lớp cần tra cứu.")
     if code:
         g = int(code[0])
@@ -411,14 +411,14 @@ def chat(request, year, start):
         if (not code or c == code) and (not g or c.startswith(str(g)))
     ]
     if intent in ("students", "classes", "homeroom", "exams") and not codes and (g or intent != "exams"):
-        fix("settings", "Kiểm tra danh sách lớp và thêm lớp trong năm học.")
+        fix("classes", "Kiểm tra danh sách lớp và thêm lớp trong năm học.")
         return reply("Chưa có lớp phù hợp trong năm học này.")
     if intent == "homeroom":
         room = Homeroom.objects.filter(
             teacher=request.user, enabled=True, roster__year=year, roster__class_code__in=codes
         ).values_list("roster__class_code", flat=True).first()
         if not room:
-            fix("settings", "Kiểm tra lớp chủ nhiệm trong thiết lập năm học.")
+            fix("classes", "Kiểm tra lớp chủ nhiệm trong danh sách lớp.")
             return reply("Chưa có lớp chủ nhiệm phù hợp.")
         return reply(f"Thầy cô chủ nhiệm lớp {room}.", "classes",
                      details=[detail(start, "homeroom", f"Chủ nhiệm {room}", room)])
@@ -554,6 +554,11 @@ def chat(request, year, start):
             intent = "schedule"
             return reply("\n".join(describe(x) for x in extras) or "Chưa có hoạt động ngoài PPCT phù hợp.",
                          "week", [schedule_link(start, code, day)])
+        breaks = year.calendar_events.filter(from_calendar=True, starts__lte=end, ends__gte=day)
+        if breaks:
+            names = ", ".join(breaks.values_list("title", flat=True))
+            return reply("\n".join([f"Nghỉ theo lịch năm học · {names}", *map(describe, extras)]),
+                         "week", [schedule_link(start, code, day)])
         if extras and not report_request:
             intent = "schedule"
             return reply(str(exc) + "\n" + "\n".join(describe(x) for x in extras),
@@ -575,7 +580,7 @@ def chat(request, year, start):
             else "results"
         )
         if not codes:
-            fix("settings", "Chưa có lớp phù hợp. Hãy tạo lớp trong năm học.")
+            fix("classes", "Chưa có lớp phù hợp. Hãy tạo lớp trong năm học.")
             return reply("Chưa có lớp để tra cứu.")
         populated = set(
             StudentRoster.objects.filter(
@@ -612,7 +617,7 @@ def chat(request, year, start):
     review = "on tap" in q and "han" not in q
     if unit and not codes:
         fix(
-            "settings",
+            "classes",
             "Chưa có lớp thuộc khối cần tra cứu. Hãy kiểm tra năm học và khối.",
         )
         return reply("Chưa xác định được lớp.")
@@ -646,7 +651,7 @@ def chat(request, year, start):
     monday = (
         drafts[min(drafts)].monday
         if drafts
-        else annual_monday(start, week, year.first_monday)
+        else teaching_monday(year, week)
     )
     if not year.first_monday and not drafts:
         fix(
@@ -655,7 +660,7 @@ def chat(request, year, start):
         )
         return reply("Chưa xác định được ngày dạy.")
     if not codes:
-        fix("settings", "Chưa có lớp phù hợp. Hãy thêm lớp trước khi xếp lịch.")
+        fix("classes", "Chưa có lớp phù hợp. Hãy thêm lớp trước khi xếp lịch.")
     elif not exam_calendar and intent != "exams" and (
         not any(not g or grade == g for grade in grades)
         or (code and not year.targets.get(code) and g not in drafts)
@@ -835,7 +840,7 @@ def chat(request, year, start):
         slots = [slot for slot in slots if slot["session"] == session]
         lines[0] += " · " + ("Chiều" if session else "Sáng")
     if extra and not codes and not report:
-        fixes[:] = [f for f in fixes if f["page"] != "settings"]
+        fixes[:] = [f for f in fixes if f["page"] not in ("settings","classes")]
     if activity_lookup and not report:
         matches = [x for x in extra if matches_activity(x)]
         lines.extend([describe(x) for x in matches] or ["Chưa có hoạt động ngoài PPCT phù hợp."])
@@ -846,11 +851,11 @@ def chat(request, year, start):
         detail(start, "week", f"Lịch tuần {week} · Khối {grade}", week=week, grade=grade)
         for grade in selected_grades
     ]
-    if any(f["page"] in ("settings", "timetable") for f in fixes) and not slots:
+    if any(f["page"] in ("settings", "classes", "timetable") for f in fixes) and not slots:
         week_links.clear()
     if intent == "scheduled_classes":
         taught = {slot["classCode"] for slot in slots if not slot["off"]}
-        fixes[:] = [f for f in fixes if f["page"] in ("settings", "timetable", "week")]
+        fixes[:] = [f for f in fixes if f["page"] in ("settings", "classes", "timetable", "week")]
         message = f"{lines[0]} · {len(taught)} lớp có tiết dạy."
         if taught:
             message += "\n" + class_names(taught)
@@ -934,6 +939,8 @@ def calendar(request, year, start):
             item = year.calendar_events.filter(archived_roster=None).filter(pk=int(data["id"])).first()
             if not item:
                 raise ValueError("Không tìm thấy sự kiện.")
+            if item.from_calendar:
+                raise ValueError("Hãy sửa kỳ nghỉ trong Thiết lập năm học.")
             if action == "delete":
                 item.delete()
             else:
@@ -982,6 +989,7 @@ def calendar(request, year, start):
                     notes=e.notes,
                     classCode=e.class_code,
                     confirmed=e.confirmed,
+                    fromCalendar=e.from_calendar,
                 )
                 for e in year.calendar_events.filter(archived_roster=None)
             ]

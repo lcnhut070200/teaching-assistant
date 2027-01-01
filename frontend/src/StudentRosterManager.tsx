@@ -131,7 +131,7 @@ export function StudentRosterManager({
           description="Tạo lớp trước khi thêm học sinh hoặc nhập danh sách Excel."
           help={<HelpPanel inline topic="classes" />}
         >
-          <Button onClick={onSetup}>Năm học</Button>
+          <Button onClick={onSetup}>Quản lý lớp học</Button>
         </EmptyState>
       )}
     </section>

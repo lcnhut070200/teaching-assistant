@@ -7,8 +7,9 @@ DEBUG = os.getenv("APP_ENV", "development") == "development"
 SECRET_KEY = os.getenv("SECRET_KEY", "local-development-only" if DEBUG else "")
 ALLOWED_HOSTS = os.environ.get("ALLOWED_HOSTS", "127.0.0.1,localhost").split(",")
 ROOT_URLCONF = "config.urls"
-INSTALLED_APPS = ["django.contrib.auth", "django.contrib.contenttypes",
-                  "django.contrib.sessions", "rest_framework", "plans"]
+# Register the project's createsuperuser command before Django's default.
+INSTALLED_APPS = ["plans", "django.contrib.auth", "django.contrib.contenttypes",
+                  "django.contrib.sessions", "rest_framework"]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
@@ -16,6 +17,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "plans.accounts.operator_scope",
 ]
 DATABASES = {"default": {
     "ENGINE": "django.db.backends.postgresql",

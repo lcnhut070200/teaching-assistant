@@ -36,7 +36,7 @@ const user = "demo" + Date.now();
 const password = crypto.randomUUID();
 const code = execFileSync(
   "../.venv/bin/python",
-  ["../backend/manage.py", "invite"],
+  ["../backend/manage.py", "invite", "--uses", "1"],
   { encoding: "utf8" },
 ).trim();
 try {
@@ -54,18 +54,21 @@ try {
     await p.locator("#" + id).fill(v);
   await p.getByRole("checkbox").click();
   await click("Đăng ký");
-  await button("Thiết lập năm học").waitFor();
+  await button("Bắt đầu thiết lập").waitFor();
   await shot("31-welcome");
   await click("Tài khoản giáo viên");
   await click("Thông tin tài khoản");
   await p.locator("#displayName").fill("Nguyễn Thị An");
   await click("Lưu thông tin tài khoản");
   await p.getByRole("dialog").waitFor({ state: "hidden" });
-  await click("Thiết lập năm học");
+  await click("Bắt đầu thiết lập");
   assert.equal(await p.locator("#teacher,#school").count(), 0);
   await p.locator("#firstMonday").fill("2026-09-09");
+  await p.getByText("Xem trước 35 tuần",{exact:true}).waitFor();
   await shot("32-school");
-  await click("Tiếp tục thiết lập lớp");
+  await click("Lưu năm học");
+  await click("Tạo lớp");
+  await click("Chỉnh sửa danh sách lớp");
   await click("Thêm lớp");
   await p.locator("#class-name").fill("4A");
   assert.equal(await p.locator("#class-quota").count(), 0);
@@ -155,7 +158,7 @@ try {
         url.pathname === "/"+page &&
         url.searchParams.get("class") === "4A",
     );
-    const label = page === "students" ? "Học sinh" : name;
+    const label = page === "students" ? "Học sinh lớp 4A" : name;
     await p.waitForFunction((label) => document.title === label + " | Lên Lớp", label);
     await p.goto(goal);
   }
@@ -235,7 +238,8 @@ try {
   await button("Sửa Nguyễn Thị Bình").waitFor();
   await p.getByRole("combobox",{name:"Lớp học",exact:true}).click();
   await p.getByRole("option",{name:"Lớp 3B"}).click();
-  await p.getByText(/Lớp 3B · 0 học sinh/).waitFor();
+  await p.getByRole("heading",{name:"Quản lý lớp học · Lớp 3B"}).waitFor();
+  await p.getByText("0 học sinh",{exact:true}).waitFor();
   await p.goBack();
   await button("Sửa Nguyễn Thị Bình").waitFor();
   await p.goto("http://127.0.0.1:5188/students?year=2026&class=5D");
@@ -249,7 +253,8 @@ try {
   const utilities = p.getByRole("region", {name:"Tiện ích"});
   await utilities.waitFor();
   assert.equal(await utilities.getByRole("combobox").count(),0);
-  assert.equal(await utilities.getByRole("button").count(),4);
+  assert.equal(await utilities.getByRole("button").count(),5);
+  await utilities.getByRole("button",{name:/Xuất file báo giảng/}).waitFor();
   await shot("39-utilities");
   await utilities.getByRole("button",{name:/^Thời khóa biểu/}).click();
   await p.getByRole("heading",{name:"Thời khóa biểu",exact:true}).first().waitFor();
@@ -291,12 +296,16 @@ try {
   const switcher = p.locator("header").getByRole("combobox", { name: "Năm học đang chọn", exact: true });
   await switcher.click();
   await p.getByRole("option", { name: "+ Thêm năm học" }).click();
+  await p.getByRole("dialog").getByRole("button", {name:/Năm học/}).first().click();
+  await p.getByRole("heading",{name:/Thiết lập năm học/}).waitFor();
   const picker = p.locator("header").getByRole("combobox", { name: "Năm học đang chọn", exact: true });
   await picker.click();
-  await p.getByRole("option", { name: "2026 – 2027 (đã thiết lập)" }).click();
-  await button("Sửa lớp 4A").waitFor();
+  await p.getByRole("option", { name: "Năm học 2026 – 2027" }).click();
+  await p.getByRole("heading",{name:/Thiết lập năm học 2026/}).waitFor();
+  await button("Lưu năm học").waitFor();
   await shot("year-edit");
   assert.equal(await p.locator("#firstMonday").inputValue(), "2026-09-09");
+  await p.goto(new URL("/edit-classes?year=2026",goal).href);
   await button("Sửa lớp 4A").waitFor();
   for (const code of ["3B", "4A"]) {
     await click("Sửa lớp " + code);
@@ -316,7 +325,7 @@ try {
   await p.locator("#class-name").waitFor();
   await click("Hủy");
   await click("Chỉnh sửa danh sách lớp");
-  assert.equal(await p.locator("#firstMonday").inputValue(), "2026-09-09");
+  assert.equal(await p.locator("#firstMonday").count(), 0);
   await button("Thêm lớp").waitFor();
   console.log("Both paths, returning teacher and saved year switching passed");
 } catch (e) {
@@ -337,6 +346,7 @@ u=i.accepted_by
 if u:
  assert u.username==os.environ["QA_USER"]
  u.delete()
+i.redemption_set.all().delete()
 i.delete()`,
     ],
     { env: { ...process.env, QA_USER: user, QA_CODE: code } },

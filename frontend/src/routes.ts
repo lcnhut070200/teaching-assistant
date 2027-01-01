@@ -10,6 +10,8 @@ const pages = new Set([
   "timetable",
   "utilities",
   "settings",
+  "years",
+  "edit-classes",
   "files",
   "week",
   "export",

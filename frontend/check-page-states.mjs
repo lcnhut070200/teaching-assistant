@@ -387,20 +387,20 @@ try {
           u.pathname === "/timetable" && u.searchParams.get("week") === "1",
       );
     }
+    await page.route("**/school-calendar/",route=>route.fulfill({json:{
+      dates:Array.from({length:35},(_,i)=>new Date(Date.UTC(2026,8,7+i*7)).toISOString().slice(0,10)),warnings:[],skipped:[],saved:{}
+    }}));
     await page.goto(url.replace("/home", "/settings") + "&week=1");
     await page.locator("#firstMonday").fill("2026-09-08");
     if (width < 768) await btn("Mở menu").click();
     await menu.getByRole("button", { name: "Tiện ích", exact: true }).click();
-    const scheduleLink = page
-      .getByRole("region", { name: "Tiện ích" })
-      .getByRole("button", { name: /^Thời khóa biểu/ });
-    await scheduleLink.click();
-    await btn("Ở lại").click();
-    assert.equal(new URL(page.url()).pathname, "/utilities");
-    await scheduleLink.click();
-    await btn("Về thiết lập năm học").click();
-    await page.locator("#firstMonday").waitFor();
+    await btn("Tiếp tục chỉnh sửa").click();
+    assert.equal(new URL(page.url()).pathname, "/settings");
     assert.equal(await page.locator("#firstMonday").inputValue(), "2026-09-08");
+    if (width < 768) await btn("Mở menu").click();
+    await menu.getByRole("button", { name: "Tiện ích", exact: true }).click();
+    await btn("Bỏ thay đổi").click();
+    await page.waitForURL(u=>u.pathname==="/utilities");
     assert.deepEqual(errors, []);
     await page.close();
     console.log("Page states and report navigation OK", width);

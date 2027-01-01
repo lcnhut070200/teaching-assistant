@@ -10,7 +10,8 @@ from .accounts import error
 from .calendar_rules import assigned_slots
 from .models import AcademicYear, ScheduleActivity, StudentRoster
 from .report import lesson_cells
-from .views import annual_monday, opening_break, private, state, week_materials
+from .school_calendar import teaching_monday
+from .views import opening_break, private, state, week_materials
 
 DAY = timedelta(days=1)
 WEEK = 7 * DAY
@@ -31,7 +32,7 @@ def teaching_weeks(year):
             for first in {d.monday for d in group.values()}:
                 calendar.setdefault(first, []).append((week, group))
         elif year.first_monday:
-            first = annual_monday(year.start, week, year.first_monday)
+            first = teaching_monday(year, week)
             calendar.setdefault(first, []).append((week, {}))
     for first, entries in calendar.items():
         saved = [entry for entry in entries if entry[1]]
@@ -178,7 +179,7 @@ def schedule(request, year, start):
     # Navigation follows calendar Mondays even if a report moved to a different week.
     calendar_week = None
     if year.first_monday:
-        number = (first - monday(year.first_monday)) // WEEK + 1
+        number = next((n for n in range(1, 36) if teaching_monday(year, n) == first), 0)
         if 1 <= number <= 35:
             calendar_week = number
     calendar = teaching_weeks(year)

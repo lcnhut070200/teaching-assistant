@@ -57,7 +57,7 @@ try {
         "week",
         ["week", "15"],
       ],
-      [2026, "Lịch lớp 4Z", "Thiết lập năm học", "settings"],
+      [2026, "Lịch lớp 4Z", "Quản lý lớp học", "classes"],
       [
         2022,
         "Kết quả lớp 4A",

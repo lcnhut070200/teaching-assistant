@@ -20,40 +20,32 @@ try {
     await page.goto(root);
     const setupButton = (name) =>
       page.getByRole("button", { name, exact: true });
-    await setupButton("Tạo lớp").click();
-    const next = setupButton("Tiếp tục thiết lập lớp");
-    await next.click();
-    await page.getByText("Chọn ngày bắt đầu tuần 1.").waitFor();
+    await page.route("**/school-calendar/",route=>route.fulfill({json:{
+      dates:Array.from({length:35},(_,i)=>new Date(Date.UTC(2026,8,7+i*7)).toISOString().slice(0,10)),warnings:[],skipped:[],saved:{}
+    }}));
+    await setupButton("Bắt đầu thiết lập").click();
+    const next=setupButton("Lưu năm học")
+    await next.waitFor()
     assert.equal(await setupButton("Thêm lớp").count(), 0);
-    await page.locator("#firstMonday").fill("2025-09-08");
-    await next.click();
-    await page.getByText("Chọn ngày từ 01/08/2026 đến 31/07/2027.").waitFor();
+    const first=page.locator("#firstMonday")
+    assert.equal(await first.inputValue(),"2026-09-07");
+    await first.fill("")
+    assert(await next.isDisabled())
+    await first.fill("2026-09-08")
     const yearField=page.locator("header").getByRole("combobox",{name:"Năm học đang chọn",exact:true});
-    await yearField.click();
-    await page.getByRole("option",{name:"2023 – 2024"}).click();
-    await setupButton("Tiếp tục chỉnh sửa").click();
-    assert.equal(await page.locator("#firstMonday").inputValue(),"2025-09-08");
-    await yearField.click();
-    await page.getByRole("option",{name:"2023 – 2024"}).click();
-    await setupButton("Bỏ thay đổi và đổi năm").click();
-    await page.getByText("Từ 01/08/2023 đến 31/07/2024.").waitFor();
-    assert.equal(await page.locator("#firstMonday").inputValue(),"");
-    await setupButton("Chọn ngày trên lịch").click();
-    await page.locator('[data-day="15/8/2023"]').waitFor();
-    await page.keyboard.press("Escape");
-    await yearField.click();
-    await page.getByRole("option",{name:"2026 – 2027"}).click();
-    await page.getByText("Từ 01/08/2026 đến 31/07/2027.").waitFor();
-    await page.locator("#firstMonday").fill("2026-09-08");
-    await next.click();
-    await page.getByText("0 lớp", { exact: true }).waitFor();
-    assert.equal(await setupButton("Thêm tiết").count(), 0);
-    assert(await setupButton("Lưu lớp học").isEnabled());
-    await setupButton("Đổi ngày bắt đầu tuần 1").click();
-    await next.click();
-    await page.getByRole("button", { name: "Thêm lớp", exact: true }).click();
-    assert.equal(await page.locator("#class-name").inputValue(), "");
-    assert.equal(await page.locator("#class-quota").count(), 0);
+    for(const decision of ["Tiếp tục chỉnh sửa","Bỏ thay đổi"]){
+      await yearField.click()
+      await page.getByRole("option",{name:"+ Thêm năm học"}).click()
+      await page.locator("#new-school-year").fill("2023")
+      await setupButton("Tiếp tục thiết lập").click()
+      await setupButton(decision).click()
+      if(decision==="Tiếp tục chỉnh sửa")assert.equal(await first.inputValue(),"2026-09-08")
+    }
+    await page.getByRole("heading",{name:/Thiết lập năm học 2023/}).waitFor()
+    assert.equal(await first.inputValue(),"2023-09-11")
+    await setupButton("Chọn ngày trên lịch").last().click()
+    await page.locator('[data-day="15/9/2023"]').waitFor()
+    await page.keyboard.press("Escape")
     for (const [year, expected] of [
       [2025, 1],
       [2027, 1],
@@ -353,7 +345,7 @@ try {
         assert(await checkbox(5).isDisabled());
       }
     }
-    await page.getByRole("heading", { name: /Thiết lập năm học/ }).waitFor();
+    await page.getByRole("heading", { name: /Chỉnh sửa danh sách lớp/ }).waitFor();
     console.log("OK", width);
   }
 } finally {

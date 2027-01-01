@@ -28,16 +28,19 @@ GUIDES = {
     "home": guide(
         "Bắt đầu với Lên Lớp", START, "27-home", "bắt đầu|trang chủ|lần đầu|giao diện", "Mở trang chủ",
         "Chọn năm học ở bên phải thanh trên cùng. Trên máy tính, nhấn nút dưới cùng của thanh bên để thu gọn hoặc mở rộng. Rê chuột lên biểu tượng để xem tên mục. Vàng năng động là giao diện mặc định. Mở Giao diện để chọn Sáng, Tối hoặc Theo hệ thống.",
-        "Trên điện thoại, nhấn Mở menu để xem các mục và dấu × để đóng. Chọn liên kết có mũi tên ở cuối thẻ để mở danh sách. Chọn Tạo lớp để thiết lập năm học. Nếu chỉ cần soạn đề, thầy cô có thể lưu nháp trước khi tạo lớp.",
+        "Trên điện thoại, nhấn Mở menu để xem các mục và dấu × để đóng. Chọn liên kết có mũi tên ở cuối thẻ để mở danh sách. Chọn Bắt đầu thiết lập để lưu lịch năm học. Trang chủ hiển thị bốn bước chuẩn bị. Nếu chỉ cần soạn đề, thầy cô có thể lưu nháp trước khi tạo lớp.",
         "Thời khóa biểu của tôi mở tuần hiện tại theo giờ Việt Nam, độc lập với tuần báo giảng. Chọn Hôm nay để quay lại hoặc In / PDF để lưu lịch.",
         "Chọn tiêu đề có mũi tên để thu gọn hoặc mở lại. Khi đang soạn, hãy lưu trước khi rời trang.",
         "Mở Lớp học để quản lý học sinh hoặc Tiện ích để chuẩn bị báo giảng.",
     ),
     "settings": guide(
         "Thiết lập năm học", START, "32-school", "năm học|tuần 1|ngày bắt đầu|sai tuần|đổi năm", "Thiết lập năm học",
-        "Chọn đúng năm học trên thanh điều hướng, sau đó mở Thiết lập năm học.",
-        "Nhập ngày bắt đầu tuần 1 theo lịch trường. Kiểm tra lại thứ và ngày trước khi lưu.",
-        "Thêm mã lớp theo khối, chọn lớp chủ nhiệm nếu có rồi lưu. Mở lịch tuần để đối chiếu ngày.",
+        "Thanh điều hướng hiển thị năm đang chọn và các năm đã lưu. Chọn + Thêm năm học, nhập năm bắt đầu từ 2000 đến 2100 và nhấn Tiếp tục thiết lập hoặc chọn nhanh một năm gợi ý.",
+        "Trong menu chính, mở Năm học → Thiết lập. Nhập ngày bắt đầu tuần 1 theo lịch trường. Kiểm tra lại thứ và ngày trước khi lưu.",
+        "Chọn số tuần học kỳ I. Học kỳ II nhận số tuần còn lại trong 35 tuần. Kiểm tra các mốc tham khảo theo kế hoạch trường.",
+        "Trong Lịch nghỉ, thêm tên và khoảng ngày. Nghỉ từ thứ Hai đến hết thứ Bảy sẽ bỏ qua tuần. Nghỉ lẻ chỉ đánh dấu các tiết tương ứng chưa lưu.",
+        "Mở Điều chỉnh tuần học để dời thứ Hai của tuần cụ thể. Kiểm tra Xem trước 35 tuần rồi nhấn Lưu năm học. Báo giảng đã lưu giữ nguyên.",
+        "Mở Lớp học để tạo lớp sau. Chọn Năm học → Quản lý trong menu chính để lưu trữ hoặc khôi phục.",
     ),
     "classes": guide(
         "Tạo và quản lý lớp học", CLASS, "38-create-class", "tạo lớp|thêm lớp|lớp học|quản lý lớp|mã lớp|xóa lớp|lưu trữ lớp|khôi phục lớp|lớp đã lưu trữ|tạo lớp trùng tên", "Mở lớp học",
@@ -64,7 +67,7 @@ GUIDES = {
     ),
     "homeroom": guide(
         "Chủ nhiệm và điểm danh", CLASS, "17-attendance", "chủ nhiệm|điểm danh|gọi học sinh|chuyên cần", "Mở chủ nhiệm",
-        "Chọn lớp chủ nhiệm trong Thiết lập năm học rồi lưu. Bổ sung danh sách học sinh của lớp.",
+        "Mở Lớp học, chọn Chỉnh sửa danh sách lớp rồi lưu lớp chủ nhiệm. Bổ sung danh sách học sinh của lớp.",
         "Mở Chủ nhiệm, chọn ngày điểm danh và kiểm tra đúng lớp.",
         "Cập nhật trạng thái từng em rồi kiểm tra lại trong lịch sử điểm danh.",
     ),
@@ -122,7 +125,9 @@ GUIDES = {
         "Để tạo nhắc việc, nhập nội dung kèm ngày, kiểm tra biểu mẫu rồi xác nhận lưu. Câu hỏi tra cứu không tự sửa dữ liệu.",
     ),
     "issues": guide(
-        "Xử lý lỗi thường gặp", SUPPORT, "39-utilities", "lỗi|khắc phục|sự cố|không được|thường gặp", "Mở tiện ích",
+        "Xử lý lỗi thường gặp", SUPPORT, "39-utilities", "lỗi|khắc phục|sự cố|không được|thường gặp|góp ý|thông báo|mật khẩu", "Mở tiện ích",
+        "Mở Tài khoản giáo viên → Góp ý và hỗ trợ để báo lỗi, gửi góp ý và xem trả lời. Không gửi dữ liệu học sinh, mật khẩu hay mã mời.",
+        "Nếu quên mật khẩu, liên hệ quản trị viên qua kênh riêng. Chọn Đã có mã đặt lại mật khẩu ở trang đăng nhập và dùng mã trong 15 phút.",
         "Sai tuần hoặc sai ngày dạy. Kiểm tra năm học, ngày bắt đầu tuần 1 và tuần đã lưu.",
         "Không xuất được Word. Kiểm tra số tiết, PPCT, giáo án của từng Unit và thử mẫu mặc định.",
         "Không nhập được danh sách. Kiểm tra cột họ tên và trang tính trong tệp .xlsx. Hệ thống bỏ qua cột thừa. Nếu bản xem trước hết hạn, tải lại tệp.",
@@ -135,14 +140,16 @@ def destination(topic, start, year, week=None, code=""):
     label = GUIDES[topic]["action"]
     params = {}
     if page in ("students", "homeroom", "results", "timetable", "week", "export") and (not year or not year.targets):
-        return detail(start, "settings", "Thiết lập năm học và lớp")
+        if year and year.first_monday:
+            return detail(start, "classes", "Tạo lớp học")
+        return detail(start, "settings", "Thiết lập năm học")
     if topic == "homeroom":
         room = Homeroom.objects.filter(
             teacher_id=year.teacher_id, roster__year=year,
             roster__class_code__in=year.targets, enabled=True,
         ).values_list("roster__class_code", flat=True).first()
         if not room:
-            return detail(start, "settings", "Chọn lớp chủ nhiệm")
+            return detail(start, "classes", "Chọn lớp chủ nhiệm")
         return detail(start, page, label, room)
     if topic == "assign":
         params["section"] = "assign"

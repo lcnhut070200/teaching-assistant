@@ -1262,7 +1262,13 @@ export default function StudentPage(access: Access) {
   const [classCode, setClassCode] = useState("");
   useEffect(() => {
     let active = true;
-    api("session/")
+    api<{ staff?: boolean }>("session/")
+      .then((session) => {
+        if (session.staff) {
+          location.replace("/admin");
+          throw new Error("Đang mở trang quản trị.");
+        }
+      })
       .then(() =>
         Promise.all([
           work(access),

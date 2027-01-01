@@ -1,6 +1,6 @@
 # Terms of Use
 
-*Effective date: 30 December 2026*
+*Effective date: 1 January 2027*
 
 Lên Lớp is community software released under the GNU Affero General Public License v3 or any later version. By using the service, you agree to these terms and the [Privacy Policy](PRIVACY.md).
 

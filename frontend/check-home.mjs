@@ -257,7 +257,7 @@ try {
       [/^Tải đề thi lên/, "Tải đề lên"],
       [/^Tạo bài kiểm tra$/, "Tải đề lên"],
       [/^Tải đề ôn tập$/, "Nhập đề ôn tập từ Word hoặc PDF"],
-      [/^Tạo lớp$/, "Ngày bắt đầu tuần 1"],
+      [/^Tạo lớp$/, "Quản lý lớp học"],
     ]) {
       await page.locator("main").getByRole("button", { name }).first().click();
       await page.getByText(text).first().waitFor();

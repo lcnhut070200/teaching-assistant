@@ -163,7 +163,7 @@ class AssistantTests(TestCase):
         self.year.targets = {}
         self.year.save()
         self.assertEqual(
-            self.ask("Tôi quản lý mấy lớp?")["fixes"][0]["page"], "settings"
+            self.ask("Tôi quản lý mấy lớp?")["fixes"][0]["page"], "classes"
         )
 
     def test_scheduled_classes_count_once(self):
@@ -260,7 +260,7 @@ class LookupTests(TestCase):
         self.assertIn("/students?year=2026&class=4A", str(self.ask("Tôi quản lý mấy lớp?")))
         self.assertIn("/students?year=2026&class=5B", str(self.ask("Thông tin lớp 5B")))
         for text in ("Học sinh lớp 4Z", "Bài thi lớp 4Z", "Đề thi 4A 5B"):
-            self.assertEqual(self.ask(text)["details"][0]["url"], "/settings?year=2026")
+            self.assertEqual(self.ask(text)["details"][0]["url"], "/classes?year=2026")
         self.client.logout()
         self.assertEqual(self.client.post("/api/years/2026/chat/", {"message": "Đề thi"}).status_code, 401)
 

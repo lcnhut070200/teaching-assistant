@@ -6,7 +6,6 @@ import {
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarInset,
   SidebarMenu,
@@ -41,9 +40,6 @@ function AppSidebar({ items, active, onSelect }: Navigation) {
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel className="group-data-[collapsible=icon]:hidden">
-            ĐIỀU HƯỚNG
-          </SidebarGroupLabel>
           <nav aria-label="Điều hướng chính">
             <SidebarMenu className="gap-1">
               {items.map(({ id, label, icon: Icon }) => (

@@ -20,7 +20,13 @@ export default function SharedExam({ shareId }: { shareId: string }) {
   useEffect(() => {
     const body = new FormData();
     body.set("shareId", shareId);
-    api("session/")
+    api<{ staff?: boolean }>("session/")
+      .then((session) => {
+        if (session.staff) {
+          location.replace("/admin");
+          throw new Error("Đang mở trang quản trị.");
+        }
+      })
       .then(() => api<Info>("shared-exam/", body))
       .then(setInfo)
       .catch((e) => setError(e));

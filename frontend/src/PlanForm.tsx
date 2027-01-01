@@ -42,6 +42,11 @@ export type Year = {
   classYears?: Record<string, number[]>;
   archives?: import("./ClassArchive").ArchiveEntry[];
   savedYears?: number[];
+  yearArchived?: boolean;
+  archivedYears?: Record<number, number>;
+  calendarRevision?: number;
+  calendar?: import("./SchoolYear").CalendarPlan | null;
+  suggestedWeek?: number | null;
   studentCounts?: Record<string, number>;
 };
 export type Draft = {
@@ -117,8 +122,6 @@ type Props = {
   manage?: (code: string) => void;
   weekPicker?: React.ReactNode;
   classesOnly?: boolean;
-  onboarding?: boolean;
-  onBack?: () => void;
 };
 export function PlanForm({
   grade,
@@ -132,8 +135,6 @@ export function PlanForm({
   weekPicker,
   classesOnly = false,
   manage,
-  onboarding = false,
-  onBack,
 }: Props) {
   const ref = useRef<HTMLFormElement>(null);
   const source = draft ?? config;
@@ -155,34 +156,20 @@ export function PlanForm({
     targets: source.targets ?? {},
     homeroomClass: config.homeroomClass ?? "",
   };
-  const [classStep, setClassStep] = useState(false);
-  const [classAttempted, setClassAttempted] = useState(false);
-  const schoolStep = onboarding && !draft && !classStep;
-  const heading = useRef<HTMLHeadingElement>(null);
-  function showClasses(next: boolean) {
-    setClassStep(next);
-    requestAnimationFrame(() => {
-      if (!next) void form.validate("change");
-      heading.current?.focus({ preventScroll: true });
-      heading.current?.scrollIntoView({ block: "start" });
-    });
-  }
   const schema = z
     .object({
-      monday: z.iso
-        .date(draft ? "Chọn ngày đầu tuần." : "Chọn ngày bắt đầu tuần 1.")
-        .refine(
-          (s) =>
-            (!draft || new Date(s).getUTCDay() === 1) &&
-            (s >= year + "-08-01" ||
-              (!!draft &&
+      monday: !draft
+        ? z.string()
+        : z.iso
+            .date("Chọn ngày đầu tuần.")
+            .refine(
+              (s) =>
+                new Date(s).getUTCDay() === 1 &&
                 new Date(s).getTime() + 6 * 86400000 >=
-                  Date.parse(year + "-08-01"))) &&
-            s < year + 1 + "-08-01",
-          draft
-            ? "Chọn thứ Hai trong năm học."
-            : `Chọn ngày từ 01/08/${year} đến 31/07/${year + 1}.`,
-        ),
+                  Date.parse(year + "-08-01") &&
+                s < year + 1 + "-08-01",
+              "Chọn thứ Hai trong năm học.",
+            ),
       notes: z.string().max(5000, "Ghi chú tối đa 5000 ký tự."),
       notesByGrade: z.record(
         z.string(),
@@ -196,7 +183,6 @@ export function PlanForm({
       homeroomClass: z.string(),
     })
     .superRefine((v, ctx) => {
-      if (schoolStep) return;
       const message = checkSchedule(v.schedule, v.targets, classesOnly);
       if (message)
         ctx.addIssue({ code: "custom", path: ["schedule"], message });
@@ -211,12 +197,9 @@ export function PlanForm({
         ),
       ),
     onSubmit: async ({ value }) => {
-      if (schoolStep) return showClasses(true);
       const data = new FormData();
       data.set("schedule", JSON.stringify(value.schedule));
       if (draft) return;
-      data.set("firstMonday", value.monday);
-      if (onboarding) data.set("newYear", "1");
       if (classesOnly) {
         data.set("mode", "classes");
         data.set(
@@ -315,7 +298,6 @@ export function PlanForm({
         if (e.target !== e.currentTarget) return;
         e.preventDefault();
         if (!busy && !draft) {
-          if (onboarding && classStep) setClassAttempted(true);
           void form.handleSubmit();
         }
       }}
@@ -393,100 +375,7 @@ export function PlanForm({
             </Dialog>
           </div>
         )}
-        {onboarding && !draft && (
-          <div className="grid gap-1">
-            <p className="text-sm font-semibold text-primary">
-              Bước {schoolStep ? 1 : 2} trên 2 · Năm học {year}–{year + 1}
-            </p>
-            <h2
-              ref={heading}
-              tabIndex={-1}
-              className="scroll-mt-24 text-xl font-semibold"
-            >
-              {schoolStep ? "Chọn năm học và ngày bắt đầu" : "Thêm lớp học"}
-            </h2>
-            {!schoolStep && (
-              <p className="text-sm text-muted-foreground">
-                Tuần 1 bắt đầu từ {monday.split("-").reverse().join("/")}
-              </p>
-            )}
-          </div>
-        )}
-        {!draft ? (
-          <div
-            className={
-              (onboarding && classStep) || (!classesOnly && config.firstMonday)
-                ? "hidden"
-                : "grid gap-4"
-            }
-          >
-            <div
-              className={
-                classesOnly
-                  ? "grid gap-4 sm:max-w-md"
-                  : "grid gap-4 sm:grid-cols-2"
-              }
-            >
-              {classesOnly && !config.year && (
-                <p className="text-sm text-muted-foreground">
-                  Chọn ngày học đầu tiên theo lịch của trường. Tuần 2 bắt đầu
-                  vào thứ Hai kế tiếp.
-                </p>
-              )}
-              <form.Field name="monday">
-                {(field) => {
-                  const problem =
-                    (attempted || field.state.meta.isBlurred) &&
-                    field.state.meta.errors[0]?.message;
-                  return (
-                    <Field data-invalid={!!problem}>
-                      <FieldLabel htmlFor="firstMonday">
-                        Ngày bắt đầu tuần 1
-                      </FieldLabel>
-                      <DatePicker
-                        id="firstMonday"
-                        min={year + "-08-01"}
-                        max={year + 1 + "-07-31"}
-                        required
-                        value={field.state.value}
-                        onDateChange={field.handleChange}
-                        onBlur={() => {
-                          field.handleBlur();
-                          void field.validate("change");
-                        }}
-                        aria-invalid={!!problem}
-                        aria-describedby={
-                          problem ? "firstMonday-error" : "date-range"
-                        }
-                      />
-                      {!problem && (
-                        <p
-                          id="date-range"
-                          className="text-sm text-muted-foreground"
-                        >
-                          Từ 01/08/{year} đến 31/07/{year + 1}.
-                        </p>
-                      )}
-                      <FieldError id="firstMonday-error">
-                        {problem || undefined}
-                      </FieldError>
-                    </Field>
-                  );
-                }}
-              </form.Field>
-            </div>
-            {classesOnly && config.year && <hr />}
-            {!classesOnly && (
-              <p className="text-muted-foreground">
-                {config.year
-                  ? "Tuần chưa lưu dùng lịch mới. Nếu đổi lớp hoặc số tiết, bạn có thể cập nhật từng khối trong lịch tuần đã lưu ở bước Xem trước."
-                  : schoolStep
-                    ? "Chọn ngày học đầu tiên theo lịch trường. Nếu bắt đầu giữa tuần, tuần 2 tính từ thứ Hai kế tiếp."
-                    : "Tuần học được tính từ ngày này. Thêm lớp và xếp lịch dạy theo thời khóa biểu của trường."}
-              </p>
-            )}
-          </div>
-        ) : (
+        {draft && (
           <form.Field name="monday">
             {(field) => {
               const problem =
@@ -545,168 +434,163 @@ export function PlanForm({
           </form.Field>
         )}
         <form.Field name="schedule">
-          {(slots) =>
-            schoolStep ? null : (
-              <form.Field name="targets">
-                {(classes) => {
-                  const rows = slots.state.value,
-                    targets = classes.state.value;
-                  const problem = checkSchedule(rows, targets, classesOnly);
-                  return (
-                    <>
-                      {!draft && (
-                        <Roster
-                          classesOnly={classesOnly}
-                          savedTargets={config.targets}
-                          manage={!dirty ? manage : undefined}
-                          available={config.availableClasses}
-                          classYears={config.classYears}
-                          homeroom={values.homeroomClass}
-                          setRoom={(code) =>
-                            form.setFieldValue("homeroomClass", code)
-                          }
-                          targets={targets}
-                          rows={rows}
-                          change={(next, list) => {
-                            classes.handleChange(next);
-                            slots.handleChange(list);
-                          }}
-                        />
-                      )}
-                      {!draft && !classesOnly && (
-                        <form.Field name="reserves">
-                          {(field) => (
-                            <ReservePeriods
-                              targets={targets}
-                              values={field.state.value}
-                              change={field.handleChange}
-                            />
-                          )}
-                        </form.Field>
-                      )}
-                      {previews.map(([g, plan]) =>
-                        applied.includes(Number(g)) ? (
-                          <Notice
-                            key={g}
-                            tone="info"
-                            title={"Đang xem lịch năm học của khối " + g}
-                          >
-                            Lịch mới sẽ tự lưu khi các tiết hợp lệ.
-                          </Notice>
-                        ) : (
-                          <Notice
-                            key={g}
-                            tone="warning"
-                            title={
-                              "Khối " + g + " có thay đổi trong lịch năm học"
-                            }
-                          >
-                            <p>
-                              {rosterChange(plan)} Để cập nhật, chọn “Dùng lịch
-                              năm cho khối {g}”. Ghi chú sẽ được giữ lại.
-                            </p>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              data-annual=""
-                              className="mt-2 text-foreground"
-                              disabled={busy}
-                              onClick={() => {
-                                const annual = plan.annual!;
-                                form.setFieldValue("annualGrades", [
-                                  ...applied,
-                                  Number(g),
-                                ]);
-                                if (sameTargets(plan.targets, annual.targets))
-                                  return;
-                                classes.handleChange({
-                                  ...Object.fromEntries(
-                                    Object.entries(targets).filter(
-                                      ([c]) => !c.startsWith(g),
-                                    ),
-                                  ),
-                                  ...annual.targets,
-                                });
-                                const revised = [
-                                  ...rows.filter((r) => !r[3].startsWith(g)),
-                                  ...annual.schedule,
-                                ];
-                                syncHolidays(revised);
-                                slots.handleChange(revised);
-                              }}
-                            >
-                              Dùng lịch năm cho khối {g}
-                            </Button>
-                          </Notice>
-                        ),
-                      )}
-                      {reserveGrades.length > 0 && (
+          {(slots) => (
+            <form.Field name="targets">
+              {(classes) => {
+                const rows = slots.state.value,
+                  targets = classes.state.value;
+                const problem = checkSchedule(rows, targets, classesOnly);
+                return (
+                  <>
+                    {!draft && (
+                      <Roster
+                        classesOnly={classesOnly}
+                        savedTargets={config.targets}
+                        manage={!dirty ? manage : undefined}
+                        available={config.availableClasses}
+                        classYears={config.classYears}
+                        homeroom={values.homeroomClass}
+                        setRoom={(code) =>
+                          form.setFieldValue("homeroomClass", code)
+                        }
+                        targets={targets}
+                        rows={rows}
+                        change={(next, list) => {
+                          classes.handleChange(next);
+                          slots.handleChange(list);
+                        }}
+                      />
+                    )}
+                    {!draft && !classesOnly && (
+                      <form.Field name="reserves">
+                        {(field) => (
+                          <ReservePeriods
+                            targets={targets}
+                            values={field.state.value}
+                            change={field.handleChange}
+                          />
+                        )}
+                      </form.Field>
+                    )}
+                    {previews.map(([g, plan]) =>
+                      applied.includes(Number(g)) ? (
                         <Notice
+                          key={g}
                           tone="info"
+                          title={"Đang xem lịch năm học của khối " + g}
+                        >
+                          Lịch mới sẽ tự lưu khi các tiết hợp lệ.
+                        </Notice>
+                      ) : (
+                        <Notice
+                          key={g}
+                          tone="warning"
                           title={
-                            "Tuần này có tiết dự phòng · Khối " +
-                            reserveGrades.join(", ")
+                            "Khối " + g + " có thay đổi trong lịch năm học"
                           }
                         >
-                          Tiết dự phòng đã nằm trong lịch của từng lớp. Không
-                          cần thêm tiết.
+                          <p>
+                            {rosterChange(plan)} Để cập nhật, chọn “Dùng lịch
+                            năm cho khối {g}”. Ghi chú sẽ được giữ lại.
+                          </p>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            data-annual=""
+                            className="mt-2 text-foreground"
+                            disabled={busy}
+                            onClick={() => {
+                              const annual = plan.annual!;
+                              form.setFieldValue("annualGrades", [
+                                ...applied,
+                                Number(g),
+                              ]);
+                              if (sameTargets(plan.targets, annual.targets))
+                                return;
+                              classes.handleChange({
+                                ...Object.fromEntries(
+                                  Object.entries(targets).filter(
+                                    ([c]) => !c.startsWith(g),
+                                  ),
+                                ),
+                                ...annual.targets,
+                              });
+                              const revised = [
+                                ...rows.filter((r) => !r[3].startsWith(g)),
+                                ...annual.schedule,
+                              ];
+                              syncHolidays(revised);
+                              slots.handleChange(revised);
+                            }}
+                          >
+                            Dùng lịch năm cho khối {g}
+                          </Button>
                         </Notice>
+                      ),
+                    )}
+                    {reserveGrades.length > 0 && (
+                      <Notice
+                        tone="info"
+                        title={
+                          "Tuần này có tiết dự phòng · Khối " +
+                          reserveGrades.join(", ")
+                        }
+                      >
+                        Tiết dự phòng đã nằm trong lịch của từng lớp. Không cần
+                        thêm tiết.
+                      </Notice>
+                    )}
+                    {problem &&
+                      (attempted || Object.keys(targets).length > 0) && (
+                        <FieldError tabIndex={-1} aria-invalid={true}>
+                          {problem}
+                        </FieldError>
                       )}
-                      {problem &&
-                        ((attempted && (!onboarding || classAttempted)) ||
-                          Object.keys(targets).length > 0) && (
-                          <FieldError tabIndex={-1} aria-invalid={true}>
-                            {problem}
-                          </FieldError>
-                        )}
-                      {draft && (
-                        <HolidayPanel
-                          monday={monday}
-                          rows={rows}
-                          holidays={holidays}
-                          change={(next) =>
-                            form.setFieldValue("holidays", next)
-                          }
-                        />
-                      )}
-                      {!classesOnly && (
-                        <Schedule
-                          weekPicker={weekPicker}
-                          activityAction={
-                            !draft && !onboarding
-                              ? (code) => (
-                                  <TimetableActivityAction
-                                    year={year}
-                                    classes={Object.keys(config.targets ?? {})}
-                                    code={code}
-                                    dirty={dirty}
-                                    firstMonday={config.firstMonday}
-                                  />
-                                )
-                              : undefined
-                          }
-                          filesByGrade={config.filesByGrade}
-                          holidays={holidays}
-                          rows={rows}
-                          savedRows={source.schedule}
-                          lessonGrade={grade}
-                          plans={draft?.plans ? curricula : undefined}
-                          blocked={draft?.plans ? undefined : draft?.blocked}
-                          change={(next) => {
-                            syncHolidays(next);
-                            slots.handleChange(next);
-                          }}
-                          lessons={draft?.lessons}
-                          missing={draft?.missing}
-                          targets={targets}
-                        />
-                      )}
-                    </>
-                  );
-                }}
-              </form.Field>
-            )
-          }
+                    {draft && (
+                      <HolidayPanel
+                        monday={monday}
+                        rows={rows}
+                        holidays={holidays}
+                        change={(next) => form.setFieldValue("holidays", next)}
+                      />
+                    )}
+                    {!classesOnly && (
+                      <Schedule
+                        weekPicker={weekPicker}
+                        activityAction={
+                          !draft
+                            ? (code) => (
+                                <TimetableActivityAction
+                                  year={year}
+                                  classes={Object.keys(config.targets ?? {})}
+                                  code={code}
+                                  dirty={dirty}
+                                  firstMonday={config.firstMonday}
+                                />
+                              )
+                            : undefined
+                        }
+                        filesByGrade={config.filesByGrade}
+                        holidays={holidays}
+                        rows={rows}
+                        savedRows={source.schedule}
+                        lessonGrade={grade}
+                        plans={draft?.plans ? curricula : undefined}
+                        blocked={draft?.plans ? undefined : draft?.blocked}
+                        change={(next) => {
+                          syncHolidays(next);
+                          slots.handleChange(next);
+                        }}
+                        lessons={draft?.lessons}
+                        missing={draft?.missing}
+                        targets={targets}
+                      />
+                    )}
+                  </>
+                );
+              }}
+            </form.Field>
+          )}
         </form.Field>
         {draft?.plans ? (
           <form.Field name="notesByGrade">
@@ -798,30 +682,14 @@ export function PlanForm({
         <div className="flex flex-wrap items-center gap-3">
           {!draft && (
             <Button type="submit" disabled={busy}>
-              {schoolStep
-                ? "Tiếp tục thiết lập lớp"
-                : busy
-                  ? "Đang lưu…"
-                  : classesOnly
-                    ? "Lưu lớp học"
-                    : "Lưu thời khóa biểu"}
+              {busy
+                ? "Đang lưu…"
+                : classesOnly
+                  ? "Lưu lớp học"
+                  : "Lưu thời khóa biểu"}
             </Button>
           )}
-          {schoolStep && onBack && (
-            <Button type="button" variant="outline" onClick={onBack}>
-              Quay lại
-            </Button>
-          )}
-          {!draft && onboarding && classStep && (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => showClasses(false)}
-            >
-              Đổi ngày bắt đầu tuần 1
-            </Button>
-          )}
-          {dirty && !auto.saving && !onboarding && (
+          {dirty && !auto.saving && (
             <Button
               type="button"
               variant="outline"

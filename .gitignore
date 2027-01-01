@@ -36,6 +36,9 @@ storybook-static/
 /internal-docs/
 /.neon
 /frontend/previews/
+/node-compile-cache/
 /frontend/node-compile-cache/
 /frontend/.calendar-review/
 /frontend/.word-e2e-*/
+
+/.release-local/

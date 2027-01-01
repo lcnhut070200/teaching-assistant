@@ -176,7 +176,7 @@ export function ClassHub({
             >
               <Button onClick={() => edit()}>
                 <Plus aria-hidden />
-                Tạo lớp học
+                {config.year ? "Tạo lớp học" : "Thiết lập năm học"}
               </Button>
             </EmptyState>
           ) : (

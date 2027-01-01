@@ -8,7 +8,7 @@ const django = (...args) =>
   execFileSync("../.venv/bin/python", ["../backend/manage.py", ...args], {
     encoding: "utf8",
   }).trim();
-const code = django("invite");
+const code = django("invite","--uses","1");
 const user = "qa-" + randomUUID(),
   password = "Test!" + randomUUID().replaceAll("-", "") + "#" + randomUUID();
 const browser = await chromium.launch({ channel: "chrome" });
@@ -164,7 +164,7 @@ try {
     const tab = page.getByRole("tab", { name: "Khối 4" });
     await tab.click();
   };
-  await button("Thiết lập năm học").click();
+  await button("Bắt đầu thiết lập").click();
   if (process.env.FILES_FIRST) {
     await button("Tiện ích").click(); await page.getByRole("region",{name:"Tiện ích"}).getByRole("button",{name:"PPCT và giáo án Mở tài liệu theo khối và mẫu Word chung"}).click();
     await selectGrade4();
@@ -184,7 +184,9 @@ try {
   }
   await page.locator("#firstMonday").fill("2026-09-07");
   await audit();
-  await button("Tiếp tục thiết lập lớp").click();
+  await button("Lưu năm học").click();
+  await button("Tạo lớp").click();
+  await button("Chỉnh sửa danh sách lớp").click();
   for (const name of multi ? ["4C1", "4C2", "1A"] : ["4C1", "4C2"]) {
     await button("Thêm lớp").click();
     await page.locator("#class-name").fill(name);
@@ -485,6 +487,8 @@ u=get_user_model().objects.filter(username='${user}')
 for m in Material.objects.filter(year__teacher__in=u): m.source.delete(save=False)
 for e in Export.objects.filter(draft__year__teacher__in=u): e.result.delete(save=False)
 u.delete()
-Invitation.objects.filter(digest=sha256(b'${code}').hexdigest()).delete()`,
+issued=Invitation.objects.get(digest=sha256(b'${code}').hexdigest())
+issued.redemption_set.all().delete()
+issued.delete()`,
   );
 }

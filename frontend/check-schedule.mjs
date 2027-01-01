@@ -374,9 +374,12 @@ try {
     await button("Sửa lớp 4C2").getByText("4/4").waitFor();
     await sidebar("Lớp học"); await button("Chỉnh sửa danh sách lớp").click();
     await button("Thêm lớp").waitFor();
+    await page.route("**/school-calendar/",route=>route.fulfill({json:{
+      dates:Array.from({length:35},(_,i)=>new Date(Date.UTC(2026,8,7+i*7)).toISOString().slice(0,10)),warnings:[],skipped:[],saved:{}
+    }}));
     configured = false;
     await page.reload();
-    const next = button("Tiếp tục thiết lập lớp");
+    const next = button("Thiết lập năm học");
     await next.waitFor();
     assert.equal(await step(1).count(), 0);
     async function sidebar(name) {
@@ -398,10 +401,11 @@ try {
       await noOverflow();
     }
     await next.click();
-    await page.waitForFunction(() => document.activeElement.id === "firstMonday");
     const school = page.locator("#firstMonday");
-    assert.equal(await school.getAttribute("aria-invalid"), "true");
-    await school.fill("2026-09-09");
+    assert.equal(await school.inputValue(), "2026-09-07");
+    await school.fill("");
+    assert(await button("Lưu năm học").isDisabled());
+    await school.fill("2026-09-07");
     const library = page.getByRole("heading", { name: "Thư viện tài liệu" });
     await sidebar("Tiện ích");await button("PPCT và giáo án Mở tài liệu theo khối và mẫu Word chung").click();
     await library.waitFor();
@@ -412,17 +416,16 @@ try {
     await library.waitFor();
     await sidebar("Tiện ích");await button("Xem trước báo giảng").click();
     await emptySchedule(4);
-    await sidebar("Lớp học");await button("Tạo lớp học").click();
+    await sidebar("Lớp học");await button("Thiết lập năm học").click();
     await school.waitFor();
-    assert.equal(await school.inputValue(), "2026-09-09");
+    assert.equal(await school.inputValue(), "2026-09-07");
     await sidebar("Tiện ích");await button("PPCT và giáo án Mở tài liệu theo khối và mẫu Word chung").click();
     await sidebar("Tiện ích");await button("Mở xuất báo giảng").click();
     await emptySchedule(5);
     await button("Thiết lập năm học").last().click();
     await school.waitFor();
-    assert.equal(await school.inputValue(), "2026-09-09");
-    await next.click();
-    await button("Thêm lớp").waitFor();
+    assert.equal(await school.inputValue(), "2026-09-07");
+    assert.equal(await button("Thêm lớp").count(),0);
     await page.close();
     console.log(width, "weekly timetable OK");
   }

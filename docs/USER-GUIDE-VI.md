@@ -49,7 +49,7 @@ Chọn tiêu đề có mũi tên để thu gọn hoặc mở lại từng mục.
 
 1. [Đăng ký hoặc đăng nhập](#1-đăng-ký-và-đăng-nhập).
 2. Trên **Trang chủ**, chọn **Tải đề thi lên** hoặc **Tải đề ôn tập** để soạn trước. Nếu chưa có tệp, chọn **Tải mẫu Word có đáp án**.
-3. Khi cần giao bài hoặc lập báo giảng, chọn **Tạo lớp**, [chọn ngày bắt đầu tuần 1](#2-thiết-lập-năm-học) rồi [tạo lớp](#21-tạo-lớp-học). Chỉ cần tên lớp, ví dụ `4C12`.
+3. Khi cần giao bài hoặc lập báo giảng, chọn **Bắt đầu thiết lập**, [lưu lịch năm học](#2-thiết-lập-năm-học) rồi [tạo lớp](#21-tạo-lớp-học). Chỉ cần tên lớp, ví dụ `4C12`.
 
 ![Màn hình bắt đầu sử dụng](user-guide/screenshots/31-welcome.png)
 
@@ -77,19 +77,27 @@ Chọn **Giao diện** ở đầu trang để đổi từ **Vàng năng động*
 2. Đọc **Điều khoản sử dụng** và **Chính sách bảo mật**, sau đó đánh dấu đồng ý.
 3. Nhấn **Đăng ký**. Những lần sau, dùng **Đăng nhập**.
 
-> **Lưu ý:** Mã mời chỉ dùng một lần. Không gửi mật khẩu hoặc mã mời qua nhóm chat.
+> **Lưu ý:** Mỗi mã mời có thời hạn và số lượt do quản trị viên đặt. Không gửi mật khẩu hoặc mã mời qua nhóm chat.
+
+Mở **Tài khoản giáo viên → Góp ý và hỗ trợ** để gửi góp ý, báo lỗi và đọc câu trả lời. Không gửi dữ liệu học sinh. Nếu quên mật khẩu, liên hệ riêng với quản trị viên. Chọn **Đã có mã đặt lại mật khẩu** trên trang đăng nhập, nhập tên đăng nhập, mật khẩu mới và mã dùng một lần trong 15 phút.
 
 ## 2. Thiết lập năm học
 
-![Bước 1, ngày bắt đầu tuần 1](user-guide/screenshots/32-school.png)
+![Thiết lập lịch năm học](user-guide/screenshots/32-school.png)
 
-1. Chọn năm học trên thanh điều hướng, hoặc chọn **+ Thêm năm học** ở đó để tạo năm mới. Chọn **Ngày bắt đầu tuần 1** rồi nhấn **Tiếp tục thiết lập lớp**. Ngày này được lưu khi bạn lưu lớp.
+1. Thanh điều hướng hiển thị năm đang chọn và các năm đã lưu. Chọn **+ Thêm năm học**, nhập năm bắt đầu từ 2000 đến 2100 rồi nhấn **Tiếp tục thiết lập** hoặc chọn nhanh một năm gợi ý. Chọn **Ngày bắt đầu tuần 1** rồi nhấn **Lưu năm học**. Thầy cô có thể tạo lớp sau. Trang chủ hiển thị tiến độ thiết lập năm học, lớp, thời khóa biểu và tài liệu.
 2. Ví dụ, nếu bắt đầu vào thứ Tư 09/09/2026, các tiết thứ Hai và thứ Ba được đánh dấu nghỉ trước. Bạn có thể điều chỉnh trong **Xem trước**. Tuần 2 bắt đầu vào thứ Hai 14/09.
 3. Để đặt tên trên báo giảng, mở biểu tượng **Tài khoản giáo viên** ở đầu trang rồi chọn **Thông tin tài khoản**. Nhập họ và tên, chọn **Lưu thông tin tài khoản** rồi xuất lại Word. Tên này áp dụng cho mọi năm học. Có thể nhập thêm **Ấp/Xã trực thuộc** (ví dụ “Xã Phong Hiệp”) và **Tên trường** (ví dụ “Trường Tiểu học Phong Hiệp”). Mẫu mặc định tự thêm “UBND” trước tên địa phương. Nếu bỏ trống địa phương, bạn có thể điền sau trong Word. Mẫu tải lên giữ nguyên thông tin đơn vị trong tệp mẫu.
 
-Khi chỉnh sửa năm học đã lưu, kiểm tra ngày bắt đầu tuần 1. Chọn tên lớp để sửa hoặc **Quản lý học sinh** để mở danh sách. Nếu vừa thay đổi thông tin, hãy chọn **Lưu lớp học** trước.
+Trong menu chính, chọn **Năm học → Thiết lập** để chỉnh lịch của năm đang chọn. Trên điện thoại, nhấn **Mở menu** để tìm mục **Năm học**. Ngày khai giảng gợi ý là 05/09, ngày học đầu tiên mặc định là thứ Hai tiếp theo. Ngày tựu trường có thể sớm hơn. Hãy đối chiếu kế hoạch trường trước khi lưu.
 
-![Chỉnh sửa năm học và các lớp theo khối](user-guide/screenshots/year-edit.png)
+- **Hai học kỳ** mặc định gồm 18 và 17 tuần. Đổi số tuần học kỳ I để chia lại 35 tuần PPCT. Khoảng ngày được tính từ lịch dạy. Các mốc trước 18/01 và trước 31/05 là gợi ý.
+- **Lịch nghỉ** áp dụng cho mọi lớp của thầy cô trong năm đã chọn. Thêm tên và ngày nghỉ, tính cả hai đầu. Nếu nghỉ đủ thứ Hai đến thứ Bảy, lịch bỏ qua tuần đó. Ví dụ tuần 21 từ 25/01/2027, nghỉ 01/02 đến 14/02 thì tuần 22 bắt đầu 15/02. Nghỉ lẻ chỉ đánh dấu tiết nghỉ trên lịch chưa lưu. Sự kiện riêng trong Trợ lý không làm đổi số tuần.
+- **Điều chỉnh tuần học** cho phép chọn thứ Hai muộn hơn cho một tuần. Các tuần tiếp theo tự dịch theo cho tới mốc đã chỉnh khác. Chọn **Tính lại tự động** để gỡ mốc.
+- Mở **Xem trước 35 tuần** để kiểm tra ngày, các tuần nghỉ và cảnh báo. Báo giảng đã lưu giữ nguyên. Nếu cần đồng bộ, mở đúng tuần trong **Xem trước**, kiểm tra rồi chọn **Khôi phục lịch mặc định**.
+- Mở **Năm học → Quản lý** để thêm, lưu trữ hoặc khôi phục năm học. Lưu trữ ẩn năm khỏi danh sách mà vẫn giữ lớp, học sinh, bài làm và báo giảng. Đóng các liên kết học sinh riêng nếu muốn dừng truy cập.
+
+![Quản lý năm học](user-guide/screenshots/year-edit.png)
 
 ## 2.1. Tạo lớp học
 
@@ -101,10 +109,10 @@ Mỗi năm học có một **lớp chủ nhiệm** (nếu bạn là giáo viên 
 - Trong thẻ **Lớp học**, mở từng lớp để thêm, sửa hoặc **Xóa khỏi lớp** từng học sinh. Thao tác xóa có thể hoàn tác và lịch sử học tập của học sinh vẫn được giữ.
 
 
-![Bước 2, danh sách lớp](user-guide/screenshots/33-class.png)
+![Chỉnh sửa danh sách lớp](user-guide/screenshots/33-class.png)
 
-1. Nhấn **Thêm lớp**. Nhập tên lớp, ví dụ `4C12`. Chữ số đầu xác định khối 4.
-2. Xác nhận tên lớp. Lặp lại cho các lớp khác rồi lưu năm học.
+1. Mở **Lớp học → Chỉnh sửa danh sách lớp → Thêm lớp**. Nhập tên lớp, ví dụ `4C12`. Chữ số đầu xác định khối 4.
+2. Chọn **Lớp chủ nhiệm** hoặc **Lớp bộ môn**, nhấn **Áp dụng**. Lặp lại nếu cần thêm lớp khác.
 3. Nhấn **Lưu lớp học**. Kiểm tra lớp vừa tạo trong **Lớp học**, rồi chọn đúng lớp trước khi nhập danh sách.
 
 > Số tiết mỗi tuần do phân phối chương trình (PPCT) quy định. Bạn sẽ đối chiếu số tiết khi xếp lịch báo giảng.
@@ -153,7 +161,7 @@ Chọn việc đầu tiên hoặc đến **Trang chủ**. Trong **Lớp học**,
 
 **Xem và in thời khóa biểu**
 
-Trang chủ mở tuần hiện tại theo giờ Việt Nam, độc lập với tuần đang làm báo giảng. Nếu hôm nay nằm ngoài năm học đã chọn, lịch mở đầu năm học đó. Dùng mũi tên để chuyển tuần. Số tuần tính từ thứ Hai của tuần chứa ngày bắt đầu tuần 1. Nếu báo giảng đã đổi ngày, lịch hiển thị số tuần theo năm học và cảnh báo kèm liên kết tới bản báo giảng liên quan. Trên điện thoại, chọn thứ để xem từng ngày. Chọn một tiết để mở lớp, tuần báo giảng hoặc tài liệu đúng khối. Chọn **In / PDF** và chọn lưu PDF trong hộp thoại in.
+Trang chủ mở tuần hiện tại theo giờ Việt Nam, độc lập với tuần đang làm báo giảng. Nếu hôm nay nằm ngoài năm học đã chọn, lịch mở đầu năm học đó. Dùng mũi tên để chuyển tuần. Số tuần theo lịch thực học đã thiết lập. Tuần nghỉ trọn vẹn chỉ hiển thị ngày và hoạt động. Nếu báo giảng đã đổi ngày, lịch hiển thị số tuần theo năm học và cảnh báo kèm liên kết tới bản báo giảng liên quan. Trên điện thoại, chọn thứ để xem từng ngày. Chọn một tiết để mở lớp, tuần báo giảng hoặc tài liệu đúng khối. Chọn **In / PDF** và chọn lưu PDF trong hộp thoại in.
 
 Trong **Lớp học**, mở một lớp rồi chọn **Thời khóa biểu** để xem các tiết của mình với lớp đó. Lịch chỉ gồm dữ liệu thuộc tài khoản giáo viên đang đăng nhập.
 

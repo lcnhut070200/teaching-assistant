@@ -1,6 +1,12 @@
+import { SchoolYear, YearList } from "./SchoolYear";
 import { usePageTitle } from "./usePageTitle";
 import { EmptyState } from "./components/shared/EmptyState";
-import { PageNavigation, PageHeader } from "./components/layout/PageChrome";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "./components/ui/tabs";
+import {
+  PageNavigation,
+  PageHeader,
+  pageTabs,
+} from "./components/layout/PageChrome";
 import { TeacherHome } from "./TeacherHome";
 import {
   Dialog,
@@ -33,6 +39,7 @@ import {
   Users,
   ClipboardCheck,
   LayoutDashboard,
+  CalendarDays,
   ChartColumn,
   BookOpenText,
   Sparkles,
@@ -44,6 +51,8 @@ import { ExportPanel } from "./ExportPanel";
 import { documentStatus, libraryPlan, hasSchedule } from "./gradeStatus";
 import { Notice } from "./Notice";
 import { Journey } from "./Journey";
+import { Input } from "./components/ui/input";
+import { Label } from "./components/ui/label";
 import { Button } from "./components/ui/button";
 import { api, ApiError } from "./lib/api";
 import { PageState } from "./PageState";
@@ -85,6 +94,7 @@ type Job = {
 };
 const items = [
   { id: "home", label: "Trang chủ", icon: LayoutDashboard },
+  { id: "settings", label: "Năm học", icon: CalendarDays },
   { id: "classes", label: "Lớp học", icon: Users },
   { id: "assessments", label: "Đề thi", icon: ClipboardCheck },
   { id: "practice", label: "Ôn tập", icon: BookOpen },
@@ -111,7 +121,6 @@ function schoolCalendar() {
   const today = Date.UTC(year, month - 1, part("day"));
   const current = month < 8 ? year - 1 : year;
   return {
-    years: Array.from({ length: 7 }, (_, i) => current + i - 4),
     current,
     weekFromStart(firstDay: string) {
       const first = Date.parse(firstDay + "T00:00:00Z");
@@ -200,7 +209,7 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
   const [examEntry, setExamEntry] = useState(0);
   const [helpEntry, resetHelp] = useState(0);
   const pendingParams = useRef<URLSearchParams | null>(null);
-  const { years, current, weekFromStart } = schoolCalendar();
+  const { current, weekFromStart } = schoolCalendar();
   const selected = Number(params.get("year"));
   const selectedWeek = Number(params.get("week"));
   const [year, setYear] = useState(
@@ -288,6 +297,7 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
   const config = useQuery({ queryKey: [base], queryFn: () => api<Year>(base) });
   const week =
     chosenWeek ??
+    config.data?.suggestedWeek ??
     (config.data?.firstMonday ? weekFromStart(config.data.firstMonday) : 1);
   const grades = gradeOptions(config.data, week);
   const grade = resolveGrade(grades, selectedGrade);
@@ -295,8 +305,9 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
   const files = filesByGrade[grade] ?? {};
   const weekly = base + "weeks/" + week + "/";
   const path = weekly + "overview/";
-  const active =
-    page === "goals" && !config.data?.year
+  const active = config.data?.yearArchived
+    ? "years"
+    : page === "goals" && !config.data?.year
       ? "home"
       : page === "classes" && params.has("class")
         ? "students"
@@ -341,15 +352,22 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
     queryKey: [path],
     queryFn: () => loadWeek(),
     enabled:
-      scheduled && !studentPage && active !== "goals" && active !== "help",
+      ["home", "week", "files", "timetable", "export", "utilities"].includes(
+        active,
+      ) &&
+      scheduled &&
+      !studentPage,
   });
   const plan = scheduled ? draft.data : undefined;
   const plans = plan?.plans ?? {};
   const [edits, setEdits] = useState(false);
   const [classDirty, setClassDirty] = useState(false);
   const [scheduleDirty, setScheduleDirty] = useState(false);
-  const setup = classDirty || scheduleDirty;
-  const [blockedSetup, setBlockedSetup] = useState<"settings" | "timetable">();
+  const [yearDirty, setYearDirty] = useState(false);
+  const setup = classDirty || scheduleDirty || yearDirty;
+  const [blockedSetup, setBlockedSetup] = useState<
+    "edit-classes" | "timetable"
+  >();
   const readiness = Object.fromEntries(
     grades.map((g) => [
       g,
@@ -392,7 +410,9 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
     onSuccess: async (data) => {
       if (active !== "timetable") chooseClass("");
       const nextWeek =
-        chosenWeek ?? (data.firstMonday ? weekFromStart(data.firstMonday) : 1);
+        chosenWeek ??
+        data.suggestedWeek ??
+        (data.firstMonday ? weekFromStart(data.firstMonday) : 1);
       const nextGrades = gradeOptions(data, nextWeek);
       const nextGrade = resolveGrade(nextGrades, grade);
       setCategory(undefined);
@@ -430,8 +450,20 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
   const busy = save.isPending || saveYear.isPending;
   const [uploading, setUploading] = useState(false);
   const [category, setCategory] = useState<0 | 1 | 2>();
+  const [leaveYear, setLeaveYear] = useState<{
+    resolve: (leave: boolean) => void;
+  }>();
+  function finishLeave(ok: boolean) {
+    leaveYear?.resolve(ok);
+    setLeaveYear(undefined);
+  }
   async function canLeave() {
     if (uploading || saveYear.isPending) return false;
+    if (
+      yearDirty &&
+      !(await new Promise<boolean>((resolve) => setLeaveYear({ resolve })))
+    )
+      return false;
     if (active === "week" && flushRef.current) {
       if (!(await flushRef.current())) {
         document
@@ -469,12 +501,16 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
     detailWeek?: number,
   ) {
     if (!(await canLeave())) return;
+    if (config.data?.yearArchived) {
+      void switchYear(savedYears[0] ?? suggestions[0] ?? year, id);
+      return;
+    }
     if (
-      (id === "settings" && scheduleDirty) ||
-      (id === "timetable" && saved && classDirty)
+      (["settings", "edit-classes", "years"].includes(id) && scheduleDirty) ||
+      (["timetable", "settings", "years"].includes(id) && saved && classDirty)
     ) {
       // Keep the current screen until the teacher explicitly returns to the unsaved form.
-      setBlockedSetup(classDirty ? "settings" : "timetable");
+      setBlockedSetup(classDirty ? "edit-classes" : "timetable");
       return;
     }
     setCategory(undefined);
@@ -513,24 +549,44 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
     remember(year, chosenWeek, "files", next);
   }
   const savedYears = config.data?.savedYears ?? (saved ? [year] : []);
-  const globalYears = Array.from(new Set([year, ...savedYears])).sort(
-    (a, b) => b - a,
+  const selectableYears = Array.from(
+    new Set([...(config.data?.yearArchived ? [] : [year]), ...savedYears]),
+  ).sort((a, b) => b - a);
+  const availableYears = Array.from({ length: 101 }, (_, i) => 2000 + i).filter(
+    (y) =>
+      !savedYears.includes(y) && !(y in (config.data?.archivedYears ?? {})),
   );
-  const formYears = Array.from(new Set([...years, ...globalYears])).sort(
-    (a, b) => b - a,
-  );
-  const newYear = [
-    current,
-    ...years.filter((y) => y > current),
-    ...years.filter((y) => y < current).reverse(),
-  ].find((y) => !savedYears.includes(y));
+  const suggestions = [
+    ...availableYears.filter((y) => y >= current),
+    ...availableYears.filter((y) => y < current).reverse(),
+  ].slice(0, 3);
+  const [yearInput, setYearInput] = useState("");
+  const startYear = Number(yearInput);
+  const yearError =
+    !/^\d{4}$/.test(yearInput) || startYear < 2000 || startYear > 2100
+      ? "Nhập năm bắt đầu từ 2000 đến 2100."
+      : startYear in (config.data?.archivedYears ?? {})
+        ? "Năm học đã lưu trữ. Hãy khôi phục trong Năm học → Quản lý."
+        : savedYears.includes(startYear)
+          ? "Năm học này đã được thiết lập. Hãy chọn trên thanh điều hướng."
+          : "";
+  const [addingYear, setAddingYear] = useState(false);
+  const yearLabel = (y: number) => "Năm học " + y + " – " + (y + 1);
   const [pendingYear, setPendingYear] = useState<{
     year: number;
     page: string;
   }>();
   function requestYear(next: number, destination: string) {
     if (next === year && destination === active) return;
-    if (setup && next !== year) {
+    if (
+      (classDirty || scheduleDirty) &&
+      next === year &&
+      destination === "settings"
+    ) {
+      void navigate("settings");
+      return;
+    }
+    if ((classDirty || scheduleDirty) && next !== year) {
       setPendingYear({ year: next, page: destination });
       return;
     }
@@ -554,38 +610,44 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
     save.reset();
     window.scrollTo(0, 0);
   }
-  const selectableYears = active === "settings" ? formYears : globalYears;
-  const yearSelector = config.data && (
-    <Choice
-      label="Năm học đang chọn"
-      compactValue={year + "–" + (year + 1)}
-      className="max-w-[min(50vw,16rem)] max-sm:max-w-[calc(100vw-202px)] max-sm:px-1.5 max-sm:gap-1 [&_[data-slot=select-value]]:truncate"
-      disabled={busy || uploading}
-      options={[
-        ...selectableYears.map(
-          (y) =>
-            "Năm học " +
-            y +
-            " – " +
-            (y + 1) +
-            (active === "settings" && savedYears.includes(y)
-              ? " (đã thiết lập)"
-              : ""),
-        ),
-        ...(active !== "settings" && newYear ? ["+ Thêm năm học"] : []),
-      ]}
-      value={selectableYears.indexOf(year)}
-      change={(i) => {
-        const next = selectableYears[i];
-        if (next)
-          requestYear(
-            next,
-            ["settings", "classes", "help"].includes(active) ? active : "home",
-          );
-        else if (newYear) requestYear(newYear, "settings");
-      }}
-    />
-  );
+  const yearSelector =
+    config.data &&
+    (config.data.yearArchived ? (
+      <Button
+        variant="outline"
+        onClick={() =>
+          requestYear(savedYears[0] ?? suggestions[0] ?? year, "home")
+        }
+      >
+        Trang chủ
+      </Button>
+    ) : (
+      <Choice
+        label="Năm học đang chọn"
+        compactValue={year + "–" + (year + 1)}
+        className="max-w-[min(50vw,16rem)] max-sm:max-w-[calc(100vw-202px)] max-sm:px-1.5 max-sm:gap-1 [&_[data-slot=select-value]]:truncate"
+        disabled={busy || uploading}
+        options={[
+          ...selectableYears.map(yearLabel),
+          ...(availableYears.length ? ["+ Thêm năm học"] : []),
+        ]}
+        value={selectableYears.indexOf(year)}
+        change={(i) => {
+          const next = selectableYears[i];
+          if (next)
+            requestYear(
+              next,
+              ["settings", "years", "classes", "help"].includes(active)
+                ? active
+                : "home",
+            );
+          else {
+            setYearInput("");
+            setAddingYear(true);
+          }
+        }}
+      />
+    ));
   const utilityTitle =
     (
       {
@@ -596,15 +658,18 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
       } as Record<string, string>
     )[active] ?? "Tiện ích";
   const pageLabel =
-    items.find((item) => item.id === active)?.label ??
-    (
-      {
-        students: "Học sinh",
-        settings: "Thiết lập năm học",
-        goals: "Chọn công việc",
-      } as Record<string, string>
-    )[active] ??
-    utilityTitle;
+    active === "settings"
+      ? "Thiết lập năm học"
+      : (items.find((item) => item.id === active)?.label ??
+        (
+          {
+            students: "Học sinh",
+            years: "Quản lý năm học",
+            "edit-classes": "Chỉnh sửa danh sách lớp",
+            goals: "Chọn công việc",
+          } as Record<string, string>
+        )[active] ??
+        utilityTitle);
   usePageTitle(
     active === "students" && assessmentCode && (!assessmentClass || filterCode)
       ? undefined
@@ -645,7 +710,13 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
   );
   const guideContext = { year, week, grade, code: filterCode };
   const guideTopic =
-    active === "utilities" ? "week" : active === "goals" ? "classes" : active;
+    active === "years"
+      ? "settings"
+      : active === "utilities"
+        ? "week"
+        : ["goals", "edit-classes"].includes(active)
+          ? "classes"
+          : active;
   return (
     <WorkspaceContext
       guide={guideContext}
@@ -656,43 +727,49 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
           items: items.filter(
             (i) => i.id !== "homeroom" || config.data?.homeroomClass,
           ),
-          active: ["students", "settings"].includes(active)
-            ? "classes"
-            : ["files", "timetable", "week", "export"].includes(active)
-              ? "utilities"
-              : active,
+          active:
+            active === "years"
+              ? "settings"
+              : ["students", "edit-classes"].includes(active)
+                ? "classes"
+                : ["files", "timetable", "week", "export"].includes(active)
+                  ? "utilities"
+                  : active,
           onSelect: (id) => navigate(id, true),
         }}
         yearSelector={yearSelector}
         actions={
           <>
-            {config.data && active !== "assistant" && (
-              <QuickChat
-                inHeader={["home", "students", "timetable"].includes(active)}
-                key={base}
-                base={base}
-                week={week}
-                config={config.data}
-                grade={grade}
-                dirty={edits || setup || busy || uploading}
-                setBusy={setUploading}
-                openFiles={openFiles}
-                onNavigate={(id, code, w) =>
-                  void navigate(id, true, "", code, w)
-                }
-                onOpenAssistant={async (history, text) => {
-                  if (!(await canLeave())) return false;
-                  const next = history.at(-1)?.answer.week ?? week;
-                  transfer({ base, history, text });
-                  chooseClass("");
-                  setWeek(next);
-                  remember(year, next, "assistant");
-                  setCurrentPage("assistant");
-                  window.scrollTo(0, 0);
-                  return true;
-                }}
-              />
-            )}
+            {config.data &&
+              !config.data.yearArchived &&
+              active !== "assistant" &&
+              active !== "years" && (
+                <QuickChat
+                  inHeader={["home", "students", "timetable"].includes(active)}
+                  key={base}
+                  base={base}
+                  week={week}
+                  config={config.data}
+                  grade={grade}
+                  dirty={edits || setup || busy || uploading}
+                  setBusy={setUploading}
+                  openFiles={openFiles}
+                  onNavigate={(id, code, w) =>
+                    void navigate(id, true, "", code, w)
+                  }
+                  onOpenAssistant={async (history, text) => {
+                    if (!(await canLeave())) return false;
+                    const next = history.at(-1)?.answer.week ?? week;
+                    transfer({ base, history, text });
+                    chooseClass("");
+                    setWeek(next);
+                    remember(year, next, "assistant");
+                    setCurrentPage("assistant");
+                    window.scrollTo(0, 0);
+                    return true;
+                  }}
+                />
+              )}
             {active !== "help" && (
               <HelpPanel topic={guideTopic} context={guideContext} />
             )}
@@ -709,6 +786,101 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
         }
       >
         <Dialog
+          open={!!leaveYear}
+          onOpenChange={(v) => {
+            if (!v) finishLeave(false);
+          }}
+        >
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Lịch năm học chưa lưu</DialogTitle>
+              <DialogDescription>
+                Rời trang sẽ bỏ những thay đổi vừa nhập.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => finishLeave(false)}>
+                Tiếp tục chỉnh sửa
+              </Button>
+              <Button variant="destructive" onClick={() => finishLeave(true)}>
+                Bỏ thay đổi
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+        <Dialog open={addingYear} onOpenChange={setAddingYear}>
+          <DialogContent
+            mobileFull
+            className="max-h-[90dvh] overflow-y-auto content-start"
+          >
+            <DialogHeader>
+              <DialogTitle>Thêm năm học</DialogTitle>
+              <DialogDescription>
+                Nhập năm bắt đầu hoặc chọn nhanh bên dưới. Bạn có thể tạo lớp
+                sau.
+              </DialogDescription>
+            </DialogHeader>
+            <form
+              className="grid gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (yearError) return;
+                setAddingYear(false);
+                requestYear(startYear, "settings");
+              }}
+            >
+              <Label htmlFor="new-school-year">Năm bắt đầu</Label>
+              <Input
+                className="h-11"
+                id="new-school-year"
+                inputMode="numeric"
+                autoComplete="off"
+                placeholder={String(current)}
+                value={yearInput}
+                onChange={(e) => setYearInput(e.target.value.trim())}
+                aria-invalid={!!yearInput && !!yearError}
+                aria-describedby="new-year-hint"
+              />
+              <p
+                id="new-year-hint"
+                aria-live="polite"
+                className={
+                  yearInput && yearError
+                    ? "text-sm text-destructive"
+                    : "text-sm text-muted-foreground"
+                }
+              >
+                {yearError || yearLabel(startYear)}
+              </p>
+              <Button type="submit" size="lg" disabled={!!yearError}>
+                Tiếp tục thiết lập
+              </Button>
+            </form>
+            <div className="grid gap-2 border-t pt-4">
+              <p className="text-sm font-medium">Chọn nhanh</p>
+              {suggestions.map((y) => (
+                <Button
+                  key={y}
+                  size="lg"
+                  variant="outline"
+                  className="justify-between"
+                  onClick={() => {
+                    setAddingYear(false);
+                    requestYear(y, "settings");
+                  }}
+                >
+                  {yearLabel(y)}
+                  {y === current && (
+                    <span className="text-xs text-muted-foreground">
+                      Hiện tại
+                    </span>
+                  )}
+                </Button>
+              ))}
+            </div>
+          </DialogContent>
+        </Dialog>
+        <Dialog
           open={!!blockedSetup}
           onOpenChange={(open) => {
             if (!open) setBlockedSetup(undefined);
@@ -718,8 +890,8 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
             <DialogHeader>
               <DialogTitle>Có thay đổi chưa lưu</DialogTitle>
               <DialogDescription>
-                {blockedSetup === "settings"
-                  ? "Hãy lưu thay đổi năm học trước khi xếp lịch dạy."
+                {blockedSetup === "edit-classes"
+                  ? "Hãy lưu thay đổi lớp học trước khi tiếp tục."
                   : "Hãy lưu lịch dạy trước khi sửa năm học."}
               </DialogDescription>
             </DialogHeader>
@@ -737,8 +909,8 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
                   window.scrollTo(0, 0);
                 }}
               >
-                {blockedSetup === "settings"
-                  ? "Về thiết lập năm học"
+                {blockedSetup === "edit-classes"
+                  ? "Về danh sách lớp"
                   : "Về thời khóa biểu"}
               </Button>
             </DialogFooter>
@@ -846,6 +1018,7 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
             saved &&
             !config.data?.firstMonday &&
             active !== "help" &&
+            active !== "years" &&
             active !== "settings" && (
               <Notice tone="warning" title="Chưa xác định ngày bắt đầu tuần 1">
                 Chọn ngày bắt đầu tuần 1 để tính tuần học theo lịch của trường.
@@ -962,32 +1135,101 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
                   exported={currentJobs.filter((j) => j?.ready).length}
                 />
               )}
-              {(active === "settings" || classDirty) && (
-                <div hidden={active !== "settings"} className="min-w-0">
+              {(active === "settings" || active === "years") && (
+                <div className="grid min-w-0 gap-5">
+                  <PageHeader
+                    breadcrumb={["Trang chủ", "Năm học"]}
+                    title={
+                      active === "settings"
+                        ? "Thiết lập năm học " + year + "–" + (year + 1)
+                        : "Quản lý năm học"
+                    }
+                    actions={
+                      active === "years" &&
+                      availableYears.length > 0 && (
+                        <Button
+                          onClick={() => {
+                            setYearInput("");
+                            setAddingYear(true);
+                          }}
+                        >
+                          Thêm năm học
+                        </Button>
+                      )
+                    }
+                  />
+                  <Tabs
+                    value={active}
+                    onValueChange={(id) => void navigate(String(id), true)}
+                    className="min-w-0 gap-5"
+                  >
+                    <TabsList
+                      aria-label="Năm học"
+                      className={pageTabs + " grid-cols-2"}
+                    >
+                      <TabsTrigger value="settings">Thiết lập</TabsTrigger>
+                      <TabsTrigger value="years">Quản lý</TabsTrigger>
+                    </TabsList>
+                    <TabsContent value="settings">
+                      <SchoolYear
+                        key={base}
+                        year={year}
+                        config={config.data}
+                        dirty={setYearDirty}
+                        go={(id) => {
+                          if (id === "cancel") {
+                            void navigate("home", true);
+                            return;
+                          }
+                          setYearDirty(false);
+                          setWeek(undefined);
+                          chooseClass("");
+                          remember(year, undefined, id);
+                          setCurrentPage(id);
+                          window.scrollTo(0, 0);
+                        }}
+                      />
+                    </TabsContent>
+                    <TabsContent value="years">
+                      <YearList
+                        year={year}
+                        config={config.data}
+                        choose={requestYear}
+                      />
+                    </TabsContent>
+                  </Tabs>
+                </div>
+              )}
+              {(active === "edit-classes" || classDirty) && (
+                <div hidden={active !== "edit-classes"} className="min-w-0">
                   <PageHeader
                     className="mb-5"
-                    breadcrumb={["Trang chủ", "Lớp học", "Thiết lập năm học"]}
-                    title={`Thiết lập năm học ${year}–${year + 1}`}
+                    breadcrumb={[
+                      "Trang chủ",
+                      "Lớp học",
+                      "Chỉnh sửa danh sách lớp",
+                    ]}
+                    title="Chỉnh sửa danh sách lớp"
                   />
-                  <PlanForm
-                    key={base}
-                    year={year}
-                    config={config.data}
-                    submit={saveYear.mutateAsync}
-                    onDirty={setClassDirty}
-                    error={saveYear.error?.message}
-                    onboarding={!saved}
-                    classesOnly
-                    manage={
-                      saved
-                        ? (code) => {
-                            chooseClass(code);
-                            void navigate("students");
-                          }
-                        : undefined
-                    }
-                    onBack={() => navigate(saved ? "classes" : "home")}
-                  />
+                  {saved ? (
+                    <PlanForm
+                      key={base}
+                      year={year}
+                      config={config.data}
+                      submit={saveYear.mutateAsync}
+                      onDirty={setClassDirty}
+                      error={saveYear.error?.message}
+                      classesOnly
+                      manage={(code) => {
+                        chooseClass(code);
+                        void navigate("students");
+                      }}
+                    />
+                  ) : (
+                    <Button onClick={() => navigate("settings")}>
+                      Thiết lập năm học
+                    </Button>
+                  )}
                 </div>
               )}
               {(active === "timetable" || scheduleDirty) && saved && (
@@ -1001,7 +1243,6 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
                     onDirty={setScheduleDirty}
                     error={saveYear.error?.message}
                     classesOnly={false}
-                    onBack={() => navigate("utilities", true)}
                   />
                 </div>
               )}
@@ -1012,7 +1253,7 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
                   config={config.data}
                   year={year}
                   onNavigate={openClassTool}
-                  onSetup={() => navigate("settings")}
+                  onSetup={() => navigate(saved ? "edit-classes" : "settings")}
                 />
               )}
               {active === "utilities" && (
@@ -1059,7 +1300,9 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
                       chooseClass(code);
                       setPage("students");
                     }}
-                    onSetup={() => navigate("settings")}
+                    onSetup={() =>
+                      navigate(saved ? "edit-classes" : "settings")
+                    }
                   />
                 )
               )}
@@ -1188,7 +1431,13 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
                 >
                   <Button
                     onClick={() =>
-                      navigate(hasClasses ? "timetable" : "settings")
+                      navigate(
+                        hasClasses
+                          ? "timetable"
+                          : saved
+                            ? "classes"
+                            : "settings",
+                      )
                     }
                   >
                     {hasClasses

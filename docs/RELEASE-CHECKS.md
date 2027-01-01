@@ -2,6 +2,10 @@
 
 Run from the repository root with a local PostgreSQL server, a Python virtual environment and Chrome. Keep credentials, uploaded files and database backups outside the release.
 
+## Upgrade from v1.7.1
+
+Follow the [administration and school calendar checklist](RELEASE-1.8.0-VI.md). Rehearse 0036 → 0037 → 0038, suspend registrations across all entry points during rollout and keep the previous revision away from multi-use codes. Migration 0037 has an irreversible data step. Verify the operator login with a second factor before enabling teacher registrations.
+
 ## Verify the candidate
 
 1. Check the candidate diff, including new files. Confirm that the tag includes all Django migrations, frontend imports, tests and guide images. Review migrations through 0036 and rehearse the upgrade on a disposable PostgreSQL copy. Before 0032, verify a restorable backup. This migration archives rosters missing from the active class list and revokes their links. Its data changes have no automatic reverse operation. Apply 0034 for timetable activities, 0035 for school profiles and 0036 for answer visibility. Verify that the old revision can still create exams and drafts before switching traffic. Both new answer visibility columns must default to false at the database level. Verify class filtering, weekly conflicts, mobile day selection, print preview and Word exports with and without the activity appendix.

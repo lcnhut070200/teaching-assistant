@@ -1,16 +1,7 @@
+import { Inbox } from "./Inbox";
 import { useState } from "react";
-import {
-  Popover,
-  PopoverTrigger,
-  PopoverContent,
-  PopoverTitle,
-} from "./components/ui/popover";
-import {
-  CircleUserRound,
-  ChevronDown,
-  LogOut,
-  UserRoundPen,
-} from "lucide-react";
+import { AccountMenu } from "./AccountMenu";
+import { UserRoundPen, MessageSquareText } from "lucide-react";
 import { useQueryClient, useMutation, useQuery } from "@tanstack/react-query";
 import { api } from "./lib/api";
 import { Button } from "./components/ui/button";
@@ -33,16 +24,19 @@ export function AccountProfile({
   disabled: boolean;
   onLogout: () => void;
 }) {
+  const [inbox, setInbox] = useState(false);
   const [menu, setMenu] = useState(false);
   const [open, setOpen] = useState(false);
   const client = useQueryClient();
   const profile = useQuery({
     queryKey: ["session/"],
     queryFn: () =>
-      api<{ displayName: string; locality: string; school: string }>(
-        "session/",
-      ),
-    enabled: open,
+      api<{
+        displayName: string;
+        locality: string;
+        school: string;
+      }>("session/"),
+    enabled: open || menu,
   });
   const save = useMutation({
     mutationFn: (body: FormData) => api("session/", body),
@@ -56,53 +50,37 @@ export function AccountProfile({
   });
   return (
     <>
-      <Popover open={menu} onOpenChange={setMenu}>
-        <PopoverTrigger
-          render={
-            <Button
-              variant="ghost"
-              className="gap-2 px-2 max-sm:size-8"
-              aria-label="Tài khoản giáo viên"
-              title={user}
-            />
-          }
+      <AccountMenu
+        user={user}
+        label="Tài khoản giáo viên"
+        menu={menu}
+        setMenu={setMenu}
+        disabled={disabled}
+        onLogout={onLogout}
+      >
+        <Button
+          variant="ghost"
+          className="justify-start"
+          onClick={() => {
+            setMenu(false);
+            setInbox(true);
+          }}
         >
-          <CircleUserRound aria-hidden className="size-5" />
-          <span className="hidden max-w-36 truncate sm:block">{user}</span>
-          <ChevronDown
-            aria-hidden
-            className="hidden text-muted-foreground sm:block"
-          />
-        </PopoverTrigger>
-        <PopoverContent align="end" className="w-56 gap-1 p-1.5">
-          <PopoverTitle className="truncate border-b px-2 py-2">
-            {user}
-          </PopoverTitle>
-          <Button
-            variant="ghost"
-            className="h-10 justify-start"
-            onClick={() => {
-              setMenu(false);
-              setOpen(true);
-            }}
-          >
-            <UserRoundPen aria-hidden />
-            Thông tin tài khoản
-          </Button>
-          <Button
-            variant="ghost"
-            className="h-10 justify-start text-destructive"
-            disabled={disabled}
-            onClick={() => {
-              setMenu(false);
-              onLogout();
-            }}
-          >
-            <LogOut aria-hidden />
-            Đăng xuất
-          </Button>
-        </PopoverContent>
-      </Popover>
+          <MessageSquareText aria-hidden /> Góp ý và hỗ trợ
+        </Button>
+        <Button
+          variant="ghost"
+          className="h-10 justify-start"
+          onClick={() => {
+            setMenu(false);
+            setOpen(true);
+          }}
+        >
+          <UserRoundPen aria-hidden />
+          Thông tin tài khoản
+        </Button>
+      </AccountMenu>
+      {inbox && <Inbox close={() => setInbox(false)} />}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent mobileFull className="max-h-[90dvh] overflow-y-auto">
           <DialogHeader>

@@ -130,6 +130,33 @@ export function TeacherHome({
     year: "numeric",
     timeZone: "Asia/Ho_Chi_Minh",
   }).format(new Date());
+  const preparation = [
+    {
+      label: "Thiết lập năm học",
+      done: !!config.firstMonday,
+      page: "settings",
+    },
+    { label: "Tạo lớp học", done: classes.length > 0, page: "classes" },
+    {
+      label: "Xếp thời khóa biểu",
+      done: !!config.schedule?.length,
+      page: "timetable",
+    },
+    {
+      label: "Tải PPCT và giáo án",
+      done:
+        grades.length > 0 &&
+        grades.every(
+          (g) =>
+            !!config.filesByGrade?.[g]?.ppct &&
+            Object.keys(config.filesByGrade[g]).some((key) =>
+              key.startsWith("unit-"),
+            ),
+        ),
+      page: "files",
+    },
+  ];
+  const completed = preparation.filter((p) => p.done).length;
   const students = Object.values(config.studentCounts ?? {}).reduce(
     (a, b) => a + b,
     0,
@@ -203,10 +230,10 @@ export function TeacherHome({
       "import",
     ],
     [
-      config.homeroomClass ? "Quản lý lớp chủ nhiệm" : "Thiết lập năm học",
+      config.homeroomClass ? "Quản lý lớp chủ nhiệm" : "Lịch năm học",
       config.homeroomClass
         ? "Điểm danh và theo dõi nề nếp."
-        : "Chọn ngày học đầu tiên và thêm lớp.",
+        : "Kiểm tra ngày bắt đầu, học kỳ và lịch nghỉ.",
       GraduationCap,
       config.homeroomClass ? "homeroom" : "settings",
     ],
@@ -217,7 +244,9 @@ export function TeacherHome({
         : "Tạo lớp trước khi chuẩn bị báo giảng.",
       CalendarDays,
       !classes.length
-        ? "settings"
+        ? config.year
+          ? "classes"
+          : "settings"
         : hasSchedule(config, week)
           ? "week"
           : "files",
@@ -258,7 +287,11 @@ export function TeacherHome({
                 ["Hỏi trợ lý", Sparkles, "assistant"],
                 ["Tải đề thi lên", FileUp, "assessments", "import"],
                 ["Tải đề ôn tập", BookOpen, "practice", "import"],
-                ["Tạo lớp", Plus, "settings"],
+                [
+                  config.year ? "Tạo lớp" : "Bắt đầu thiết lập",
+                  Plus,
+                  config.year ? "classes" : "settings",
+                ],
               ] as const
             ).map(([label, Icon, dest, shortcut]) => (
               <Button
@@ -279,6 +312,44 @@ export function TeacherHome({
           </div>
         </CardContent>
       </Card>
+      {completed < 4 && (
+        <Section
+          icon={CalendarDays}
+          title="Hoàn tất thiết lập"
+          summary={completed + "/4"}
+        >
+          <div className="grid divide-y">
+            {preparation.map((item, i) => (
+              <div key={item.page} className="flex items-center gap-2 py-2">
+                <span className="grow">
+                  {item.done ? "✓ " : String(i + 1) + ". "}
+                  {item.label}
+                </span>
+                {item.done ? (
+                  <span className="text-sm text-muted-foreground">Đã xong</span>
+                ) : (
+                  <Button
+                    size="lg"
+                    variant="outline"
+                    onClick={() =>
+                      go(
+                        i === 2 && !classes.length
+                          ? config.year
+                            ? "classes"
+                            : "settings"
+                          : item.page,
+                      )
+                    }
+                    aria-label={"Thực hiện · " + item.label}
+                  >
+                    Thực hiện
+                  </Button>
+                )}
+              </div>
+            ))}
+          </div>
+        </Section>
+      )}
       {overview.isError ? (
         <Notice tone="error" title="Không tải được thống kê">
           <Button onClick={() => overview.refetch()}>Thử lại</Button>
@@ -518,7 +589,7 @@ export function TeacherHome({
               go={go}
               actions={[
                 ["Xem tất cả lớp", "classes"],
-                ["Năm học và lớp", "settings"],
+                ["Quản lý năm học", "years"],
               ]}
             />{" "}
           </Section>

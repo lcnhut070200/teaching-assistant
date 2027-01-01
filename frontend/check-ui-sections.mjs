@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { build } from "vite";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
@@ -450,6 +451,177 @@ try {
         }
         assert.deepEqual(errors, []);
       },
+      years: async () => {
+        const picker = page.getByRole("combobox", {
+          name: "Năm học đang chọn",
+        });
+        const add = "+ Thêm năm học";
+        const actions = [add];
+        const choices = async () => {
+          await picker.click();
+          const options = page.getByRole("option");
+          await options.first().waitFor();
+          await page.getByRole("option", { selected: true }).waitFor();
+          await page.locator('[role="option"]:focus').waitFor();
+          const labels = await options.allTextContents();
+          await page.keyboard.press("Escape");
+          await options.first().waitFor({ state: "hidden" });
+          return labels;
+        };
+        for (const savedYears of [[], [2026], [2027, 2026, 2024]]) {
+          const url = origin + "/api/years/2026/";
+          await page.route(url, async (route) => {
+            const response = await route.fetch();
+            const data = await response.json();
+            await route.fulfill({
+              response,
+              json: savedYears.length
+                ? { ...data, savedYears }
+                : {
+                    year: null,
+                    savedYears,
+                    files: {},
+                    filesByGrade: {},
+                    draftGrades: {},
+                    availableClasses: [],
+                  },
+            });
+          });
+          for (const path of ["/home", "/classes", "/settings"]) {
+            await visit(path);
+            assert.deepEqual(
+              await choices(),
+              [
+                ...(savedYears.length ? savedYears : [2026]).map(
+                  (y) => "Năm học " + y + " – " + (y + 1),
+                ),
+                ...actions,
+              ],
+              path,
+            );
+          }
+          console.log("Consistent year menu", savedYears);
+          await page.unroute(url);
+        }
+        await visit("/home");
+        await picker.click();
+        await page.getByRole("option", { name: add }).click();
+        const dialog = page.getByRole("dialog");
+        await dialog.waitFor();
+        assert.equal(
+          await dialog.getByRole("button", { name: /2026 – 2027/ }).count(),
+          0,
+        );
+        const input = dialog.getByLabel("Năm bắt đầu");
+        const submit = btn("Tiếp tục thiết lập");
+        for (const value of ["1999", "2101", "20ab", "2026"]) {
+          await input.fill(value);
+          assert(await submit.isDisabled());
+        }
+        await input.fill("2035");
+        await dialog
+          .getByText("Năm học 2035 – 2036", { exact: true })
+          .waitFor();
+        await audit("year-create");
+        const next = dialog.getByRole("button", { name: /Năm học/ }).first();
+        const label = (await next.innerText()).slice(
+          0,
+          "Năm học 2026 – 2027".length,
+        );
+        await next.click();
+        await page
+          .getByRole("heading", { name: /Thiết lập năm học/ })
+          .waitFor();
+        const current = await choices();
+        assert.equal(current.length, 3);
+        assert(current.includes(label));
+        await picker.click();
+        await page.getByRole("option", { name: "Năm học 2026 – 2027" }).click();
+        await page.getByRole("listbox").waitFor({ state: "hidden" });
+        await btn("Lưu năm học").waitFor();
+        assert.deepEqual(await choices(), ["Năm học 2026 – 2027", ...actions]);
+        await picker.click();
+        await page.getByRole("option", { name: add }).click();
+        await input.fill("2035");
+        await submit.click();
+        await page.locator("#firstMonday").fill("2035-09-10");
+        await btn("Thêm kỳ nghỉ").click();
+        await page.locator("#break0").fill("Nghỉ Tết");
+        await page.locator("#start0").fill("2036-01-28");
+        await page.locator("#end0").fill("2036-02-10");
+        await btn("Xem trước 35 tuần").click();
+        await page
+          .getByText(/Nghỉ cả tuần/)
+          .first()
+          .waitFor();
+        await audit("school-year");
+        await btn("Xem trước 35 tuần").click();
+        await btn("Điều chỉnh tuần học").click();
+        await page.locator("#moveWeek").fill("24");
+        await page.locator("#moveDay").fill("2036-03-10");
+        await page.getByText(/Tuần 24 · 10/).waitFor();
+        await page
+          .getByText(/Nghỉ cả tuần/)
+          .first()
+          .waitFor({ state: "attached" });
+        await btn("Điều chỉnh tuần học").click();
+        await page.screenshot({
+          path: join(out, "guide-setup.png"),
+          fullPage: true,
+          animations: "disabled",
+        });
+        await btn("Lưu năm học").click();
+        await main.locator(".home-welcome").waitFor();
+        await page.reload();
+        await main.locator(".home-welcome").waitFor();
+        await page
+          .getByText("Hoàn tất thiết lập", { exact: true })
+          .first()
+          .waitFor();
+        await page.screenshot({
+          path: join(out, "guide-start.png"),
+          animations: "disabled",
+        });
+        await page.setViewportSize({ width: 1366, height: 850 });
+        const school = page
+          .getByRole("navigation", { name: "Điều hướng chính" })
+          .getByRole("button", { name: "Năm học", exact: true });
+        await school.click();
+        await page
+          .getByRole("tab", { name: "Thiết lập", selected: true })
+          .waitFor();
+        await page.getByRole("tab", { name: "Quản lý" }).click();
+        assert.equal(await school.getAttribute("aria-current"), "page");
+        await page.getByRole("heading", { name: "Quản lý năm học" }).waitFor();
+        await audit("year-list");
+        await btn("Lưu trữ").first().click();
+        await btn("Xác nhận").click();
+        await btn("Khôi phục").click();
+        await btn("Xác nhận").click();
+        await page.getByText("Đã khôi phục năm học.").waitFor();
+        await visit("/home");
+        await picker.click();
+        await page.getByRole("option", { name: "Năm học 2035 – 2036" }).click();
+        await btn("Tạo lớp").click();
+        await btn("Chỉnh sửa danh sách lớp").click();
+        await btn("Thêm lớp").click();
+        await page.locator("#class-name").fill("4A");
+        await btn("Áp dụng").click();
+        await page.screenshot({
+          path: join(out, "guide-classes.png"),
+          animations: "disabled",
+        });
+        await btn("Lưu lớp học").click();
+        await btn("Lớp 4A").waitFor();
+        await page.reload();
+        assert.deepEqual(await choices(), [
+          "Năm học 2035 – 2036",
+          "Năm học 2026 – 2027",
+          ...actions,
+        ]);
+        console.log("Custom year saved and reloaded");
+        assert.deepEqual(errors, []);
+      },
       sidebar: async () => {
         const configUrl = origin + "/api/years/2026/";
         await page.route(configUrl, async (route) => {
@@ -542,6 +714,11 @@ try {
         );
         await page.screenshot({ path: join(out, "sidebar-collapsed.png") });
         await checkFooter();
+        await nav.getByRole("button", { name: "Năm học", exact: true }).hover();
+        await page
+          .getByRole("tooltip")
+          .filter({ hasText: "Năm học" })
+          .waitFor();
         await classes.hover();
         await page
           .getByRole("tooltip")
@@ -558,6 +735,23 @@ try {
         await btn("Mở menu").click();
         await classes.locator("span").waitFor();
         await page.unroute(configUrl);
+        await page.setViewportSize({ width: 375, height: 812 });
+        await btn("Mở menu").click();
+        await nav.getByRole("button", { name: "Năm học", exact: true }).click();
+        const first = page.locator("#firstMonday");
+        await first.fill("2026-09-11");
+        const management = page.getByRole("tab", { name: "Quản lý" });
+        await management.click();
+        await btn("Tiếp tục chỉnh sửa").click();
+        assert.equal(await first.inputValue(), "2026-09-11");
+        await management.click();
+        await btn("Bỏ thay đổi").click();
+        await page
+          .getByRole("tab", { name: "Quản lý", selected: true })
+          .waitFor();
+        await page.getByRole("tab", { name: "Thiết lập" }).click();
+        await first.waitFor();
+        assert.notEqual(await first.inputValue(), "2026-09-11");
         await page.setViewportSize({ width: 1440, height: 900 });
         assert.deepEqual(errors, []);
       },
@@ -1116,6 +1310,249 @@ try {
         await page.getByText("Chưa có học sinh.", { exact: true }).waitFor();
         await audit("empty-roster");
         assert.equal(await page.getByLabel("Tìm học sinh").count(), 0);
+      },
+      admin: async () => {
+        const login = async (name, path = "/admin") => {
+          await page.context().clearCookies();
+          await page.goto(origin + path);
+          await page.getByLabel("Tên đăng nhập").fill(name);
+          await page.locator("input[type=password]").fill("sample-only");
+          await btn("Đăng nhập").click();
+        };
+        const staff = async (name) => {
+          await login(name);
+          await page
+            .getByLabel("Mã xác thực hai bước", { exact: true })
+            .waitFor();
+          if (name === "operator" || name === "supervisor") {
+            const qr = page.getByRole("img", {
+              name: "Mã QR thiết lập xác thực hai bước",
+            });
+            await qr.waitFor();
+            await page.reload();
+            await qr.waitFor();
+            assert(
+              await qr.evaluate((canvas) => {
+                const ctx = canvas.getContext("2d");
+                const pixels = ctx.getImageData(
+                  0,
+                  0,
+                  canvas.width,
+                  canvas.height,
+                ).data;
+                return (
+                  pixels.some((v, i) => i % 4 === 0 && v === 0) &&
+                  pixels.some((v, i) => i % 4 === 0 && v === 255)
+                );
+              }),
+            );
+            await page.setViewportSize({ width: 375, height: 812 });
+            await page.waitForTimeout(200);
+            assert(
+              await page.evaluate(
+                () => document.documentElement.scrollWidth <= innerWidth,
+              ),
+            );
+            await page.screenshot({
+              path: join(out, "admin-enrollment.png"),
+              mask: [qr],
+              maskColor: "#e5e7eb",
+              fullPage: true,
+            });
+            await page.getByText("Không quét được mã QR?").click();
+            const secret = await page.locator("code").innerText();
+            const bits = Array.from(secret, (c) =>
+              "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
+                .indexOf(c)
+                .toString(2)
+                .padStart(5, "0"),
+            ).join("");
+            const key = Buffer.from(
+              bits.match(/.{8}/g).map((b) => parseInt(b, 2)),
+            );
+            const counter = Buffer.alloc(8);
+            counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
+            const digest = createHmac("sha1", key).update(counter).digest();
+            const code =
+              (digest.readUInt32BE(digest[19] & 15) & 0x7fffffff) % 1000000;
+            await page
+              .getByLabel("Mã xác thực hai bước", { exact: true })
+              .fill(String(code).padStart(6, "0"));
+            await btn("Bật xác thực hai bước").click();
+            await page.setViewportSize({ width: 1366, height: 850 });
+            await btn("Mã mời").waitFor();
+            await login(name);
+            await page
+              .getByLabel("Mã xác thực hai bước", { exact: true })
+              .waitFor();
+            assert.equal(await qr.count(), 0);
+          }
+          backend.stdin.write(JSON.stringify({ otp: name }) + "\n");
+          await page
+            .getByLabel("Mã xác thực hai bước")
+            .fill(JSON.parse((await responses.next()).value).otp);
+          await btn("Xác thực").click();
+          await btn("Mã mời").waitFor();
+        };
+        await login("demo", "/students?year=2026&class=1B");
+        await btn("Tài khoản giáo viên").click();
+        await btn("Góp ý và hỗ trợ").click();
+        await btn("Báo lỗi").click();
+        await page.getByLabel("Nội dung phản hồi").fill("Hỗ trợ thử nghiệm");
+        await btn("Gửi phản hồi").click();
+        await page.getByText("Hỗ trợ thử nghiệm", { exact: true }).waitFor();
+        await audit("inbox");
+        await page.goto(origin + "/admin");
+        await page.getByText("Chỉ dành cho quản trị viên.").waitFor();
+        await staff("operator");
+        await btn("Tài khoản").click();
+        await page.getByLabel("Tìm tài khoản").fill("demo");
+        await btn("Xem tài khoản").first().click();
+        await btn("Khóa tài khoản").waitFor();
+        assert.equal(await btn("Xóa tài khoản và dữ liệu").count(), 0);
+        await btn("Hỗ trợ").click();
+        await page
+          .getByLabel("Nội dung", { exact: true })
+          .first()
+          .fill("Đã ghi nhận");
+        await btn("Gửi trả lời").first().click();
+        await page.getByText("Đã cập nhật.").waitFor();
+        await staff("supervisor");
+        await page.goto(origin + "/classes?year=2026");
+        await btn("Mã mời").waitFor();
+        assert.equal(page.url(), origin + "/admin");
+        assert.equal(await btn("Trang chủ").count(), 0);
+        assert.equal(
+          await page.getByText("ĐIỀU HƯỚNG", { exact: true }).count(),
+          0,
+        );
+        assert.equal(await btn("Thông báo").count(), 0);
+        await audit("admin");
+        await page.setViewportSize({ width: 375, height: 812 });
+        await btn("Tài khoản quản trị").click();
+        await btn("Thiết lập tài khoản").waitFor();
+        await page.waitForTimeout(160);
+        await page.screenshot({ path: join(out, "admin-menu-375.png") });
+        await btn("Thiết lập tài khoản").click();
+        await page.getByLabel("Tên hiển thị").fill("Quản trị An");
+        await btn("Lưu thay đổi").click();
+        await page.getByRole("dialog").waitFor({ state: "hidden" });
+        await page.locator("header button[title='Quản trị An']").waitFor();
+        await page.setViewportSize({ width: 1366, height: 850 });
+        await btn("Mã mời").click();
+        const uses = page.getByLabel("Số lượt tối đa");
+        const unlimited = page.getByRole("checkbox", {
+          name: "Không giới hạn lượt",
+        });
+        await uses.fill("2");
+        for (const checked of [true, false]) {
+          await unlimited.click();
+          assert.equal(await uses.isDisabled(), checked);
+          assert.equal(await uses.inputValue(), "2");
+          const tops = await page
+            .locator('input[name="code"],input[name="days"],input[name="uses"]')
+            .evaluateAll((els) =>
+              els.map((el) => el.getBoundingClientRect().top),
+            );
+          assert.equal(tops.length, 3);
+          assert(Math.max(...tops) - Math.min(...tops) < 1);
+          if (checked)
+            await page.screenshot({ path: join(out, "admin-unlimited.png") });
+          await page.setViewportSize({ width: 375, height: 812 });
+          await page.waitForTimeout(250);
+          const box = await uses.boundingBox();
+          const tick = await unlimited.boundingBox();
+          assert(
+            tick.y >= box.y + box.height &&
+              tick.x >= 0 &&
+              tick.x + tick.width <= 375,
+          );
+          assert(
+            await page.evaluate(
+              () => document.documentElement.scrollWidth <= innerWidth,
+            ),
+          );
+          await page.setViewportSize({ width: 1366, height: 850 });
+        }
+        await page.getByLabel("Tên mã").fill("Giáo viên khối 4");
+        await page.getByLabel("Đợt mời", { exact: true }).fill("Học kỳ I 2027");
+        await page
+          .getByLabel("Nhóm trường", { exact: true })
+          .fill("Tiểu học An Bình");
+        await page.getByLabel("Mã mời tự đặt").fill("ngan");
+        await btn("Tạo mã").click();
+        await page.getByText(/Mã mời tự đặt cần ít nhất/).waitFor();
+        await page.getByLabel("Mã mời tự đặt").fill("");
+        await btn("Tạo mã").click();
+        const invite = await page.locator("code").innerText();
+        await btn("Đã lưu mã").click();
+        await btn("Tắt mã").waitFor();
+        await page.getByText("Đợt mời · Học kỳ I 2027").waitFor();
+        await page.getByText("Nhóm trường · Tiểu học An Bình").waitFor();
+        await audit("admin-codes");
+        await btn("Tài khoản").click();
+        await page.getByLabel("Tìm tài khoản").fill("demo");
+        await btn("Xem tài khoản").first().click();
+        await btn("Xóa tài khoản và dữ liệu").waitFor();
+        await audit("admin-profile");
+        await page.getByLabel("Nhóm trường", { exact: true }).fill("Trường A");
+        await btn("Lưu phân loại").click();
+        await page.getByText("Đã cập nhật.").waitFor();
+        await btn("Cấp quyền quản trị").click();
+        const dialog = page.getByRole("dialog");
+        const confirm = dialog.getByLabel("Nhập demo để xác nhận");
+        const promote = dialog.getByRole("button", {
+          name: "Cấp quyền quản trị",
+          exact: true,
+        });
+        await confirm.fill("supervisor");
+        assert(await promote.isDisabled());
+        await dialog.getByText(/Tên chưa khớp/).waitFor();
+        await confirm.fill("demo");
+        assert(await promote.isEnabled());
+        await page.waitForTimeout(160);
+        await page.screenshot({ path: join(out, "admin-promote.png") });
+        await page.keyboard.press("Escape");
+        await dialog.waitFor({ state: "hidden" });
+        await btn("Cấp mã đặt lại mật khẩu").click();
+        assert.equal(await confirm.inputValue(), "");
+        await confirm.fill("demo");
+        await dialog
+          .getByRole("button", { name: "Cấp mã đặt lại mật khẩu" })
+          .click();
+        const reset = await page.locator("code").innerText();
+        await btn("Đã lưu mã").click();
+        await btn("Nhật ký").click();
+        await audit("admin-events");
+        await btn("Tài khoản quản trị").click();
+        await btn("Đăng xuất").click();
+        await btn("Đăng nhập").waitFor();
+        await login("demo", "/students?year=2026&class=1B");
+        await btn("Tài khoản giáo viên").click();
+        await btn("Góp ý và hỗ trợ").click();
+        await page.getByText("Đã ghi nhận", { exact: false }).first().waitFor();
+        assert.equal(await btn("Gửi thông báo").count(), 0);
+        const credentials = async (name, code) => {
+          await page.locator("#username").fill(name);
+          await page.locator("#password").fill("Synthetic-test-9835");
+          await page.locator("#confirm").fill("Synthetic-test-9835");
+          await page.locator("#code").fill(code);
+        };
+        await page.context().clearCookies();
+        await visit("/students");
+        await btn("Đã có mã đặt lại mật khẩu").click();
+        await credentials("demo", reset);
+        await btn("Đặt lại mật khẩu").click();
+        await btn("Tài khoản giáo viên").waitFor();
+        for (const username of ["gioithieu1", "gioithieu2"]) {
+          await page.context().clearCookies();
+          await page.goto(origin + "/");
+          await btn("Đăng ký bằng mã mời").click();
+          await credentials(username, invite);
+          await page.getByRole("checkbox", { name: /Tôi đồng ý/ }).click();
+          await btn("Đăng ký").click();
+          await btn("Tài khoản giáo viên").waitFor();
+        }
       },
       account: async () => {
         await page.context().clearCookies();

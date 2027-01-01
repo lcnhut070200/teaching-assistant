@@ -5,6 +5,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { AppLayout } from "./components/layout/AppLayout";
 import { ThemePicker, initializeTheme } from "./components/shared/ThemePicker";
 
+const AdminPortal = lazy(() => import("./AdminPortal"));
 const AuthForm = lazy(() => import("./AuthForm"));
 import { PageState, PageBoundary } from "./PageState";
 import { route } from "./routes";
@@ -65,12 +66,14 @@ function App() {
   ) {
     return <LegalPage kind={legalPath} />;
   }
-  if (legalPath && !route().page)
+  if (legalPath && legalPath !== "admin" && !route().page)
     return <PageState error={new ApiError("", undefined, 404)} />;
   return <SessionApp />;
 }
 function SessionApp() {
+  const [staff, setStaff] = useState(false);
   const [user, setUser] = useState<string | null>();
+  const [reset, setReset] = useState(false);
   const [register, setRegister] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error>();
@@ -79,14 +82,20 @@ function SessionApp() {
     setError(undefined);
     if (action) body.set("action", action);
     try {
-      const result = await api<{ user: string | null }>(
+      const result = await api<{ user: string | null; staff?: boolean }>(
         "session/",
         action ? body : undefined,
       );
+      if (result.staff && location.pathname !== "/admin") {
+        history.replaceState(null, "", "/admin");
+      }
+      setStaff(!!result.staff);
       setUser(result.user);
       setRegister(false);
+      setReset(false);
     } catch (e) {
-      if (action === "register" || action === "login") throw e;
+      if (action === "reset" || action === "register" || action === "login")
+        throw e;
       setError(e as Error);
     } finally {
       setBusy(false);
@@ -96,7 +105,13 @@ function SessionApp() {
     void session();
   }, []);
   usePageTitle(
-    user === null ? (register ? "Đăng ký" : "Đăng nhập") : undefined,
+    user === null
+      ? reset
+        ? "Đặt lại mật khẩu"
+        : register
+          ? "Đăng ký"
+          : "Đăng nhập"
+      : undefined,
   );
   if (user === undefined)
     return error ? (
@@ -107,13 +122,23 @@ function SessionApp() {
   if (user)
     return (
       <Suspense fallback={<PageState loading={`Đang mở ${appName}…`} />}>
-        <Workspace
-          key={user}
-          user={user}
-          logout={() => void session("logout")}
-          loggingOut={busy}
-          error={error?.message ?? ""}
-        />
+        {staff || /^\/admin\/?$/.test(location.pathname) ? (
+          <AdminPortal
+            user={user}
+            staff={staff}
+            loggingOut={busy}
+            logoutError={error?.message}
+            logout={() => void session("logout")}
+          />
+        ) : (
+          <Workspace
+            key={user}
+            user={user}
+            logout={() => void session("logout")}
+            loggingOut={busy}
+            error={error?.message ?? ""}
+          />
+        )}
       </Suspense>
     );
   return (
@@ -121,10 +146,16 @@ function SessionApp() {
       <AppLayout actions={<ThemePicker />}>
         <Suspense fallback={<PageState inline loading="Đang mở biểu mẫu…" />}>
           <AuthForm
-            key={String(register)}
+            key={String(register) + reset}
+            reset={reset}
+            startReset={() => setReset(true)}
             register={register}
-            switchMode={() => setRegister(!register)}
-            submit={(body) => session(register ? "register" : "login", body)}
+            switchMode={() =>
+              reset ? setReset(false) : setRegister(!register)
+            }
+            submit={(body) =>
+              session(reset ? "reset" : register ? "register" : "login", body)
+            }
           />
         </Suspense>
       </AppLayout>

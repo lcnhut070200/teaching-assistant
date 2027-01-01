@@ -1,5 +1,6 @@
 from django.urls import path
 from plans import (
+    administration,
     activity,
     announcements,
     assessment_reports,
@@ -26,6 +27,8 @@ from plans.class_management import archived_detail, manage_class
 from plans.practice_work import practice_attempt
 
 urlpatterns = [
+    path("api/admin/", administration.portal),
+    path("api/support/", administration.support),
     path("api/years/<int:start>/schedule/", teacher_schedule.schedule),
     path("api/years/<int:start>/help/", help_center.catalog),
     path("api/years/<int:start>/help/<slug:topic>/image/", help_center.illustration),
@@ -42,6 +45,7 @@ urlpatterns = [
     path("api/years/<int:start>/assessments/template/", results.template),
     path("api/session/", session),
     path("api/years/<int:start>/", views.settings),
+    path("api/years/<int:start>/school-calendar/", views.year_calendar),
     path("api/years/<int:start>/weeks/<int:week>/", views.weekly),
     path("api/years/<int:start>/materials/", views.materials),
     path("api/years/<int:start>/students/", classroom.students),

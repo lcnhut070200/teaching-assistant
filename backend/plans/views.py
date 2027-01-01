@@ -8,6 +8,7 @@ from secrets import token_urlsafe
 from zipfile import ZipFile
 
 from django.conf import settings as django_settings
+from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.db.models import Count, Max, Q
 from django.http import FileResponse, JsonResponse
@@ -16,6 +17,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
 from .accounts import error
+from . import school_calendar as calendar
 from .calendar_rules import (
     END_OF_YEAR,
     required_units,
@@ -40,6 +42,8 @@ def private(view):
         if not 2000 <= start <= 2100 or not 1 <= kwargs.get("week", 1) <= 52:
             return error("Kiểm tra năm học và tuần.")
         year = AcademicYear.objects.filter(teacher=request.user, start=start).first()
+        if year and year.archived and view.__name__ not in ("settings", "year_calendar"):
+            return error("Năm học đã lưu trữ. Hãy khôi phục trong Năm học → Quản lý.", 409)
         if "week" in kwargs:
             week = kwargs["week"]
             if not year or not (year.targets or year.first_monday or year.schedule):
@@ -71,6 +75,43 @@ def report_labels(year, *, use_profile=True):
 
 @private
 @transaction.atomic
+def year_calendar(request, year, start):
+    if request.method != "POST":
+        return error("Chọn thao tác.", 405)
+    action = request.POST.get("action")
+    if action not in ("preview", "save", "archive", "restore"):
+        raise ValueError("Chọn thao tác.")
+    if action != "preview":
+        # Serialize even the first save, before a year row exists.
+        get_user_model().objects.select_for_update().get(pk=request.user.pk)
+        year = AcademicYear.objects.select_for_update().filter(teacher=request.user, start=start).first()
+        if request.POST.get("revision") != str(year.calendar_revision if year else 0):
+            return error("Lịch đã thay đổi. Hãy tải lại trang.", 409)
+    if action in ("archive", "restore"):
+        if not year or not (year.first_monday or year.targets or year.schedule or year.archived or year.studentroster_set.exists()):
+            raise ValueError("Năm học chưa thiết lập.")
+        if year.archived == (action == "archive"):
+            return error("Trạng thái năm học đã thay đổi. Hãy tải lại trang.", 409)
+        year.archived = action == "archive"
+        year.calendar_revision += 1
+        year.save(update_fields=["archived", "calendar_revision"])
+        return JsonResponse({"ok": True})
+    if year and year.archived:
+        raise ValueError("Hãy khôi phục năm học trước khi sửa.")
+    plan = calendar.build(start, read_json(request.POST.get("plan", ""), "Kiểm tra lịch năm học."), year)
+    if action == "save":
+        if request.POST.get("preview") and read_json(request.POST["preview"], "Xem lại lịch.") != plan:
+            return error("Báo giảng đã thay đổi. Hãy xem lại lịch trước khi lưu.", 409)
+        if not year:
+            year = AcademicYear(teacher=request.user, start=start, schedule=[])
+        calendar.apply(year, plan)
+        from .teacher_schedule import validate_calendar
+        validate_calendar(year)
+    return JsonResponse(plan)
+
+
+@private
+@transaction.atomic
 def settings(request, year, start):
     if request.method == "POST":
         # Preserve legacy report labels without requiring them on new years.
@@ -84,6 +125,8 @@ def settings(request, year, start):
             )
         class_mode = request.POST.get("mode") == "classes"
         current = AcademicYear.objects.select_for_update().filter(teacher=request.user, start=start).first()
+        if current and current.archived:
+            return error("Hãy khôi phục năm học trước khi sửa.", 409)
         if class_mode:
             # Only names are edited here. Keep any existing timetable for retained classes.
             names = read_json(request.POST.get("targets", ""), "Kiểm tra danh sách lớp.")
@@ -120,6 +163,8 @@ def settings(request, year, start):
             first = parse_start_date(raw_first, start) if raw_first else None
             if first and first.isoformat() != raw_first:
                 return error("Nhập ngày đầu năm học theo định dạng YYYY-MM-DD.")
+            if current and current.calendar and current.first_monday != first:
+                return error("Hãy thay đổi ngày trong Thiết lập năm học.", 409)
             fields["first_monday"] = first
         if current:
             added = {c.casefold() for c in targets.keys() - current.targets.keys()}
@@ -164,13 +209,19 @@ def settings(request, year, start):
         from .teacher_schedule import validate_calendar
         validate_calendar(year)
     sources = {}
-    other_years = AcademicYear.objects.filter(teacher=request.user).exclude(start=start)
+    other_years = AcademicYear.objects.filter(teacher=request.user, archived=False).exclude(start=start)
     for source, classes in other_years.order_by("-start").values_list("start", "targets"):
         for name in classes:
             sources.setdefault(name, []).append(source)
     result = {
         "year": None,
-        "savedYears": list(AcademicYear.objects.filter(teacher=request.user)
+        "archivedYears": dict(AcademicYear.objects.filter(teacher=request.user, archived=True)
+                              .values_list("start", "calendar_revision")),
+        "yearArchived": bool(year and year.archived),
+        "calendarRevision": year.calendar_revision if year else 0,
+        "calendar": year.calendar if year and year.calendar else None,
+        "suggestedWeek": calendar.current_week(year) if year and year.first_monday and not year.archived else None,
+        "savedYears": list(AcademicYear.objects.filter(teacher=request.user, archived=False)
                            .filter(~Q(targets={}, first_monday=None) | Q(studentroster__archived_code__gt=""))
                            .distinct().order_by("-start")
                            .values_list("start", flat=True)),
@@ -183,7 +234,7 @@ def settings(request, year, start):
         "draftGrades": {},
         "firstMonday": (year.first_monday.isoformat() if year and year.first_monday else None),
     }
-    if year:
+    if year and not year.archived:
         for grade, key, name in year.material_set.values_list(
             "grade", "key", "original"
         ):
@@ -248,9 +299,7 @@ def annual_monday(start, week, first_monday=None):
 
 
 def opening_break(year, week, rows):
-    if week != 1 or not year.first_monday:
-        return []
-    return [row for row in rows if row[0] < year.first_monday.weekday()]
+    return calendar.days_off(year, week, rows)
 
 
 def week_schedule(year, grade, drafts):
@@ -299,7 +348,7 @@ def state(year, week, grade=4, legacy=False, *, drafts=None, materials_by_grade=
     if not draft:
         holidays = opening_break(year, week, rows)
     units = sorted(required_units(grade_slots(rows, grade), lessons, holidays))
-    base_date = annual_monday(year.start, week, year.first_monday)
+    base_date = calendar.teaching_monday(year, week)
     # Months with a school break may use a different Monday. Follow the same
     # first saved grade as the preview for newly added grades on legacy weeks.
     monday = drafts[min(drafts)].monday if drafts else base_date
@@ -382,8 +431,12 @@ def reset_changes(plan, annual):
         changes.append(
             f"Ngày đầu tuần từ {plan['monday']:%d/%m/%Y} về {annual['monday']:%d/%m/%Y}."
         )
-    if plan.get("holidays"):
-        changes.append(f"Bỏ đánh dấu nghỉ cho {len(plan['holidays'])} tiết.")
+    before = {tuple(r) for r in plan.get("holidays", [])}
+    after = {tuple(r) for r in annual.get("holidays", [])}
+    if before - after:
+        changes.append(f"Bỏ đánh dấu nghỉ cho {len(before - after)} tiết.")
+    if after - before:
+        changes.append(f"Đánh dấu nghỉ theo lịch năm cho {len(after - before)} tiết.")
     # A removed grade keeps its old schedule and reserve positions.
     if not annual["targets"]:
         return changes
@@ -427,7 +480,7 @@ def overview(request, year, start, week):
             for grade in drafts.keys() - active:
                 rows.extend(grade_slots(drafts[grade].schedule, grade))
             data = {
-                "monday": annual_monday(start, week, year.first_monday).isoformat(),
+                "monday": calendar.teaching_monday(year, week).isoformat(),
                 "annualGrades": dumps(sorted(active & drafts.keys())),
                 "schedule": dumps(rows),
                 "holidays": dumps(opening_break(year, week, rows)),

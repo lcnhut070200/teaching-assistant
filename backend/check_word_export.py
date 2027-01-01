@@ -164,6 +164,12 @@ session = {}
 if "--ui" in sys.argv:
     from check_ui_data import seed_tasks
     session = seed_tasks(year)
+    from plans.operator_auth import provision, totp
+    for username in ("operator", "supervisor"):
+        member = get_user_model().objects.create_user(
+            username, password="sample-only", is_staff=True, is_superuser=username == "supervisor")
+        if username == "supervisor":
+            provision(member)
 
 with make_server("127.0.0.1", 0, serve, server_class=BrowserTestServer, handler_class=Quiet) as server:
     Thread(target=server.serve_forever, daemon=True).start()
@@ -171,7 +177,16 @@ with make_server("127.0.0.1", 0, serve, server_class=BrowserTestServer, handler_
     try:
         for line in sys.stdin:
             data = json.loads(line)
-            if "check" in data:
+            if "--ui" in sys.argv and "invite" in data:
+                from io import StringIO
+                output = StringIO()
+                call_command("invite", uses=1, stdout=output)
+                result = {"invite": output.getvalue().strip()}
+            elif "--ui" in sys.argv and "otp" in data:
+                import time
+                key = get_user_model().objects.get(username=data["otp"]).operatorkey
+                result = {"otp": totp(key, max(key.last_step + 1, int(time.time()) // 30))}
+            elif "check" in data:
                 result = check_file(folder / Path(data["check"]).name, data["appendix"])
             elif "legacy" in data:
                 job = Export.objects.latest("id")

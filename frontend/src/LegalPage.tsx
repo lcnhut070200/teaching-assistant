@@ -34,6 +34,10 @@ const pages = {
         "Chúng tôi lưu tên đăng nhập, mật khẩu đã băm và mã mời đã băm. Khi đăng ký, hệ thống ghi nhận tài khoản, thời điểm và phiên bản điều khoản, chính sách bạn xác nhận. Cookie phiên duy trì đăng nhập và cookie bảo mật giúp ngăn yêu cầu giả mạo. Lựa chọn giao diện được lưu trên trình duyệt.",
       ],
       [
+        "Quản trị và hỗ trợ",
+        "Quản trị viên được xem thông tin tài khoản, trường, lịch sử đăng nhập, mã tham chiếu lời mời và số liệu tổng hợp. Hệ thống lưu nhóm, nhãn, ghi chú nội bộ và trao đổi hỗ trợ. Không gửi dữ liệu học sinh trong phản hồi. Nhật ký giữ mã số tài khoản, thao tác và thời gian sau khi xóa tài khoản.",
+      ],
+      [
         "Dữ liệu báo giảng",
         "Hệ thống lưu trường, giáo viên, năm học, lớp, thời khóa biểu, ghi chú, PPCT, giáo án, mẫu Word, bản xuất, danh sách học sinh tối thiểu, bài tập và trạng thái nộp. Tệp Excel chỉ được xử lý để xem trước. Khi xác nhận, hệ thống lưu danh sách, tên tệp và bản trước để hoàn tác. Liên kết riêng cho phép đọc và sửa bài của học sinh. Hãy đổi liên kết nếu bị lộ. Xóa danh sách sẽ xóa cả bài tập và bài nộp. Chỉ nhập dữ liệu khi có quyền và sự đồng ý cần thiết.",
       ],

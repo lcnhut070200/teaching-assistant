@@ -39,6 +39,7 @@ type Props = {
 };
 const destinations = {
   settings: "Thiết lập năm học",
+  classes: "Quản lý lớp học",
   students: "Quản lý học sinh",
   timetable: "Sửa thời khóa biểu",
   week: "Kiểm tra lịch tuần",
@@ -113,6 +114,7 @@ type EventItem = {
   title: string;
   notes: string;
   confirmed: boolean;
+  fromCalendar?: boolean;
 };
 function form(values: Record<string, string>) {
   const data = new FormData();
@@ -264,16 +266,25 @@ function Agenda({
               Xác nhận
             </Button>
           )}
-          <Button
-            disabled={save.isPending}
-            variant="outline"
-            onClick={() => {
-              if (window.confirm("Xóa " + e.title + "?"))
-                save.mutate({ action: "delete", id: String(e.id) });
-            }}
-          >
-            Xóa
-          </Button>
+          {e.fromCalendar ? (
+            <a
+              className="underline"
+              href={"/settings?year=" + base.split("/")[1]}
+            >
+              Sửa trong năm học
+            </a>
+          ) : (
+            <Button
+              disabled={save.isPending}
+              variant="outline"
+              onClick={() => {
+                if (window.confirm("Xóa " + e.title + "?"))
+                  save.mutate({ action: "delete", id: String(e.id) });
+              }}
+            >
+              Xóa
+            </Button>
+          )}
         </div>
       ))}
     </Section>
@@ -668,7 +679,7 @@ export function Assistant(props: Props) {
             title="Chưa có lớp nhận thông báo"
             help={<HelpPanel inline topic="classes" />}
           >
-            <Button onClick={() => onNavigate("settings")}>Tạo lớp</Button>
+            <Button onClick={() => onNavigate("classes")}>Tạo lớp</Button>
           </EmptyState>
         ))}
       {panel === "results" && (

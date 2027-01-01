@@ -1,6 +1,6 @@
 # Privacy Policy
 
-*Effective date: 30 December 2026*
+*Effective date: 1 January 2027*
 
 Lên Lớp is a community project that helps teachers prepare weekly teaching reports. This policy describes how the MVP handles data and is not legal advice.
 
@@ -10,7 +10,7 @@ The service stores teacher accounts, school-year settings, classes, timetables, 
 
 ## Purpose and access
 
-We use this data to authenticate teachers, document registration, and prepare and retain their reports. Other users cannot access your data through the application. Google Cloud Run hosts the application, Neon hosts the database, and Cloudflare R2 stores files. The application and database run in Singapore and file storage is in Asia Pacific. Processing may occur outside Vietnam. The browser saves your theme preference locally. These providers may process data and technical logs as needed to operate the service under their own terms and privacy policies.
+We use this data to authenticate teachers, document registration, and prepare and retain their reports. Other teachers cannot access your workspace. Authorized administrators see account and school details, invitation references, login history and aggregate usage counts. They can manage access, keep internal notes and group labels, read support requests and send in-app responses. Do not include student data in support requests. The operator portal does not expose individual student records or lesson files. An audit trail retains numeric identifiers and action times after account deletion. Google Cloud Run hosts the application, Neon hosts the database, and Cloudflare R2 stores files. The application and database run in Singapore and file storage is in Asia Pacific. Processing may occur outside Vietnam. The browser saves your theme preference locally. These providers may process data and technical logs as needed to operate the service under their own terms and privacy policies.
 
 ## Storage and security
 

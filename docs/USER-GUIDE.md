@@ -72,19 +72,21 @@ Open the palette menu **Giao diện** at the top to switch from the default **V�
 4. Read the Terms and Privacy Policy, then accept them.
 5. Select **Register**. Use **Sign in** for later visits.
 
-> **Note:** Invitation codes are single-use. Never share passwords or invitation codes in a group chat.
+> **Note:** The administrator sets the number of registrations and expiry for each code. Never share passwords or invitation codes in a group chat.
 
 ## 2. Set up the school year
 
-![Step 1, week 1 start date](user-guide/screenshots/32-school.png)
+![School calendar and first teaching day](user-guide/screenshots/32-school.png)
 
-1. Select the school year in the navbar, or choose **+ Add school year** there to create one. Your teacher name comes from the signed-in account.
-2. Select any first school day and continue to classes. Save the class to save the date. For a Wednesday start, Monday and Tuesday periods are initially marked off. Review them in the preview. Week 2 starts the following Monday.
+1. The navbar lists the selected year and saved years. Choose **+ Add school year** to enter a start year from 2000 through 2100 or pick a suggested year. Your teacher name comes from the signed-in account.
+2. Set the first teaching day and select **Lưu năm học**. You can add classes later. For a Wednesday start, Monday and Tuesday periods are initially marked off. Review them in the preview. Week 2 starts the following Monday.
 3. Open **Tài khoản giáo viên** in the header and select **Thông tin tài khoản** to set your name for all report signatures. Save and export Word again after a change.
 
-When editing a saved year, check the start date and select a class name to edit it. Save any changes before opening **Quản lý học sinh**.
+Open **Năm học → Thiết lập** in the sidebar for the selected year. On mobile, tap **Mở menu** first. The default term split is 18 and 17 teaching weeks. Add school breaks under **Lịch nghỉ**. Weeks fully covered from Monday through Saturday are skipped. Individual days mark periods off in unsaved reports. Use **Điều chỉnh tuần học** to move a week forward and review all 35 weeks before saving. Existing reports keep their saved dates.
 
-![Edit a saved school year](user-guide/screenshots/year-edit.png)
+Open **Năm học → Quản lý** to add, archive or restore a year. Archive preserves data. Manage public student links separately.
+
+![Manage school years](user-guide/screenshots/year-edit.png)
 
 ## 2.1. Create a class
 
@@ -96,10 +98,10 @@ Each school year can have one **homeroom class** and multiple **subject classes*
 - In each **Class** card, add, edit or **Remove from class** individual students. Undo is available, and the student history is preserved.
 
 
-![Step 2, class list](user-guide/screenshots/33-class.png)
+![Class list](user-guide/screenshots/33-class.png)
 
-1. Select **Thêm lớp** (Add class). Enter a name such as `4C12`. The first digit identifies grade 4.
-2. Confirm the class name. Repeat for other classes, then save the school year.
+1. Open **Lớp học → Chỉnh sửa danh sách lớp → Thêm lớp**. Enter a name such as `4C12`. The first digit identifies grade 4.
+2. Choose **Lớp chủ nhiệm** or **Lớp bộ môn**, then select **Áp dụng**. Repeat for each additional class.
 3. Select **Lưu lớp học** (Save class). Open **Lớp học**, then choose the class before importing its roster.
 
 > Check the curriculum plan (PPCT) for weekly periods when preparing the report timetable.

@@ -25,7 +25,7 @@ type Props = {
 };
 // Compatibility route names remain supported, while the visible journey has two tasks.
 export const steps = [
-  { page: "settings", title: "Lớp học" },
+  { page: "classes", title: "Lớp học" },
   { page: "files", title: "PPCT và giáo án" },
   { page: "timetable", title: "Thời khóa biểu" },
   { page: "week", title: "Xem trước" },
@@ -121,7 +121,7 @@ export function Journey({
             />
           )}
         {prep && !configured && (
-          <Button variant="link" onClick={() => navigate("settings")}>
+          <Button variant="link" onClick={() => navigate("classes")}>
             Tạo lớp học
           </Button>
         )}
