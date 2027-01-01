@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { api } from "./lib/api";
-import { Button } from "./components/ui/button";
+import { PageState } from "./PageState";
 
-import { Card, CardHeader, CardTitle, CardContent } from "./components/ui/card";
+import { Card, CardHeader, CardContent } from "./components/ui/card";
 import { PersonalLinkForm } from "./PersonalLinkForm";
 
 type Info = {
@@ -15,30 +15,30 @@ type Info = {
 };
 export default function SharedExam({ shareId }: { shareId: string }) {
   const [info, setInfo] = useState<Info>();
-  const [error, setError] = useState("");
+  const [error, setError] = useState<Error>();
   useEffect(() => {
     const body = new FormData();
     body.set("shareId", shareId);
     api("session/")
       .then(() => api<Info>("shared-exam/", body))
       .then(setInfo)
-      .catch((e) => setError(e.message));
+      .catch((e) => setError(e));
   }, [shareId]);
+  if (!info)
+    return error ? (
+      <PageState error={error} />
+    ) : (
+      <PageState loading="Đang tải đề thi…" />
+    );
   return (
-    <main className="mx-auto w-full max-w-4xl p-4 sm:p-6">
+    <main className="mx-auto w-full max-w-4xl p-3 sm:p-6 [&_[data-slot=button]]:min-h-11">
       <Card>
         <CardHeader>
-          <CardTitle className="wrap-anywhere">
+          <h1 className="text-2xl font-semibold wrap-anywhere">
             {info?.title ?? "Đề thi"}
-          </CardTitle>
+          </h1>
         </CardHeader>
         <CardContent className="grid gap-4">
-          {error && <p role="alert">{error}</p>}
-          {!info && (
-            <Button onClick={() => location.reload()}>
-              {error ? "Kiểm tra lại" : "Đang tải…"}
-            </Button>
-          )}
           {info && (
             <>
               <p>
@@ -54,11 +54,19 @@ export default function SharedExam({ shareId }: { shareId: string }) {
               </p>
               {info.startAt && (
                 <p>
-                  Bắt đầu · {new Date(info.startAt).toLocaleString("vi-VN")}
+                  Bắt đầu ·{" "}
+                  {new Date(info.startAt).toLocaleString("vi-VN", {
+                    timeZone: "Asia/Ho_Chi_Minh",
+                  })}
                 </p>
               )}
               {info.dueAt && (
-                <p>Hạn nộp · {new Date(info.dueAt).toLocaleString("vi-VN")}</p>
+                <p>
+                  Hạn nộp ·{" "}
+                  {new Date(info.dueAt).toLocaleString("vi-VN", {
+                    timeZone: "Asia/Ho_Chi_Minh",
+                  })}
+                </p>
               )}
               {info.status !== "published" ? (
                 <p role="status" className="rounded-lg border bg-muted/40 p-3">

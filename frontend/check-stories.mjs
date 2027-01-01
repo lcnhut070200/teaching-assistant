@@ -54,7 +54,7 @@ try {
           ];
         });
         assert.deepEqual(style, [
-          "32px",
+          "40px",
           "10px",
           "10px",
           "14px",
@@ -62,8 +62,8 @@ try {
           "none",
         ]);
         const icon = await btn("Submit").boundingBox();
-        assert.equal(icon.width, 32);
-        assert.equal(icon.height, 32);
+        assert.equal(icon.width, 40);
+        assert.equal(icon.height, 40);
         assert(
           await page.evaluate(async () => {
             const fonts = await document.fonts.load(

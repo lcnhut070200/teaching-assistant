@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { FileUploader } from "./components/shared/FileUploader";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./components/ui/tabs";
-import { Card } from "./components/ui/card";
+import { Section } from "./components/shared/Section";
 import { api } from "./lib/api";
 import { Notice } from "./Notice";
 import type { Draft } from "./PlanForm";
@@ -55,7 +55,7 @@ export function Library({
   refresh,
   initialCategory,
   plan,
-  onSettings,
+  onTimetable,
 }: {
   base: string;
   files: Record<string, string>;
@@ -70,7 +70,7 @@ export function Library({
   refresh: () => Promise<void>;
   initialCategory: 0 | 1 | 2;
   plan?: Draft;
-  onSettings?: () => void;
+  onTimetable: () => void;
 }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -122,9 +122,8 @@ export function Library({
   const source = sources[index];
   const mismatch = files.ppct && quotaIssue(grade, preview);
   const panel = (
-    <Card className="min-w-0 gap-5 p-6 sm:p-8">
+    <Section key={scope} title={source.name} icon={source.icon}>
       <div>
-        <h2 className="text-xl font-semibold">{source.name}</h2>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
           {source.hint}
         </p>
@@ -144,7 +143,7 @@ export function Library({
           <Button
             variant="outline"
             className="mt-2 text-foreground"
-            onClick={onSettings}
+            onClick={onTimetable}
           >
             Điều chỉnh lịch dạy
           </Button>
@@ -221,7 +220,7 @@ export function Library({
           Chỉ dùng mẫu Word từ nguồn tin cậy.
         </p>
       )}
-    </Card>
+    </Section>
   );
   return (
     <>
@@ -239,7 +238,7 @@ export function Library({
                 i === 2 && "mt-3",
                 "h-auto w-full justify-start gap-3 rounded-xl bg-card p-4 transition-none text-left text-sm font-semibold whitespace-normal",
                 i === index &&
-                  "border-primary bg-secondary text-primary dark:border-primary dark:bg-secondary ring-1 ring-primary",
+                  "border-primary bg-accent text-accent-foreground dark:border-primary dark:bg-accent ring-1 ring-primary",
               )}
             >
               <Icon size={20} />
@@ -292,7 +291,6 @@ export function Library({
                     aria-label={"Khối " + g}
                     aria-description={description}
                     title={description}
-                    className="min-w-0 gap-1 px-1 text-foreground transition-none dark:text-foreground data-active:bg-primary data-active:text-primary-foreground dark:data-active:bg-primary dark:data-active:text-primary-foreground data-active:hover:text-primary-foreground dark:data-active:hover:text-primary-foreground"
                   >
                     <span
                       className={grades.length > 3 ? "hidden sm:inline" : ""}

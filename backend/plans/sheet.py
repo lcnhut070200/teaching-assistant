@@ -9,9 +9,11 @@ from django.http import HttpResponse
 from django.utils.http import content_disposition_header
 from openpyxl import Workbook, load_workbook
 from openpyxl.styles import Font, PatternFill
+from openpyxl.utils import get_column_letter
 
 MAX_BYTES = 5 * 1024 * 1024
 MAX_ROWS = 500
+HEADER_ROWS = 20
 HEADERS = {
     "code": (
         "Mã học sinh / Student code",
@@ -21,6 +23,10 @@ HEADERS = {
         "student code",
         "code",
         "mshs",
+        "mã số học sinh",
+        "mã số hs",
+        "mãhs",
+        "student id",
     ),
     "name": (
         "Họ và tên / Display name",
@@ -32,6 +38,9 @@ HEADERS = {
         "display name",
         "name",
         "full name",
+        "họ và tên hs",
+        "họ tên hs",
+        "student name",
     ),
     "group": ("Nhóm / Group", "nhóm", "tổ", "group"),
     "index": ("STT", "số thứ tự"),
@@ -77,7 +86,7 @@ def _check_archive(data):
             with archive.open(info) as stream:
                 for _, node in iterparse(stream, forbid_dtd=True):
                     elements += 1
-                    if elements > 50000:
+                    if elements > 150000:
                         raise SheetError(
                             "Tệp quá phức tạp. Hãy sao chép giá trị sang tệp mẫu."
                         )
@@ -85,54 +94,59 @@ def _check_archive(data):
                         raise SheetError("Không nhận tệp Excel có macro.")
                     if path.startswith("xl/worksheets/"):
                         tag = node.tag.split("}")[-1]
-                        if tag == "row" and int(node.get("r", 0)) > MAX_ROWS + 1:
-                            raise SheetError(
-                                f"Tệp chỉ được chứa tối đa {MAX_ROWS} dòng học sinh."
-                            )
-                        if tag == "c" and node.get("r", "A1").rstrip(
-                            "0123456789"
-                        ) not in tuple("ABCD"):
-                            raise SheetError(
-                                "Chỉ giữ các cột STT, mã học sinh, họ tên và nhóm."
-                            )
+                        if tag == "c" and len(node.get("r", "A1").rstrip("0123456789")) > 3:
+                            raise SheetError("Địa chỉ ô Excel không hợp lệ.")
                     node.clear()
 
 
-def _read(sheet):
-    sheet.reset_dimensions()
-    rows = sheet.iter_rows(max_col=4)
-    columns = []
-    for cell in next(rows, ()):
-        header = _norm(cell.value)
-        key = ALIASES.get(header)
-        if header and not key:
-            raise SheetError(
-                "Cột không hỗ trợ. Loại bỏ dữ liệu cá nhân khác, chỉ giữ STT, mã học sinh, họ tên và nhóm."
-            )
-        if key and key in columns:
-            raise SheetError("Tiêu đề bị lặp. Chỉ dùng một cột cho mỗi trường.")
-        columns.append(key)
-    if "name" not in columns:
-        raise SheetError("Dòng đầu tiên cần có cột Họ và tên hoặc display_name.")
-    output = []
-    for number, row in enumerate(rows, 2):
-        if number > MAX_ROWS + 1:
-            raise SheetError(f"Tệp chỉ được chứa tối đa {MAX_ROWS} dòng học sinh.")
-        if all(cell.value in (None, "") for cell in row):
+def _header(rows):
+    for line, row in enumerate(rows, 1):
+        if line > HEADER_ROWS:
+            break
+        keys = [ALIASES.get(_norm(cell.value).strip(" :*")) for cell in row]
+        if "name" not in keys:
             continue
+        columns = {}
+        for index, key in enumerate(keys):
+            if key in (None, "index"):
+                continue
+            if key in columns:
+                raise SheetError(f"Dòng {line} có nhiều cột {HEADERS[key][0]}. Chỉ giữ một cột.")
+            columns[key] = index
+        return line, columns
+    raise SheetError(f"Cần cột Họ và tên hoặc display_name trong {HEADER_ROWS} dòng đầu.")
+
+
+def _read(sheet, metadata):
+    sheet.reset_dimensions()
+    rows = sheet.iter_rows()
+    line, columns = _header(rows)
+    if metadata is not None:
+        metadata.update(header=line, columns={
+            key: get_column_letter(index + 1) for key, index in columns.items()
+        })
+    output = []
+    for number, row in enumerate(rows, line + 1):
+        if number > 5000:
+            raise SheetError("Hãy giữ tối đa 5000 dòng, kể cả các dòng trống.")
+        if not any(i < len(row) and row[i].value not in (None, "") for i in columns.values()):
+            continue
+        if len(output) >= MAX_ROWS:
+            raise SheetError(f"Tệp chỉ được chứa tối đa {MAX_ROWS} dòng học sinh.")
         item = {"row": number, "code": "", "name": "", "group": "", "issues": []}
-        for key, cell in zip(columns, row):
+        for key, index in columns.items():
+            if index >= len(row):
+                continue
+            cell = row[index]
             value = cell.value
             if value is None:
                 continue
-            if not key:
-                raise SheetError(f"Dòng {number} có dữ liệu trong cột chưa đặt tên.")
             label = HEADERS[key][0].split(" / ")[0]
             if cell.data_type in ("f", "e") or str(value).lstrip().startswith("="):
                 item["issues"].append(
                     f"{label} có công thức hoặc lỗi. Hãy dán giá trị."
                 )
-            elif key != "index":
+            else:
                 if not isinstance(value, str) and not (
                     key != "name" and type(value) is int and 0 <= value < 10**15
                 ):
@@ -153,7 +167,13 @@ def _read(sheet):
     return output
 
 
-def parse_sheet(upload):
+class ChooseSheet(SheetError):
+    def __init__(self, names):
+        super().__init__("Chọn trang tính cần nhập.")
+        self.names = names
+
+
+def parse_sheet(upload, metadata=None, *, sheet_name=None):
     if not upload or not upload.name.lower().endswith(".xlsx"):
         raise ValueError("Chỉ nhận tệp Excel .xlsx. Hãy lưu lại dưới dạng .xlsx.")
     if not 0 < upload.size <= MAX_BYTES:
@@ -165,9 +185,19 @@ def parse_sheet(upload):
         _check_archive(data)
         workbook = load_workbook(BytesIO(data), read_only=True, keep_links=False)
         try:
-            if len(workbook.sheetnames) != 1 or len(workbook.worksheets) != 1:
-                raise SheetError("Tệp chỉ được chứa một trang tính cho lớp đã chọn.")
-            return _read(workbook.worksheets[0])
+            visible = {sheet.title: sheet for sheet in workbook.worksheets
+                       if sheet.sheet_state == "visible"}
+            if not visible:
+                raise SheetError("Tệp không có trang tính hiển thị để nhập.")
+            if sheet_name is None:
+                if len(visible) > 1:
+                    raise ChooseSheet(list(visible))
+                sheet_name = next(iter(visible))
+            if sheet_name not in visible:
+                raise SheetError("Trang tính không có trong tệp. Hãy chọn lại tệp Excel.")
+            if metadata is not None:
+                metadata["sheet"] = sheet_name
+            return _read(visible[sheet_name], metadata)
         finally:
             workbook.close()
     except SheetError:

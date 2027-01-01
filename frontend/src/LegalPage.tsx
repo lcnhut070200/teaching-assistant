@@ -1,3 +1,4 @@
+import { usePageTitle } from "./usePageTitle";
 import { LEGAL_VERSION } from "./legalVersion";
 
 const source = "https://github.com/lcnhut070200/teaching-assistant/tree/v1.5.2";
@@ -77,6 +78,7 @@ export function LegalLinks() {
 }
 export default function LegalPage({ kind }: { kind: keyof typeof pages }) {
   const page = pages[kind];
+  usePageTitle(page.title);
   return (
     <>
       <main className="mx-auto max-w-2xl px-5 py-10">

@@ -134,6 +134,7 @@ def run(temp, db):
                 for test in [
                     "check-chat-themes",
                     "check-chat-setup",
+                    "check-chat-history",
                     "check-quick",
                     "check-assistant",
                     "check-chat-tools",

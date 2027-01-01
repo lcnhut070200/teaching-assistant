@@ -1,3 +1,7 @@
+import { Section } from "./components/shared/Section";
+import { History, Shuffle } from "lucide-react";
+import { EmptyState } from "./components/shared/EmptyState";
+import { HelpPanel } from "./HelpCenter";
 import { Disclosure } from "./components/shared/Disclosure";
 import { PageToolbar, pageTabs } from "./components/layout/PageChrome";
 import { useEffect, useState } from "react";
@@ -8,7 +12,7 @@ import { Button, buttonVariants } from "./components/ui/button";
 import { Input } from "./components/ui/input";
 import { Textarea } from "./components/ui/textarea";
 import { Label } from "./components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle } from "./components/ui/card";
+import { Card, CardContent } from "./components/ui/card";
 import { Choice } from "./Schedule";
 import { Notice } from "./Notice";
 import { PrintAttendance } from "./PrintAttendance";
@@ -169,9 +173,12 @@ export function Homeroom({
         }
       />
       {!classCode ? (
-        <Notice tone="info" title="Chưa có lớp">
-          Thiết lập lớp học trước khi dùng lớp chủ nhiệm.
-        </Notice>
+        <EmptyState
+          kind="classes"
+          title="Chưa có lớp"
+          description="Thiết lập lớp học trước khi dùng lớp chủ nhiệm."
+          help={<HelpPanel inline topic="homeroom" />}
+        />
       ) : (
         <>
           {(!query.data?.enabled ||
@@ -289,7 +296,7 @@ export function Homeroom({
                   <ClipboardCheck aria-hidden /> Nề nếp
                 </TabsTrigger>
                 <TabsTrigger value="expenses">
-                  <Wallet aria-hidden /> Thu chi
+                  <Wallet aria-hidden /> Thu chi (sắp có)
                 </TabsTrigger>
               </TabsList>
               <TabsContent
@@ -327,61 +334,70 @@ export function Homeroom({
                 value="students"
                 className="grid gap-3 [&[hidden]]:hidden"
               >
-                <h2 className="text-lg font-semibold">
-                  Hồ sơ học sinh · {rows.length}
-                </h2>
-                <p>
-                  Chọn học sinh để sửa ghi chú riêng, tổ, vai trò và chỗ ngồi.
-                </p>
-                {rows.map((p, i) => (
-                  <Disclosure
-                    key={p.code}
-                    title={
-                      <>
+                <Section
+                  title="Hồ sơ học sinh"
+                  icon={Users}
+                  summary={rows.length + " học sinh"}
+                >
+                  <p>
+                    Chọn học sinh để sửa ghi chú riêng, tổ, vai trò và chỗ ngồi.
+                  </p>
+                  {rows.map((p, i) => (
+                    <Disclosure
+                      key={p.code}
+                      title={
+                        <>
+                          {" "}
+                          {p.name} · {p.code} {p.group && " · " + p.group}{" "}
+                        </>
+                      }
+                    >
+                      <div className="mt-3 grid gap-2">
                         {" "}
-                        {p.name} · {p.code} {p.group && " · " + p.group}{" "}
-                      </>
-                    }
-                  >
-                    <div className="mt-3 grid gap-2">
-                      {" "}
-                      <Textarea
-                        disabled={busy}
-                        maxLength={1000}
-                        aria-label={`Ghi chú riêng ${p.name}`}
-                        placeholder="Ghi chú riêng của giáo viên"
-                        value={p.note}
-                        onChange={(e) => update(i, { note: e.target.value })}
-                      />
-                      <div className="grid gap-2 sm:grid-cols-3">
-                        <Input
+                        <Textarea
                           disabled={busy}
-                          maxLength={64}
-                          aria-label={`Nhóm ${p.name}`}
-                          placeholder="Tổ / nhóm"
-                          value={p.group}
-                          onChange={(e) => update(i, { group: e.target.value })}
+                          maxLength={1000}
+                          aria-label={`Ghi chú riêng ${p.name}`}
+                          placeholder="Ghi chú riêng của giáo viên"
+                          value={p.note}
+                          onChange={(e) => update(i, { note: e.target.value })}
                         />
-                        <Input
-                          disabled={busy}
-                          maxLength={64}
-                          aria-label={`Vai trò ${p.name}`}
-                          placeholder="Ban cán sự"
-                          value={p.role}
-                          onChange={(e) => update(i, { role: e.target.value })}
-                        />
-                        <Input
-                          disabled={busy}
-                          maxLength={64}
-                          aria-label={`Chỗ ngồi ${p.name}`}
-                          placeholder="Chỗ ngồi"
-                          value={p.seat}
-                          onChange={(e) => update(i, { seat: e.target.value })}
-                        />
+                        <div className="grid gap-2 sm:grid-cols-3">
+                          <Input
+                            disabled={busy}
+                            maxLength={64}
+                            aria-label={`Nhóm ${p.name}`}
+                            placeholder="Tổ / nhóm"
+                            value={p.group}
+                            onChange={(e) =>
+                              update(i, { group: e.target.value })
+                            }
+                          />
+                          <Input
+                            disabled={busy}
+                            maxLength={64}
+                            aria-label={`Vai trò ${p.name}`}
+                            placeholder="Ban cán sự"
+                            value={p.role}
+                            onChange={(e) =>
+                              update(i, { role: e.target.value })
+                            }
+                          />
+                          <Input
+                            disabled={busy}
+                            maxLength={64}
+                            aria-label={`Chỗ ngồi ${p.name}`}
+                            placeholder="Chỗ ngồi"
+                            value={p.seat}
+                            onChange={(e) =>
+                              update(i, { seat: e.target.value })
+                            }
+                          />
+                        </div>
                       </div>
-                    </div>
-                  </Disclosure>
-                ))}
+                    </Disclosure>
+                  ))}
+                </Section>
               </TabsContent>
               <TabsContent
                 value="discipline"
@@ -392,98 +408,101 @@ export function Homeroom({
                   eligible={eligible}
                   busy={busy}
                 />
-                <Card>
-                  <CardHeader>
-                    <CardTitle>
-                      Điểm danh ngày {date.split("-").reverse().join("/")} ·{" "}
-                      {rows.filter((p) => p.status).length}/{rows.length}
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="grid gap-3">
-                    <Button
-                      variant="outline"
-                      className="h-auto whitespace-normal sm:w-fit"
-                      disabled={busy || !rows.some((p) => !p.status)}
-                      onClick={() =>
-                        setRows(
-                          rows.map((p) =>
-                            p.status ? p : { ...p, status: "present" },
-                          ),
-                        )
-                      }
+                <Section
+                  title={
+                    "Điểm danh ngày " + date.split("-").reverse().join("/")
+                  }
+                  icon={ClipboardCheck}
+                  summary={
+                    rows.filter((p) => p.status).length +
+                    "/" +
+                    rows.length +
+                    " học sinh"
+                  }
+                >
+                  <Button
+                    variant="outline"
+                    className="h-auto whitespace-normal sm:w-fit"
+                    disabled={busy || !rows.some((p) => !p.status)}
+                    onClick={() =>
+                      setRows(
+                        rows.map((p) =>
+                          p.status ? p : { ...p, status: "present" },
+                        ),
+                      )
+                    }
+                  >
+                    Đánh dấu có mặt cho học sinh chưa điểm danh
+                  </Button>
+                  {rows.map((p, i) => (
+                    <article
+                      key={path + p.code}
+                      aria-label={p.name + " " + p.code}
+                      className="grid gap-2 rounded-lg border p-3 wrap-anywhere"
                     >
-                      Đánh dấu có mặt cho học sinh chưa điểm danh
-                    </Button>
-                    {rows.map((p, i) => (
-                      <article
-                        key={path + p.code}
-                        aria-label={p.name + " " + p.code}
-                        className="grid gap-2 rounded-lg border p-3 wrap-anywhere"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div>
-                            <strong>{p.name}</strong>
-                            <p className="text-sm text-muted-foreground">
-                              {p.code}
-                              {p.group && ` · ${p.group}`}
-                            </p>
-                          </div>
-                          <div className="flex flex-wrap gap-1">
-                            {(
-                              ["present", "absent", "late", "excused"] as const
-                            ).map((s) => (
-                              <Button
-                                key={s}
-                                size="sm"
-                                disabled={busy}
-                                variant={p.status === s ? "default" : "outline"}
-                                aria-pressed={p.status === s}
-                                onClick={() =>
-                                  update(i, { status: p.status === s ? "" : s })
-                                }
-                              >
-                                {statusLabels[s]}
-                              </Button>
-                            ))}
-                          </div>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <strong>{p.name}</strong>
+                          <p className="text-sm text-muted-foreground">
+                            {p.code}
+                            {p.group && ` · ${p.group}`}
+                          </p>
                         </div>
-                        <Disclosure title={<> Ghi chú và lịch sử </>}>
-                          <div className="mt-3 grid gap-3">
-                            <Input
+                        <div className="flex flex-wrap gap-1">
+                          {(
+                            ["present", "absent", "late", "excused"] as const
+                          ).map((s) => (
+                            <Button
+                              key={s}
+                              size="sm"
                               disabled={busy}
-                              maxLength={1000}
-                              aria-label={`Ghi chú điểm danh ${p.name}`}
-                              placeholder="Ghi chú điểm danh"
-                              value={p.attendanceNote}
-                              onChange={(e) =>
-                                update(i, { attendanceNote: e.target.value })
+                              variant={p.status === s ? "default" : "outline"}
+                              aria-pressed={p.status === s}
+                              onClick={() =>
+                                update(i, { status: p.status === s ? "" : s })
                               }
-                            />
-                            {p.history?.length ? (
-                              <Disclosure title={<> Lịch sử điểm danh </>}>
-                                <ul className="mt-2 grid gap-1 text-muted-foreground">
-                                  {p.history.map((entry) => (
-                                    <li key={entry.date}>
-                                      {entry.date} ·{" "}
-                                      {entry.status
-                                        ? statusLabels[
-                                            entry.status as Exclude<Status, "">
-                                          ]
-                                        : "Chưa đánh dấu"}
-                                      {entry.attendanceNote
-                                        ? ` · ${entry.attendanceNote}`
-                                        : ""}
-                                    </li>
-                                  ))}
-                                </ul>
-                              </Disclosure>
-                            ) : null}
-                          </div>
-                        </Disclosure>
-                      </article>
-                    ))}
-                  </CardContent>
-                </Card>
+                            >
+                              {statusLabels[s]}
+                            </Button>
+                          ))}
+                        </div>
+                      </div>
+                      <Disclosure title={<> Ghi chú và lịch sử </>}>
+                        <div className="mt-3 grid gap-3">
+                          <Input
+                            disabled={busy}
+                            maxLength={1000}
+                            aria-label={`Ghi chú điểm danh ${p.name}`}
+                            placeholder="Ghi chú điểm danh"
+                            value={p.attendanceNote}
+                            onChange={(e) =>
+                              update(i, { attendanceNote: e.target.value })
+                            }
+                          />
+                          {p.history?.length ? (
+                            <Disclosure title={<> Lịch sử điểm danh </>}>
+                              <ul className="mt-2 grid gap-1 text-muted-foreground">
+                                {p.history.map((entry) => (
+                                  <li key={entry.date}>
+                                    {entry.date} ·{" "}
+                                    {entry.status
+                                      ? statusLabels[
+                                          entry.status as Exclude<Status, "">
+                                        ]
+                                      : "Chưa đánh dấu"}
+                                    {entry.attendanceNote
+                                      ? ` · ${entry.attendanceNote}`
+                                      : ""}
+                                  </li>
+                                ))}
+                              </ul>
+                            </Disclosure>
+                          ) : null}
+                        </div>
+                      </Disclosure>
+                    </article>
+                  ))}
+                </Section>
               </TabsContent>
               <TabsContent value="expenses" className="mt-4">
                 <Notice tone="info" title="Thu chi lớp">
@@ -531,10 +550,9 @@ function ActivityTimeline({
   onRefresh: () => void;
 }) {
   return (
-    <Card role="region" aria-label="Nhật ký hoạt động lớp">
-      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
-        <div className="grid gap-1">
-          <CardTitle>Nhật ký hoạt động lớp</CardTitle>
+    <Section title="Nhật ký hoạt động lớp" icon={History}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
           <p className="text-sm text-muted-foreground">
             50 hoạt động gần nhất của lớp, không lọc theo tuần hoặc tháng.
           </p>
@@ -547,48 +565,43 @@ function ActivityTimeline({
         >
           <RefreshCw aria-hidden /> Làm mới nhật ký
         </Button>
-      </CardHeader>
-      <CardContent>
-        {loading && <p role="status">Đang tải nhật ký…</p>}
-        {error && (
-          <Notice tone="error" title="Không tải được nhật ký">
-            {error.message}
-          </Notice>
-        )}
-        {!loading && !error && !data?.events.length && (
-          <p className="text-sm text-muted-foreground">
-            Chưa có hoạt động nào.
-          </p>
-        )}
-        {!error && !!data?.events.length && (
-          <ol
-            tabIndex={0}
-            aria-label="50 hoạt động gần nhất"
-            className="grid max-h-56 gap-3 overflow-y-auto rounded-sm focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            {data.events.map((event, index) => (
-              <li
-                key={`${event.occurredAt}-${event.type}-${index}`}
-                className="grid gap-1 border-l-2 pl-3"
+      </div>
+      {loading && <p role="status">Đang tải nhật ký…</p>}
+      {error && (
+        <Notice tone="error" title="Không tải được nhật ký">
+          {error.message}
+        </Notice>
+      )}
+      {!loading && !error && !data?.events.length && (
+        <EmptyState compact kind="activity" title="Chưa có hoạt động nào." />
+      )}
+      {!error && !!data?.events.length && (
+        <ol
+          tabIndex={0}
+          aria-label="50 hoạt động gần nhất"
+          className="grid max-h-56 gap-3 overflow-y-auto rounded-sm focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {data.events.map((event, index) => (
+            <li
+              key={`${event.occurredAt}-${event.type}-${index}`}
+              className="grid gap-1 border-l-2 pl-3"
+            >
+              <p className="font-medium wrap-anywhere">{event.label}</p>
+              <time
+                className="text-sm text-muted-foreground"
+                dateTime={event.occurredAt}
               >
-                <p className="font-medium wrap-anywhere">{event.label}</p>
-                <time
-                  className="text-sm text-muted-foreground"
-                  dateTime={event.occurredAt}
-                >
-                  {new Intl.DateTimeFormat("vi-VN", {
-                    timeZone: "Asia/Ho_Chi_Minh",
-                    dateStyle: "short",
-                    timeStyle:
-                      event.type === "attendance" ? undefined : "short",
-                  }).format(new Date(event.occurredAt))}
-                </time>
-              </li>
-            ))}
-          </ol>
-        )}
-      </CardContent>
-    </Card>
+                {new Intl.DateTimeFormat("vi-VN", {
+                  timeZone: "Asia/Ho_Chi_Minh",
+                  dateStyle: "short",
+                  timeStyle: event.type === "attendance" ? undefined : "short",
+                }).format(new Date(event.occurredAt))}
+              </time>
+            </li>
+          ))}
+        </ol>
+      )}
+    </Section>
   );
 }
 
@@ -614,51 +627,50 @@ function RandomPicker({
   };
   const resetDraw = () => setDrawnCodes([]);
   return (
-    <Card role="region" aria-label="Gọi học sinh ngẫu nhiên">
-      <CardHeader>
-        <CardTitle>Gọi học sinh ngẫu nhiên</CardTitle>
-      </CardHeader>
-      <CardContent className="grid gap-3 sm:flex sm:items-center sm:justify-between">
-        <div role="status" className="min-w-0 wrap-anywhere">
-          {drawn ? (
-            <>
-              <p className="text-lg font-semibold">{drawn.name}</p>
-              <p className="text-sm text-muted-foreground">
-                {drawn.code} · {drawn.status === "late" ? "Muộn" : "Có mặt"}
-              </p>
-            </>
-          ) : (
+    <Section
+      title="Gọi học sinh ngẫu nhiên"
+      icon={Shuffle}
+      className="sm:flex sm:items-center sm:justify-between"
+    >
+      <div role="status" className="min-w-0 wrap-anywhere">
+        {drawn ? (
+          <>
+            <p className="text-lg font-semibold">{drawn.name}</p>
             <p className="text-sm text-muted-foreground">
-              {eligible.length
-                ? "Mỗi học sinh được gọi một lần trong vòng."
-                : "Đánh dấu Có mặt hoặc Muộn để bắt đầu."}
+              {drawn.code} · {drawn.status === "late" ? "Muộn" : "Có mặt"}
             </p>
-          )}
-          {eligible.length > 0 && (
-            <p className="text-sm text-muted-foreground">
-              {remainingCodes.length
-                ? `Còn ${remainingCodes.length}/${eligible.length} học sinh chưa được gọi`
-                : "Đã gọi hết. Chọn Bắt đầu lại để mở vòng mới."}
-            </p>
-          )}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            onClick={draw}
-            disabled={busy || !remainingCodes.length}
-            aria-label="Gọi ngẫu nhiên"
-          >
-            Gọi ngẫu nhiên
-          </Button>
-          <Button
-            variant="outline"
-            onClick={resetDraw}
-            disabled={busy || !drawnCode}
-          >
-            Bắt đầu lại
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
+          </>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            {eligible.length
+              ? "Mỗi học sinh được gọi một lần trong vòng."
+              : "Đánh dấu Có mặt hoặc Muộn để bắt đầu."}
+          </p>
+        )}
+        {eligible.length > 0 && (
+          <p className="text-sm text-muted-foreground">
+            {remainingCodes.length
+              ? `Còn ${remainingCodes.length}/${eligible.length} học sinh chưa được gọi`
+              : "Đã gọi hết. Chọn Bắt đầu lại để mở vòng mới."}
+          </p>
+        )}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          onClick={draw}
+          disabled={busy || !remainingCodes.length}
+          aria-label="Gọi ngẫu nhiên"
+        >
+          Gọi ngẫu nhiên
+        </Button>
+        <Button
+          variant="outline"
+          onClick={resetDraw}
+          disabled={busy || !drawnCode}
+        >
+          Bắt đầu lại
+        </Button>
+      </div>
+    </Section>
   );
 }

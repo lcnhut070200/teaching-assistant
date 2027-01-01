@@ -1,3 +1,5 @@
+import { EmptyState } from "./components/shared/EmptyState";
+import { HelpPanel } from "./HelpCenter";
 import { LibraryHeader, LibraryFilters, LibraryEntry } from "./LibraryLayout";
 import { route, examRoute } from "./routes";
 import {
@@ -9,27 +11,14 @@ import {
   DialogTitle,
 } from "./components/ui/dialog";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { TaskShare } from "./TaskShare";
 import { ExamCopy } from "./ExamCopy";
 import { useState } from "react";
 import { LibraryStats } from "./LibraryStats";
-import {
-  Layers,
-  CircleCheck,
-  Pencil,
-  Clock3,
-  Users,
-  FileText,
-} from "lucide-react";
+import { Layers, CircleCheck, Clock3, Pencil } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { api } from "./lib/api";
 import { Button } from "./components/ui/button";
-import {
-  Empty,
-  EmptyHeader,
-  EmptyTitle,
-  EmptyDescription,
-  EmptyContent,
-} from "./components/ui/empty";
 import { Notice } from "./Notice";
 import { Assessments } from "./Assessments";
 
@@ -48,28 +37,22 @@ type Item = {
 };
 type Props = {
   shortcut?: string;
-  paper?: boolean;
   onOpenExams: () => void;
   base: string;
   classCode: string;
   classes: string[];
-
-  onShare: (code: string) => void;
 };
 
 export function ExamLibrary({
   shortcut = "",
-  paper = false,
   onOpenExams,
   base,
   classCode,
   classes,
-
-  onShare,
 }: Props) {
   const [selectedAction, setSelectedAction] = useState<{
     item: Item;
-    kind: "close" | "locked" | "delete";
+    kind: "close" | "delete";
   }>();
   const client = useQueryClient();
   const changeStatus = useMutation({
@@ -97,14 +80,14 @@ export function ExamLibrary({
   });
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState(0);
-  const [filterClass, updateFilter] = useState(paper ? "" : classCode);
+  const [filterClass, updateFilter] = useState(classCode);
   function setFilterClass(next: string) {
     updateFilter(next);
     examRoute("", next, base.split("/")[1], true);
   }
   const [sort, setSort] = useState(0);
 
-  const initial = paper ? undefined : route();
+  const initial = route();
   const [action, setAction] = useState<
     "manage" | "detail" | "edit" | "settings"
   >(
@@ -127,9 +110,7 @@ export function ExamLibrary({
     queryKey: [base + "assessments/library"],
     queryFn: () => api<{ items: Item[] }>(base + "assessments/?all=1"),
   });
-  const all = (query.data?.items ?? []).filter(
-    (x) => !paper || x.status !== "draft",
-  );
+  const all = query.data?.items ?? [];
   const group = (x: Item) =>
     x.status === "scheduled"
       ? 4
@@ -184,19 +165,15 @@ export function ExamLibrary({
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {selectedAction?.kind === "locked"
-                ? "Đề đã mở, không thể chỉnh sửa."
-                : selectedAction?.kind === "delete"
-                  ? "Xóa bản nháp?"
-                  : "Đóng đề thi?"}
+              {selectedAction?.kind === "delete"
+                ? "Xóa bản nháp?"
+                : "Đóng đề thi?"}
             </DialogTitle>
             <DialogDescription className="wrap-anywhere">
               “{selectedAction?.item.title}” ·{" "}
-              {selectedAction?.kind === "locked"
-                ? "Bạn có thể nhân bản để soạn một đề mới."
-                : selectedAction?.kind === "delete"
-                  ? "Bạn sẽ xóa vĩnh viễn bản nháp này."
-                  : "Học sinh sẽ không thể nộp thêm bài."}
+              {selectedAction?.kind === "delete"
+                ? "Bạn sẽ xóa vĩnh viễn bản nháp này."
+                : "Học sinh sẽ không thể nộp thêm bài."}
             </DialogDescription>
           </DialogHeader>
           {changeStatus.error && (
@@ -215,31 +192,20 @@ export function ExamLibrary({
             </Button>
             {selectedAction && (
               <Button
-                variant={
-                  selectedAction.kind === "locked" ? "default" : "destructive"
-                }
+                variant="destructive"
                 disabled={changeStatus.isPending}
                 onClick={() => {
                   const { item, kind } = selectedAction;
-                  if (kind === "locked") {
-                    setSelectedAction(undefined);
-                    setAction("detail");
-                    setDetail(item);
-                    window.scrollTo(0, 0);
-                  } else changeStatus.mutate({ item, kind });
+                  changeStatus.mutate({ item, kind });
                 }}
               >
-                {selectedAction.kind === "locked"
-                  ? "Xem đề"
-                  : selectedAction.kind === "delete"
-                    ? "Xóa bản nháp"
-                    : "Đóng đề"}
+                {selectedAction.kind === "delete" ? "Xóa bản nháp" : "Đóng đề"}
               </Button>
             )}
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      {!paper && browsing && (
+      {browsing && (
         <LibraryHeader
           title={filterClass ? "Đề thi" : "Danh sách đề thi của tôi"}
           base={base}
@@ -247,7 +213,7 @@ export function ExamLibrary({
           onCreate={() => setCreating("manual")}
         />
       )}
-      {!browsing && !paper ? null : query.isError ? (
+      {!browsing ? null : query.isError ? (
         <Notice tone="error" title="Không tải được thống kê đề thi">
           <Button variant="outline" onClick={() => query.refetch()}>
             Thử lại
@@ -255,8 +221,6 @@ export function ExamLibrary({
         </Notice>
       ) : query.isPending ? (
         <p role="status">Đang tải đề thi…</p>
-      ) : paper ? (
-        <p>Chọn đề đã mở cho lớp để in phiếu, nhập điểm hoặc tải tệp CSV.</p>
       ) : (
         <LibraryStats
           metrics={[
@@ -293,10 +257,9 @@ export function ExamLibrary({
               setCreating(undefined);
               setAction("detail");
               if (shortcut) onOpenExams();
-              else if (!paper) examRoute("", filterClass, base.split("/")[1]);
+              else examRoute("", filterClass, base.split("/")[1]);
               window.scrollTo(0, 0);
             }}
-            paper={paper}
             initialEditor={creating}
             classes={classes}
             onPublished={(target, id) => {
@@ -308,43 +271,40 @@ export function ExamLibrary({
             }}
             base={base}
             classCode={selected}
-            onShare={() => onShare(selected)}
           />
         </>
       ) : (
         <>
-          <LibraryFilters
-            {...{
-              paper,
-              classes,
-              filterClass,
-              setFilterClass,
-              search,
-              setSearch,
-              status,
-              setStatus,
-              sort,
-              setSort,
-            }}
-          />
+          {all.length > 0 && (
+            <LibraryFilters
+              {...{
+                classes,
+                filterClass,
+                setFilterClass,
+                search,
+                setSearch,
+                status,
+                setStatus,
+                sort,
+                setSort,
+              }}
+            />
+          )}
           {query.isSuccess && !items.length && (
-            <Empty role="status" className="min-h-60 border bg-card">
-              <EmptyHeader>
-                <EmptyTitle>
-                  {all.length
-                    ? "Không có đề phù hợp với bộ lọc."
-                    : paper
-                      ? "Chưa có đề để chấm"
-                      : "Chưa có đề thi"}
-                </EmptyTitle>
-                <EmptyDescription>
-                  {all.length
-                    ? "Thử đổi từ khóa hoặc trạng thái để xem các đề khác."
-                    : paper
-                      ? "Hãy mở một đề thi cho lớp trước để bắt đầu chấm bài."
-                      : "Bạn có thể nhập đề hoặc lưu bản nháp trước khi tạo lớp."}
-                </EmptyDescription>
-              </EmptyHeader>
+            <EmptyState
+              kind={all.length ? "filter" : "exams"}
+              title={
+                all.length
+                  ? "Không có đề phù hợp với bộ lọc."
+                  : "Chưa có đề thi"
+              }
+              description={
+                all.length
+                  ? "Thử đổi từ khóa, lớp hoặc trạng thái."
+                  : "Bạn có thể nhập đề hoặc lưu bản nháp trước khi tạo lớp."
+              }
+              help={!all.length && <HelpPanel inline topic="assessments" />}
+            >
               {all.length ? (
                 <Button
                   variant="outline"
@@ -357,26 +317,19 @@ export function ExamLibrary({
                   Xóa bộ lọc
                 </Button>
               ) : (
-                !paper && (
-                  <EmptyContent className="flex-row flex-wrap justify-center">
-                    <Button onClick={() => setCreating("import")}>
-                      Nhập đề ngay
-                    </Button>
-                    <Button
-                      variant="outline"
-                      onClick={() => setCreating("manual")}
-                    >
-                      Soạn thủ công
-                    </Button>
-                  </EmptyContent>
-                )
+                <>
+                  <Button onClick={() => setCreating("import")}>
+                    Nhập đề ngay
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => setCreating("manual")}
+                  >
+                    Soạn thủ công
+                  </Button>
+                </>
               )}
-            </Empty>
-          )}
-          {paper && query.isSuccess && !all.length && (
-            <Button className="w-fit" onClick={onOpenExams}>
-              Mở thư viện đề thi
-            </Button>
+            </EmptyState>
           )}
           <div className="grid min-w-0 gap-4">
             {items.map((x) => {
@@ -423,82 +376,48 @@ export function ExamLibrary({
                     " · " +
                     (x.dueAt ? "Hạn nộp " + date(x.dueAt) : "Chưa đặt hạn")
                   }
-                  primary={
-                    paper ? (
-                      <Button
-                        className="md:self-center"
-                        onClick={() => open("manage")}
-                      >
-                        Nhập bài giấy
-                      </Button>
-                    ) : (
-                      <div className="grid gap-2">
-                        <Button
-                          size="lg"
-                          className="w-full"
-                          onClick={() => open("manage")}
-                        >
-                          <Users aria-hidden />
-                          Quản lý thi
-                        </Button>
-                        <p className="text-sm text-muted-foreground">
-                          {status === 2
-                            ? "Kiểm tra đề và chọn lớp trước khi mở thi."
-                            : "Mở chi tiết để xem tiến độ và bài nộp."}
-                        </p>
-                      </div>
-                    )
-                  }
+                  onDetail={() => open("detail")}
                 >
-                  {!paper && (
-                    <>
-                      {(status === 1 || status === 4) && (
-                        <>
-                          <Button
-                            variant="outline"
-                            onClick={() =>
-                              setSelectedAction({ item: x, kind: "locked" })
-                            }
-                          >
-                            Chỉnh sửa
-                          </Button>
-                          <Button
-                            variant="destructive"
-                            onClick={() =>
-                              setSelectedAction({ item: x, kind: "close" })
-                            }
-                          >
-                            Đóng đề
-                          </Button>
-                        </>
-                      )}
-                      {status === 2 && (
-                        <Button variant="outline" onClick={() => open("edit")}>
-                          <Pencil aria-hidden />
-                          Soạn câu hỏi
-                        </Button>
-                      )}
-                      <Button variant="outline" onClick={() => open("detail")}>
-                        <FileText aria-hidden />
-                        Mở chi tiết
-                      </Button>
-                      <ExamCopy
-                        base={base}
-                        id={x.id}
-                        classCode={x.classCode || ""}
-                        classes={classes}
-                      />
-                      {status === 2 && !x.classCode && (
-                        <Button
-                          variant="destructive"
-                          onClick={() =>
-                            setSelectedAction({ item: x, kind: "delete" })
-                          }
-                        >
-                          Xóa
-                        </Button>
-                      )}
-                    </>
+                  {status === 2 && (
+                    <Button variant="outline" onClick={() => open("edit")}>
+                      Soạn câu hỏi
+                    </Button>
+                  )}
+                  {status !== 2 && (
+                    <TaskShare
+                      kind="assessments"
+                      base={base}
+                      code={x.classCode}
+                      id={x.id}
+                      title={x.title}
+                    />
+                  )}
+                  <ExamCopy
+                    label="Soạn bản sao"
+                    base={base}
+                    id={x.id}
+                    classCode={x.classCode || ""}
+                    classes={classes}
+                  />
+                  {(status === 1 || status === 4) && (
+                    <Button
+                      variant="destructive"
+                      onClick={() =>
+                        setSelectedAction({ item: x, kind: "close" })
+                      }
+                    >
+                      Đóng đề
+                    </Button>
+                  )}
+                  {status === 2 && !x.classCode && (
+                    <Button
+                      variant="destructive"
+                      onClick={() =>
+                        setSelectedAction({ item: x, kind: "delete" })
+                      }
+                    >
+                      Xóa
+                    </Button>
                   )}
                 </LibraryEntry>
               );

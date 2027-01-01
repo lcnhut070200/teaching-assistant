@@ -15,11 +15,17 @@ createdb teaching_assistant_dev
 ./dev
 ```
 
-Skip createdb if the database exists. Open [the application](http://127.0.0.1:5188/). Once `./dev` is running, run `./dev --invite` in another terminal to create a single-use invitation against the same database and environment. The invitation expires in 48 hours. Use `./dev --storybook` to include Storybook. Ctrl+C stops the development processes.
+Skip createdb if the database exists. After switching branches or updating the code, `./dev` lists pending migrations. Verify that the connection points to your personal development database and back it up before running `.venv/bin/python backend/manage.py migrate && ./dev`. Migration `0032_class_archives` moves previously removed rosters to the archive and invalidates their old links. Reverting it requires restoring a backup.
+
+Open [the application](http://127.0.0.1:5188/). Once `./dev` is running, run `./dev --invite` in another terminal to create a single-use invitation against the same database and environment. The invitation expires in 48 hours. Use `./dev --storybook` to include Storybook. Ctrl+C stops the development processes.
+
+Development uses the Django web process for Word exports so layout changes reload with the application. After a layout change, generate a fresh export. Previously downloaded files keep their original formatting.
 
 ## Checks and production build
 
 Run `.venv/bin/python backend/manage.py test plans` with a local role allowed to create test databases. Tests that require private files in `samples/`, `poc/` and `data/hoclieu/` may be skipped. Run `npm run build --prefix frontend` for UI checks, type checking and a Vite production build. With the development servers and Chrome running, use `cd frontend && node check-auth.mjs` to check registration.
+
+Run `cd frontend && node check-word-export.mjs` with Chrome installed to test login, export, history and download through Playwright. This starts an isolated loopback Django server with synthetic week 14 data and SQLite. It verifies that repeated exports work without a separate worker. Set `CALENDAR_SHOTS=1` to retain screenshots and the default, activity and template DOCX files in `frontend/.calendar-review/`. The test checks document order and grouping with and without an activity appendix. Verify physical pagination separately in Word print preview.
 
 Build the Linux image from the repository root with `docker buildx build --platform linux/amd64 --load -f Dockerfile.cloudrun -t teaching-assistant .`. The image serves the frontend and Django on port 8080. Use HTTPS, PostgreSQL with a trusted TLS certificate and a private S3-compatible bucket. Set SECRET_KEY, ALLOWED_HOSTS, POSTGRES_HOST, POSTGRES_PORT, POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD, S3_ENDPOINT, S3_BUCKET, AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY securely at runtime. Run migrations with a schema owner before serving requests.
 

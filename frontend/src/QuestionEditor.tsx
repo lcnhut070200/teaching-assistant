@@ -1,3 +1,5 @@
+import { Section, focusInSection } from "./components/shared/Section";
+import { ListChecks } from "lucide-react";
 import { Check, ArrowUp, ArrowDown, Plus } from "lucide-react";
 import { Button } from "./components/ui/button";
 import { Badge } from "./components/ui/badge";
@@ -6,7 +8,7 @@ import { Textarea } from "./components/ui/textarea";
 import { Label } from "./components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "./components/ui/card";
 import { Checkbox } from "./components/ui/checkbox";
-import type { Dispatch, SetStateAction } from "react";
+import type { ReactNode, Dispatch, SetStateAction } from "react";
 import { RadioGroup, RadioGroupItem } from "./components/ui/radio-group";
 import { ToggleGroup, ToggleGroupItem } from "./components/ui/toggle-group";
 const questionTypes = [
@@ -111,20 +113,69 @@ export function startedQuestion(q: Question) {
     (!isBoolean(q) && q.options.some((v) => v.trim()))
   );
 }
-export function AnswerGrid({
+type Choice = { text: string; correct: boolean };
+
+export function QuestionCard({
+  index,
+  kind,
+  prompt,
+  points,
   options,
-  compact = false,
+  explanation,
+  error,
+  children,
 }: {
-  options: { id?: number; text: string; correct: boolean }[];
-  compact?: boolean;
+  index: number;
+  kind: Question["type"];
+  prompt: string;
+  points: number;
+  options: Choice[];
+  explanation?: string;
+  error?: string;
+  children?: ReactNode;
 }) {
+  const missing = kind !== "short_text" && !options.some((o) => o.correct);
+  return (
+    <Card className="min-w-0">
+      <CardHeader className="flex flex-wrap items-center gap-2 border-b pb-3">
+        <h3 className="min-w-0 grow basis-64 whitespace-pre-wrap wrap-anywhere text-base sm:text-lg font-semibold leading-snug">
+          Câu {index + 1}: <span>{prompt || "Chưa nhập nội dung"}</span>
+        </h3>
+        <Badge variant="outline">{questionTypeLabel(kind, options)}</Badge>
+        <span className="text-sm text-muted-foreground">{points} điểm</span>
+        {children && (
+          <div className="flex w-full items-center justify-end sm:w-auto">
+            {children}
+          </div>
+        )}
+      </CardHeader>
+      <CardContent className="grid min-w-0 gap-3 [overflow-wrap:anywhere]">
+        <AnswerGrid options={options} />
+        {error ? (
+          <p className="text-sm text-destructive">{error}</p>
+        ) : (
+          missing && (
+            <p className="text-sm text-muted-foreground">
+              Chưa chọn đáp án đúng
+            </p>
+          )
+        )}
+        {explanation && (
+          <p className="whitespace-pre-wrap text-sm">Lời giải: {explanation}</p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function AnswerGrid({ options }: { options: Choice[] }) {
   if (!options.length) return null;
   return (
     <div className="grid min-w-0 gap-2 sm:grid-cols-2">
       {options.map((o, n) => (
         <div
           key={n}
-          className={`flex min-w-0 items-center gap-2 rounded-lg ${compact ? "px-2 py-0.5" : "border p-3"} ${o.correct && o.text.trim() ? "border-success-border bg-success-surface font-medium text-success" : "bg-muted/40"}`}
+          className={`flex min-w-0 items-center gap-2 rounded-lg border p-3 ${o.correct && o.text.trim() ? "border-success-border bg-success-surface font-medium text-success" : "bg-muted/40"}`}
         >
           <span className="font-semibold">{String.fromCharCode(65 + n)}.</span>
           <span className="min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]">
@@ -151,7 +202,7 @@ export const blank = (): Question => ({
 
 export function focusQuestion(index: number) {
   requestAnimationFrame(() =>
-    document.getElementById("prompt-" + index)?.focus(),
+    focusInSection(document.getElementById("prompt-" + index)),
   );
 }
 
@@ -198,10 +249,11 @@ export function QuestionEditor({
     });
   }
   return (
-    <section aria-label="Soạn câu hỏi" className="grid min-w-0 gap-3">
-      <h2 className="rounded-lg bg-primary/10 px-4 py-2 font-semibold text-primary [overflow-wrap:anywhere]">
-        {title || "Soạn câu hỏi"} · {count} câu
-      </h2>
+    <Section
+      title="Soạn câu hỏi"
+      icon={ListChecks}
+      summary={[title, count + " câu"].filter(Boolean).join(" · ")}
+    >
       {questions.map((q, i) => {
         const isNew = adding && i === count;
         if (!isNew && editRow?.index !== i) {
@@ -212,79 +264,63 @@ export function QuestionEditor({
             }))
             .filter((o) => o.text.trim() || o.correct);
           return (
-            <Card key={i} className="min-w-0 py-3">
-              <CardContent className="flex min-w-0 flex-col gap-2 sm:flex-row">
-                <div className="grid min-w-0 flex-1 gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-muted-foreground">#{i + 1}</span>
-                    <Badge variant="outline">
-                      {questionTypeLabel(q.type, choices)}
-                    </Badge>
-                    <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">
-                      {q.prompt || "Chưa nhập nội dung"}
-                    </span>
-                  </div>
-                  <AnswerGrid compact options={choices} />
-                  <span className="text-xs text-muted-foreground">
-                    {q.points} điểm{" "}
-                    {questionError(q) && (
-                      <span className="text-destructive">
-                        {questionError(q)}
-                      </span>
-                    )}
-                  </span>
-                </div>
-                <div className="flex items-start">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label={"Chuyển lên câu " + (i + 1)}
-                    disabled={!i || !!editRow}
-                    onClick={() => move(i, -1)}
-                  >
-                    <ArrowUp />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label={"Chuyển xuống câu " + (i + 1)}
-                    disabled={i === count - 1 || !!editRow}
-                    onClick={() => move(i, 1)}
-                  >
-                    <ArrowDown />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    aria-label={"Sửa câu " + (i + 1)}
-                    disabled={!!editRow}
-                    onClick={() => {
-                      setEditRow({ index: i, original: q });
-                      focusQuestion(i);
-                    }}
-                  >
-                    Sửa
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    className="text-destructive"
-                    size="sm"
-                    aria-label={"Xóa câu " + (i + 1)}
-                    disabled={!!editRow}
-                    onClick={() => {
-                      onDirty();
-                      setQuestions((all) => all.filter((_, n) => n !== i));
-                    }}
-                  >
-                    Xóa
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
+            <QuestionCard
+              key={i}
+              index={i}
+              kind={q.type}
+              prompt={q.prompt}
+              points={q.points}
+              options={choices}
+              explanation={q.explanation}
+              error={questionError(q)}
+            >
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label={"Chuyển lên câu " + (i + 1)}
+                disabled={!i || !!editRow}
+                onClick={() => move(i, -1)}
+              >
+                <ArrowUp />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label={"Chuyển xuống câu " + (i + 1)}
+                disabled={i === count - 1 || !!editRow}
+                onClick={() => move(i, 1)}
+              >
+                <ArrowDown />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                aria-label={"Sửa câu " + (i + 1)}
+                disabled={!!editRow}
+                onClick={() => {
+                  setEditRow({ index: i, original: q });
+                  focusQuestion(i);
+                }}
+              >
+                Sửa
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                size="sm"
+                aria-label={"Xóa câu " + (i + 1)}
+                disabled={!!editRow}
+                onClick={() => {
+                  onDirty();
+                  setQuestions((all) => all.filter((_, n) => n !== i));
+                }}
+              >
+                Xóa
+              </Button>
+            </QuestionCard>
           );
         }
         if (isNew && editRow) return null;
@@ -510,6 +546,6 @@ export function QuestionEditor({
           Thêm câu hỏi
         </Button>
       )}
-    </section>
+    </Section>
   );
 }

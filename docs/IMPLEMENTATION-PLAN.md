@@ -82,21 +82,19 @@ Follow the [roadmap](LEARNING-WORKSPACE-ROADMAP.md) and [assessment requirements
 
 **Activity timeline** Implemented locally. It is teacher-only, scoped by class and shows recent notices, assessment lifecycle, submission totals, retake grants and daily attendance totals without private notes or student names. Browser checks cover keyboard scrolling, privacy and refresh.
 
-**Paper workflow** Implemented locally. Paper sheets and manual results are separate from online attempts. Browser checks cover privacy, mobile layout, print content, reload and class isolation. Saved keys and scores use optimistic version checks. Manual entry and validated CSV import are the supported paper workflows.
+**Paper workflow** The teacher UI, printable sheets and CSV entry page were retired. The existing backend API and stored records are retained.
 
-**CSV import** Implemented locally. UTF-8 CSV files have preview-only validation, atomic confirmation, formula-safe rejection, class isolation, version conflict protection and no partial writes. Browser checks cover invalid rows, duplicates, unknown students, mobile layout, reload, retry after a lost response and online isolation.
-
-**Next steps** Run the teacher pilot and collect observations from the existing student and teacher journeys. Keep manual entry and CSV import as the supported paper workflows.
+**Next steps** Run the teacher pilot and collect observations from the existing student and teacher journeys.
 
 **Goal** Support recurring classroom coordination without adding school-wide administration.
 
 **Dependencies** Phase 2B reporting and Phase 2D homeroom permissions where applicable.
 
-**Deliverables** Announcements, retake workflows, activity timeline, paper-answer workflow, answer-key entry, printable classroom output, validated CSV score import and lightweight random-student/activity tools.
+**Deliverables** Announcements, retake workflows, activity timeline, and lightweight random-student/activity tools.
 
-**Walkthrough** Announce a retake to 4A, reopen one student's attempt as a new record and compare both results. Check the random selector with an empty roster. Import a valid and invalid paper-score CSV, verify the preview blocks invalid rows, then confirm the valid file atomically. Keep manual entry available when an import fails.
+**Walkthrough** Announce a retake to 4A, reopen one student's attempt as a new record and compare both results. Check the random selector with an empty roster.
 
-**Verification** Notification and visibility tests, retake permission tests, offline/error recovery tests for paper workflows, export tests and reduced-motion/accessibility checks.
+**Verification** Notification and visibility tests, retake permission tests, export tests and reduced-motion/accessibility checks.
 
 **Acceptance gate** Every action has a clear owner and audience, retakes preserve historical results, failed uploads are recoverable and optional tools cannot block the core teaching or assessment flows.
 

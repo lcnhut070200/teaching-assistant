@@ -1,0 +1,1166 @@
+import { build } from "vite";
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { createInterface } from "node:readline";
+import { join, resolve } from "node:path";
+
+const folder = mkdtempSync(resolve(".word-e2e-"));
+const env = { HOME: folder, TMPDIR: folder, PATH: process.env.PATH };
+const backend = spawn(
+  resolve("../.venv/bin/python"),
+  ["-I", "-B", "-S", resolve("../backend/check_word_export.py"), "--ui"],
+  { cwd: folder, env, stdio: ["pipe", "pipe", "inherit"] },
+);
+const responses = createInterface({ input: backend.stdout })[
+  Symbol.asyncIterator
+]();
+let browser;
+try {
+  await build({
+    envDir: false,
+    build: { outDir: join(folder, "dist") },
+    logLevel: "error",
+  });
+  const { origin, token, shareId } = JSON.parse((await responses.next()).value);
+  browser = await chromium.launch({
+    channel: "chrome",
+    env,
+    downloadsPath: folder,
+    args: [
+      "--disable-background-networking",
+      "--disable-sync",
+      "--disable-component-update",
+      "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1",
+    ],
+  });
+  // Touch runs use a fresh synthetic exam for each device width.
+  const touchWidth = Number(process.env.UI_TOUCH_WIDTH || 0);
+  assert([0, 375, 768].includes(touchWidth));
+  const page = await browser.newPage({
+    hasTouch: !!touchWidth,
+    isMobile: !!touchWidth,
+    deviceScaleFactor: touchWidth ? 2 : 1,
+    viewport: { width: touchWidth || 1440, height: 900 },
+    acceptDownloads: true,
+    serviceWorkers: "block",
+  });
+  page.setDefaultTimeout(8000);
+  const errors = [];
+  page.on("response", (response) => {
+    if (
+      response.status() >= 400 &&
+      response.url().startsWith(origin + "/api/years/")
+    )
+      errors.push(response.status() + " " + new URL(response.url()).pathname);
+  });
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("**/*", (route) =>
+    new URL(route.request().url()).origin === origin
+      ? route.continue()
+      : route.abort(),
+  );
+  try {
+    const btn = (name) => page.getByRole("button", { name, exact: true });
+
+    await page.addInitScript((theme) => {
+      if (theme) localStorage.setItem("teaching.theme", theme);
+      Object.defineProperty(navigator, "share", { value: async () => {} });
+      Object.defineProperty(navigator, "clipboard", {
+        value: { writeText: async (text) => (window.copied = text) },
+      });
+    }, process.env.UI_THEME || "");
+    const visit = (path) =>
+      page.goto(
+        origin +
+          path +
+          "?year=2026&week=14" +
+          (path === "/classes" ? "" : "&class=1B"),
+      );
+    await visit("/students");
+    await page.getByLabel("Tên đăng nhập").fill("demo");
+    await page.locator("input[type=password]").fill("sample-only");
+    await btn("Đăng nhập").click();
+
+    await btn("Chia sẻ lớp").waitFor();
+    const out = resolve(".calendar-review/audit");
+    mkdirSync(out, { recursive: true });
+    const main = page.locator("main").first();
+    async function audit(name) {
+      await page.waitForTimeout(300);
+      await page.evaluate(() => document.fonts.ready);
+      const dialog = page.getByRole("dialog").last();
+      const scope = (await dialog.isVisible()) ? dialog : main;
+      const sections = scope.locator(
+        "[data-section] > h2 > button:visible, [data-section] > h3 > button:visible",
+      );
+      assert((await main.innerText()).trim(), name);
+      console.log(
+        name,
+        await page.title(),
+        (
+          await main
+            .locator(
+              "h1:visible,h2:visible,h3:visible,[data-slot=card-title]:visible,[role=tab]:visible",
+            )
+            .allTextContents()
+        )
+          .slice(0, 16)
+          .join("|")
+          .slice(0, 260),
+      );
+      for (const width of [1366, 768, 375, 320]) {
+        await page.setViewportSize({ width, height: 850 });
+        await page.waitForTimeout(80);
+        for (const tabBar of await page.locator(".page-tabs:visible").all()) {
+          const measures = await tabBar.evaluate((el) =>
+            Array.from(el.children, (button) => {
+              const rect = button.getBoundingClientRect();
+              return [
+                Math.round(rect.height),
+                Math.round(rect.width),
+                button.scrollWidth - button.clientWidth,
+              ];
+            }),
+          );
+          assert(
+            measures.every(
+              ([h, w, overflow]) =>
+                h === 44 && Math.abs(w - measures[0][1]) <= 1 && overflow <= 1,
+            ),
+            JSON.stringify({ name, width, measures }),
+          );
+        }
+        if (
+          (await dialog.isVisible()) &&
+          (await dialog.getAttribute("data-mobile-full")) !== null &&
+          width < 768
+        ) {
+          await page.waitForTimeout(240);
+          assert.deepEqual(
+            await dialog.boundingBox(),
+            { x: 0, y: 0, width, height: 850 },
+            name,
+          );
+        }
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth - innerWidth,
+        );
+        assert(overflow <= 1, `${name} ${width}px overflow ${overflow}`);
+        if ([375, 1366].includes(width) || name.startsWith("student"))
+          await page.screenshot({
+            path: join(out, name + "-" + width + ".png"),
+            animations: "disabled",
+            fullPage: ![
+              "quick-chat",
+              "create-class",
+              "profile",
+              "activity",
+              "annual",
+              "confirm-archive",
+              "archived-preview",
+              "student-confirm",
+            ].includes(name),
+          });
+      }
+      const labels = await sections.allTextContents();
+      for (let i = 0; i < labels.length; i++) {
+        const toggle = sections.nth(i);
+        assert(await toggle.isVisible(), name + " " + labels[i]);
+        await toggle.evaluate((b) => b.scrollIntoView({ block: "center" }));
+        const expanded = await toggle.getAttribute("aria-expanded");
+        await toggle.click({ timeout: 8500 });
+        assert.notEqual(await toggle.getAttribute("aria-expanded"), expanded);
+        assert.equal(
+          expanded === "true",
+          await toggle.evaluate(
+            (b) =>
+              document.getElementById(b.getAttribute("aria-controls"))
+                .offsetHeight === 0,
+          ),
+        );
+        if (i === 0 && ["assessments-1", "practice-1"].includes(name))
+          await page.screenshot({
+            path: join(out, name + "-collapsed.png"),
+            fullPage: true,
+            animations: "disabled",
+          });
+        await toggle.click({ timeout: 8500 });
+        assert.equal(await toggle.getAttribute("aria-expanded"), expanded);
+      }
+      await page.setViewportSize({ width: 1366, height: 850 });
+      assert.deepEqual(errors, []);
+    }
+    async function open(path, name = path.slice(1).replaceAll("/", "-")) {
+      await visit(path);
+      await main
+        .locator("h1, h2, [data-slot=card-title]")
+        .first()
+        .waitFor({ timeout: 3500 })
+        .catch(() => {});
+      await audit(name);
+    }
+    async function checkClose(name) {
+      const close = btn(name).first();
+      await close.waitFor();
+      assert(
+        await close.evaluate(
+          (b) =>
+            b.classList.contains("text-destructive") &&
+            Array.from(b.parentElement.querySelectorAll("button"))
+              .filter((el) => el.offsetHeight)
+              .at(-1) === b,
+        ),
+      );
+      await close.click();
+      const dialog = page.getByRole("dialog");
+      await dialog.waitFor();
+      await dialog.getByRole("button", { name: "Hủy", exact: true }).click();
+      await dialog.waitFor({ state: "hidden" });
+      await close.waitFor();
+    }
+    const groups = {
+      details: async () => {
+        await visit("/classes");
+        const archive = btn("Lưu trữ lớp 1B");
+        await archive.waitFor();
+        assert(
+          await archive.evaluate((el) =>
+            el.classList.contains("text-destructive"),
+          ),
+        );
+        assert.equal(
+          await page.getByLabel("Liên kết lớp 1B", { exact: true }).count(),
+          0,
+        );
+        await page.setViewportSize({ width: 375, height: 812 });
+        assert.equal(await btn("Liên kết riêng của học sinh").count(), 0);
+        const before = page.url();
+        await btn("Chia sẻ").first().click();
+        const dialog = page.getByRole("dialog", { name: "Chia sẻ lớp 1B" });
+        await dialog.waitFor();
+        const shared = await dialog
+          .getByLabel("Liên kết lớp trong mã QR")
+          .inputValue();
+        assert.equal(shared, origin + "/#join=sample-only");
+        await btn("Sao chép liên kết").click();
+        await page.waitForFunction((url) => window.copied === url, shared);
+        await btn("Lấy liên kết riêng cho học sinh · Lớp 1B").click();
+        const input = dialog.getByLabel("Tìm học sinh");
+        await input.fill("Không có");
+        await dialog.getByText("Không tìm thấy học sinh.").waitFor();
+        await input.fill("01");
+        const copy = btn("Sao chép liên kết riêng cho An (01)");
+        await copy.click();
+        await page.waitForFunction(
+          (url) => window.copied === url,
+          shared + "&token=" + token,
+        );
+        assert.equal(
+          await dialog.getByLabel("Liên kết lớp trong mã QR").inputValue(),
+          shared,
+        );
+        await page.waitForTimeout(250);
+        await page.screenshot({ path: join(out, "class-share-mobile.png") });
+        await btn("Mã QR").click();
+        const download = page.waitForEvent("download");
+        await btn("Tải QR").click();
+        assert.equal(
+          (await download).suggestedFilename(),
+          "lien-ket-lop-1B.png",
+        );
+        await page.keyboard.press("Escape");
+        await dialog.waitFor({ state: "hidden" });
+        assert.equal(page.url(), before);
+        await page.setViewportSize({ width: 1366, height: 850 });
+        await btn("Chia sẻ").first().click();
+        await btn("Lấy liên kết riêng cho học sinh · Lớp 1B").click();
+        await copy.waitFor();
+        assert.equal(await input.inputValue(), "");
+        await page.waitForTimeout(350);
+        await page.screenshot({ path: join(out, "class-share.png") });
+        await page.keyboard.press("Escape");
+        await btn("Quản lý học sinh").first().click();
+        await main
+          .getByRole("heading", { name: "Quản lý lớp học · Lớp 1B" })
+          .waitFor();
+        for (const [path, title] of [
+          ["assessments", "Đề thi · Basic communication"],
+          ["practice", "Ôn tập · Practice English"],
+        ]) {
+          await visit("/" + path);
+          await btn("Chia sẻ").waitFor();
+          assert.equal(
+            await main.getByText(/Chấm bài giấy|Nhập bài giấy/).count(),
+            0,
+          );
+          assert.equal(await btn("Chấm bài giấy").count(), 0);
+          assert.equal(await btn("Đổi tên").count(), 0);
+          assert.deepEqual(
+            await btn("Chia sẻ").evaluate((b) =>
+              Array.from(b.parentElement.querySelectorAll("button")).map(
+                (el) => el.innerText,
+              ),
+            ),
+            ["Chia sẻ", "Soạn bản sao", "Đóng đề"],
+          );
+          await btn("Chia sẻ").click();
+          await page.getByRole("dialog").waitFor();
+          await page.keyboard.press("Escape");
+          if (path === "assessments") {
+            await btn("Soạn bản sao").click();
+            await btn("Nhân bản thành đề thi").waitFor();
+            await page.waitForTimeout(240);
+            for (const option of [
+              "Nhân bản thành đề thi",
+              "Nhân bản thành đề ôn tập",
+            ]) {
+              const metrics = await btn(option).evaluate((b) => {
+                const style = getComputedStyle(b.parentElement);
+                return {
+                  align: getComputedStyle(b).justifyContent,
+                  width: b.offsetWidth,
+                  expected:
+                    b.parentElement.clientWidth -
+                    parseFloat(style.paddingLeft) -
+                    parseFloat(style.paddingRight),
+                };
+              });
+              assert(
+                ["flex-start", "start", "flow-start"].includes(metrics.align) &&
+                  Math.abs(metrics.width - metrics.expected) <= 1,
+                JSON.stringify(metrics),
+              );
+            }
+            await page.screenshot({ path: join(out, "copy-menu.png") });
+            await page.keyboard.press("Escape");
+          }
+          await main
+            .getByRole("button", { name: /^Mở chi tiết ·/ })
+            .first()
+            .click();
+          await main
+            .getByRole("heading", { name: title, exact: true })
+            .waitFor();
+          assert((await page.title()).includes(title));
+          const header = main.locator('[data-slot="detail-header"]');
+          assert(
+            await header.evaluate(
+              (h) =>
+                Math.abs(
+                  h.children[0].getBoundingClientRect().top -
+                    h.children[1].getBoundingClientRect().top,
+                ) < 1,
+            ),
+          );
+          await main
+            .getByRole("heading", { name: /Câu 1:/ })
+            .first()
+            .waitFor();
+        }
+        assert.deepEqual(errors, []);
+        console.log("Class links, library actions, detail headings OK");
+      },
+      calendar: async () => {
+        for (const [path, name] of [
+          ["/home", "home"],
+          ["/students", "class-week"],
+          ["/timetable", "timetable"],
+        ]) {
+          await visit(path);
+          if (path === "/students")
+            await page.getByRole("tab", { name: "Thời khóa biểu" }).click();
+          const bar = main.locator('[data-slot="timetable-toolbar"]');
+          await bar.waitFor();
+          assert(
+            await btn("Mở trợ lý giáo viên").evaluate(
+              (b) => getComputedStyle(b).position !== "fixed",
+            ),
+          );
+          await audit(name);
+          for (const width of [1366, 1024, 768, 375, 320]) {
+            await page.setViewportSize({ width, height: 850 });
+            await page.waitForTimeout(150);
+            const rects = await bar
+              .locator("button:visible")
+              .evaluateAll((items) =>
+                items.map((b) => {
+                  const { x, y, right, height } = b.getBoundingClientRect();
+                  return { x, y, right, height };
+                }),
+              );
+            assert.equal(rects.length, path === "/timetable" ? 3 : 6);
+            assert(
+              rects.every(
+                (r) => r.x >= 0 && r.right <= width && r.height === 40,
+              ),
+              JSON.stringify({ width, name, rects }),
+            );
+            if (width >= 1024) {
+              const bounds = await bar.boundingBox();
+              assert(Math.abs(rects[0].x - bounds.x) < 1);
+              assert(
+                Math.abs(rects.at(-1).right - bounds.x - bounds.width) < 1,
+              );
+            }
+            if (width >= 1024)
+              assert(
+                rects.every((r) => Math.abs(r.y - rects[0].y) < 1),
+                JSON.stringify({ width, name, rects }),
+              );
+            await bar.screenshot({
+              path: join(out, name + "-bar-" + width + ".png"),
+            });
+          }
+          await page.setViewportSize({ width: 1366, height: 850 });
+          if (path === "/timetable") {
+            const pick = bar.getByRole("combobox", { name: "Tuần học" });
+            assert.equal(
+              await page.getByRole("combobox", { name: "Tuần học" }).count(),
+              1,
+            );
+            await pick.click();
+            await page
+              .getByRole("option", { name: "Tuần 15", exact: true })
+              .click();
+            await pick.getByText("Tuần 15", { exact: true }).waitFor();
+            await visit("/week");
+            await page.getByRole("combobox", { name: "Tuần học" }).waitFor();
+          } else {
+            const range = bar.locator("strong");
+            const initial = await range.innerText();
+            await btn("Tuần sau").click();
+            await range
+              .getByText(initial, { exact: true })
+              .waitFor({ state: "hidden" });
+            await btn("Tuần trước").click();
+            await range.getByText(initial, { exact: true }).waitFor();
+          }
+          console.log(name, "timetable toolbar OK");
+        }
+        assert.deepEqual(errors, []);
+      },
+      sidebar: async () => {
+        const configUrl = origin + "/api/years/2026/";
+        await page.route(configUrl, async (route) => {
+          const response = await route.fetch();
+          const data = await response.json();
+          await route.fulfill({
+            response,
+            json: { ...data, savedYears: [2025, 2026, 2027, 2028] },
+          });
+        });
+        await visit("/home");
+        await main.locator(".home-welcome").waitFor();
+        const year = page.getByRole("combobox", { name: "Năm học đang chọn" });
+        const bar = page.locator('[data-slot="sidebar-container"]');
+        const nav = page.getByRole("navigation", { name: "Điều hướng chính" });
+        const classes = nav.getByRole("button", { name: "Lớp học" });
+        for (const width of [320, 375, 768, 1024, 1366]) {
+          await page.setViewportSize({ width, height: 850 });
+          await page.waitForTimeout(350);
+          const box = await year.boundingBox();
+          await page.screenshot({
+            path: join(out, "navbar-" + width + ".png"),
+          });
+          assert(box && box.y < 60 && box.x + box.width <= width);
+          if (width >= 768) assert(box.x + box.width / 2 > width / 2);
+          await year.click();
+          const options = page.getByRole("option");
+          await options.first().waitFor();
+          assert.equal(await options.count(), 5);
+          await page.waitForTimeout(180);
+          assert(
+            await options.evaluateAll(
+              (items) =>
+                items.length > 0 &&
+                items.every((item) => {
+                  const rect = item.getBoundingClientRect();
+                  const label = item.firstElementChild;
+                  return (
+                    rect.left >= 0 &&
+                    rect.right <= innerWidth &&
+                    label.scrollWidth <= label.clientWidth + 1 &&
+                    label.getBoundingClientRect().right <= rect.right - 24
+                  );
+                }),
+            ),
+            "School year options clipped at " + width,
+          );
+          await page.screenshot({
+            path: join(out, "year-dropdown-" + width + ".png"),
+          });
+          await page.keyboard.press("Escape");
+          await options.first().waitFor({ state: "hidden" });
+          assert(
+            await page.evaluate(
+              () => document.documentElement.scrollWidth <= innerWidth,
+            ),
+          );
+        }
+        assert.equal((await bar.boundingBox()).width, 240);
+        await page.screenshot({ path: join(out, "sidebar-expanded.png") });
+        const toggle = bar.locator('[data-slot="sidebar-footer"] button');
+        const checkFooter = async () => {
+          const rect = await toggle.boundingBox();
+          assert(
+            rect &&
+              rect.height === 44 &&
+              Math.abs(rect.y + rect.height - page.viewportSize().height + 8) <=
+                1,
+          );
+          assert.equal(
+            await page
+              .locator('header [data-slot="sidebar-trigger"]:visible')
+              .count(),
+            0,
+          );
+        };
+        await checkFooter();
+        await btn("Thu gọn menu").click();
+        await page.waitForTimeout(350);
+        assert.equal((await bar.boundingBox()).width, 64);
+        assert(await classes.locator("span").isHidden());
+        assert(
+          await nav
+            .getByRole("button")
+            .evaluateAll((els) =>
+              els.every(
+                (el) => el.offsetWidth === 44 && el.offsetHeight === 44,
+              ),
+            ),
+        );
+        await page.screenshot({ path: join(out, "sidebar-collapsed.png") });
+        await checkFooter();
+        await classes.hover();
+        await page
+          .getByRole("tooltip")
+          .filter({ hasText: "Lớp học" })
+          .waitFor();
+        await classes.click();
+        await page.getByRole("button", { name: "Tìm và lọc lớp" }).waitFor();
+        assert.equal(await classes.getAttribute("aria-current"), "page");
+        assert.equal((await bar.boundingBox()).width, 64);
+        await page.setViewportSize({ width: 1024, height: 320 });
+        await nav.getByRole("button").last().scrollIntoViewIfNeeded();
+        assert((await nav.getByRole("button").last().boundingBox()).y < 320);
+        await checkFooter();
+        await btn("Mở menu").click();
+        await classes.locator("span").waitFor();
+        await page.unroute(configUrl);
+        await page.setViewportSize({ width: 1440, height: 900 });
+        assert.deepEqual(errors, []);
+      },
+      mobile: async () => {
+        await visit("/home");
+        const links = main.locator('[data-slot="home-links"]');
+        await links.first().waitFor();
+        await page.waitForTimeout(400);
+        assert((await links.count()) >= 6);
+        const ask = btn("Hỏi trợ lý");
+        const primary = await page
+          .locator('nav [aria-current="page"]')
+          .evaluate((el) => getComputedStyle(el).backgroundColor);
+        await ask.hover();
+        await page.waitForTimeout(250);
+        assert(
+          await ask.evaluate((el, color) => {
+            const style = getComputedStyle(el);
+            return (
+              style.backgroundColor === color &&
+              style.color === getComputedStyle(el.querySelector("svg")).color &&
+              style.color !== color
+            );
+          }, primary),
+        );
+        await page.mouse.move(0, 0);
+        for (const width of [320, 375, 640, 767]) {
+          const height = width > 600 ? 390 : 812;
+          await page.setViewportSize({ width, height });
+          const actions = main.locator('[data-slot="home-actions"] button');
+          assert.equal(await actions.count(), 4);
+          assert.deepEqual(
+            await actions.evaluateAll((items) =>
+              Array.from(new Set(items.map((b) => b.offsetHeight))),
+            ),
+            [44],
+          );
+          for (const [name, shot] of [
+            ["Mở menu", "menu"],
+            ["Hướng dẫn trang này", "help-panel"],
+            ["Mở trợ lý giáo viên", "chat"],
+          ]) {
+            await btn(name).click({ timeout: 4000 });
+            const dialog = page.getByRole("dialog");
+            await dialog.waitFor();
+            await page.waitForTimeout(330);
+            assert.deepEqual(await dialog.boundingBox(), {
+              x: 0,
+              y: 0,
+              width,
+              height,
+            });
+            assert(
+              await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth),
+            );
+            if (shot === "help-panel") {
+              assert.equal(
+                await dialog
+                  .locator(".overflow-y-auto")
+                  .first()
+                  .evaluate((el) => el.scrollTop),
+                0,
+              );
+            }
+            if (width === 375 || width === 767)
+              await page.screenshot({
+                path: join(out, shot + "-" + width + ".png"),
+              });
+            await dialog
+              .getByRole("button", {
+                name: shot === "menu" ? "Đóng menu" : "Đóng",
+                exact: true,
+              })
+              .click({ timeout: 4000 });
+            await dialog.waitFor({ state: "hidden" });
+          }
+        }
+        await page.setViewportSize({ width: 1366, height: 850 });
+        const allClasses = btn("Xem tất cả lớp");
+        await allClasses.evaluate((el) =>
+          el.scrollIntoView({ block: "center" }),
+        );
+        await page.screenshot({ path: join(out, "home-links.png") });
+        await allClasses.click();
+        await page.waitForURL((url) => url.pathname === "/classes", {
+          timeout: 4000,
+        });
+        assert.deepEqual(errors, []);
+        console.log("Mobile overlays and home links OK");
+      },
+      appearance: async () => {
+        if (!process.env.UI_THEME) {
+          await visit("/home");
+          await main.locator(".home-welcome").waitFor();
+          assert.equal(
+            await page.locator("html").getAttribute("data-theme"),
+            "gold",
+          );
+          for (const saved of [
+            "amber",
+            "amber-dark",
+            "dark",
+            "system",
+            "light",
+          ]) {
+            await page.evaluate(
+              (v) => localStorage.setItem("teaching.theme", v),
+              saved,
+            );
+            await page.reload();
+            await main.locator(".home-welcome").waitFor();
+            assert.equal(
+              await page.locator("html").getAttribute("data-theme-preference"),
+              saved.startsWith("amber") ? "gold" : saved,
+            );
+          }
+          await page.evaluate(() => localStorage.removeItem("teaching.theme"));
+        }
+        await visit("/classes");
+        const filter = page.getByRole("button", { name: "Tìm và lọc lớp" });
+        await filter.waitFor();
+        await filter.hover();
+        assert.equal(
+          await filter.evaluate((el) => getComputedStyle(el).backgroundColor),
+          "rgba(0, 0, 0, 0)",
+        );
+        const nav = page.getByRole("navigation", { name: "Điều hướng chính" });
+        const rows = await nav
+          .getByRole("button")
+          .evaluateAll((els) => els.map((el) => el.getBoundingClientRect()));
+        assert(
+          rows.length > 5 &&
+            rows.every(
+              (r, i) =>
+                r.height === 44 && (!i || r.top - rows[i - 1].bottom >= 4),
+            ),
+        );
+        for (const [theme, label] of [
+          ["gold", "Vàng năng động"],
+          ["light", "Sáng"],
+          ["dark", "Tối"],
+          ["system", "Theo hệ thống"],
+        ]) {
+          await page.getByRole("combobox", { name: "Giao diện" }).click();
+          assert.equal(
+            await page
+              .getByRole("option", {
+                name: /Amber|Xanh ngọc tươi|Tím sáng tạo/,
+              })
+              .count(),
+            0,
+          );
+          await page.getByRole("option", { name: label, exact: true }).click();
+          await page.waitForTimeout(350);
+          const color = await main
+            .locator("[role=tab][aria-selected=true]")
+            .evaluate((el) => getComputedStyle(el).backgroundColor);
+          assert.equal(
+            await nav
+              .locator("[aria-current=page]")
+              .evaluate((el) => getComputedStyle(el).backgroundColor),
+            color,
+            theme,
+          );
+          assert.equal(
+            await page.locator("html").getAttribute("data-theme-preference"),
+            theme,
+          );
+          if (theme === "gold" || theme === "dark")
+            await audit("palette-" + theme);
+        }
+        await page.evaluate(() => localStorage.removeItem("teaching.theme"));
+      },
+      grades: async () => {
+        const configUrl = origin + "/api/years/2026/";
+        await page.route(configUrl, async (route) => {
+          const response = await route.fetch();
+          const data = await response.json();
+          data.targets = { "1B": 2, "4B": 2, "5B": 2 };
+          await route.fulfill({ response, json: data });
+        });
+        await visit("/files");
+        const grades = page.getByRole("tablist", { name: "Khối lớp" });
+        await grades.getByRole("tab", { name: "Khối 5" }).waitFor();
+        assert.equal(await grades.getByRole("tab").count(), 3);
+        await audit("grades");
+        await grades.getByRole("tab", { name: "Khối 4" }).click();
+        await audit("grade-four");
+        await page.unroute(configUrl);
+      },
+      exam: async () => {
+        await open("/assessments/import");
+        await open("/assessments");
+        await checkClose("Đóng đề");
+        await open("/assessments/1");
+        await btn("Báo cáo").click();
+        const report = main.getByRole("region", {
+          name: "Báo cáo bài kiểm tra",
+        });
+        await report.waitFor();
+        assert(
+          await report.evaluate(
+            (el) => el.getBoundingClientRect().top < window.innerHeight,
+          ),
+        );
+        await audit("report");
+        const ready = page.waitForEvent("download");
+        await report.getByRole("button", { name: "Tải CSV" }).click();
+        assert.match((await ready).suggestedFilename(), /results\.csv$/);
+        await btn("Ẩn báo cáo").click();
+        await report.waitFor({ state: "hidden" });
+        await btn("Quản lý thi").click();
+        await page.getByRole("tab", { name: /Đang thi/ }).click();
+        await audit("manage");
+        await page.getByRole("tab", { name: /Bảng điểm/ }).click();
+        await audit("scores");
+        await visit("/assessments");
+        await btn("Soạn đề thủ công").click();
+        await audit("new-exam");
+      },
+      practice: async () => {
+        await open("/practice/import");
+        await open("/practice");
+        await checkClose("Đóng đề");
+        await open("/practice/1");
+        await open("/practice/1/stats");
+        await open("/practice/new", "create-practice");
+        await page.locator("#practice-title").fill("Đề mới");
+        await btn("Thông tin bộ đề").click();
+        await btn("Thông tin bộ đề").click();
+        assert.equal(
+          await page.locator("#practice-title").inputValue(),
+          "Đề mới",
+        );
+        await btn("Tạo đề và chuyển sang soạn câu hỏi").click();
+        await page.getByLabel("Nội dung câu 1").waitFor();
+        await audit("practice-editor");
+      },
+      classes: async () => {
+        await open("/classes");
+        await page.getByRole("tab", { name: /Đã lưu trữ/ }).click();
+        await audit("archived");
+        await open("/students");
+        await btn("Thêm học sinh").click();
+        await page.getByRole("dialog").waitFor();
+        await page.keyboard.press("Escape");
+        await page.getByRole("tab", { name: "Bài tập" }).click();
+        await audit("assign");
+        await page.getByRole("tab", { name: "Thời khóa biểu" }).click();
+        await audit("class-week");
+        assert.match(await page.title(), /Thời khóa biểu lớp 1B/);
+        await open("/results");
+      },
+      sharing: async () => {
+        await visit("/students");
+        await btn("Chia sẻ lớp").click();
+        assert(
+          !(
+            await page.getByLabel("Liên kết lớp trong mã QR").inputValue()
+          ).includes("token"),
+        );
+        await page.keyboard.press("Escape");
+        await btn("Liên kết làm bài của An (01)").click();
+        const privateLink = await page
+          .getByRole("textbox", { name: "Liên kết riêng", exact: true })
+          .inputValue();
+        assert.equal(
+          new URLSearchParams(new URL(privateLink).hash.slice(1)).get("token"),
+          token,
+        );
+        await page.keyboard.press("Escape");
+        await page.getByRole("tab", { name: "Bài tập" }).click();
+        await btn("Lấy liên kết riêng cho học sinh").click();
+        await btn("Sao chép liên kết riêng cho An 01").click();
+        assert.equal(await page.evaluate(() => window.copied), privateLink);
+        await page.setViewportSize({ width: 1280, height: 850 });
+        for (const kind of ["practice", "assessments"]) {
+          await visit(kind === "practice" ? "/practice/1" : "/assessments/1");
+          await btn("Chia sẻ").click();
+          const dialog = page.getByRole("dialog");
+          const pub = await dialog.getByRole("textbox").inputValue();
+          assert(!pub.includes("token"));
+          await btn("Mã QR").click();
+          await dialog.locator("canvas").waitFor();
+          await btn("Mã QR").click();
+          await dialog
+            .getByRole("button", { name: /Lấy liên kết riêng/ })
+            .click();
+          await page.getByLabel("Tìm học sinh").fill("An");
+          await btn("Sao chép liên kết riêng cho An (01)").waitFor();
+          for (const width of [1280, 375]) {
+            await page.setViewportSize({ width, height: 850 });
+            await dialog.screenshot({ animations: "disabled" });
+            const first = await dialog
+              .getByRole("button", { name: "Sao chép liên kết", exact: true })
+              .boundingBox();
+            const second = await dialog
+              .getByRole("button", {
+                name: "Chia sẻ qua ứng dụng",
+                exact: true,
+              })
+              .boundingBox();
+            assert(
+              first.width === second.width &&
+                first.x === second.x &&
+                first.y + first.height < second.y,
+            );
+
+            assert(
+              await dialog.evaluate((x) => x.scrollWidth <= x.clientWidth + 1),
+            );
+          }
+          await btn("Sao chép liên kết riêng cho An (01)").click();
+          await page.waitForFunction(() => !!window.copied);
+          const url = await page.evaluate(() => window.copied);
+          assert(url.startsWith(privateLink + "&section=" + kind));
+          await page.keyboard.press("Escape");
+        }
+      },
+      extras: async () => {
+        await open("/home");
+        await page.setViewportSize({ width: 320, height: 720 });
+        await btn("Mở trợ lý giáo viên").click();
+        await page.getByRole("dialog").waitFor();
+        await audit("quick-chat");
+        await page.keyboard.press("Escape");
+        await open("/assistant");
+        await btn("Lịch và nhắc việc").click();
+        await audit("assistant-schedule");
+        await open("/assistant", "assistant-clean");
+        await btn("Tạo báo giảng").click();
+        await audit("assistant-report");
+        await open("/week", "week-overview");
+        await btn("Tổng quan năm học").click();
+        await audit("annual");
+        await page.keyboard.press("Escape");
+        await btn("Tài khoản giáo viên").click();
+        await btn("Thông tin tài khoản").click();
+        await audit("profile");
+        await page.keyboard.press("Escape");
+        await visit("/timetable");
+        await btn("Thêm hoạt động").click();
+        await audit("activity");
+        await page.keyboard.press("Escape");
+        await visit("/assistant");
+        await btn("Thông báo lớp").click();
+        await audit("assistant-notice");
+      },
+      utils: async () => {
+        await open("/utilities");
+        await open("/files");
+        for (const [label, name] of [
+          ["Giáo án", "unit"],
+          ["Mẫu Word", "template"],
+          ["Phân phối", "ppct"],
+        ]) {
+          await page
+            .getByRole("navigation", { name: "Loại tài liệu" })
+            .getByRole("button", { name: new RegExp(label) })
+            .click();
+          await audit(name);
+        }
+        for (const name of ["timetable", "week", "export", "settings", "goals"])
+          await open("/" + name);
+      },
+      room: async () => {
+        await open("/homeroom");
+        await btn("Bật lớp").click();
+        await page.getByRole("tab", { name: "Tổng quan" }).waitFor();
+        await audit("overview");
+        for (const [name, key] of [
+          ["Học sinh", "room-students"],
+          ["Nề nếp", "attendance"],
+          ["Thu chi", "expenses"],
+        ]) {
+          await page.getByRole("tab", { name }).click();
+          await audit(key);
+        }
+      },
+      help: async () => {
+        await open("/assistant");
+        await open("/help");
+        const search = page.getByPlaceholder(/Tìm đề thi/);
+        await search.fill("xyz123456");
+        await audit("help-empty");
+        await search.fill("Excel");
+        await page
+          .getByRole("navigation", { name: "Danh mục hướng dẫn" })
+          .locator("button[aria-current],button:not([aria-expanded])")
+          .first()
+          .click();
+        await audit("help-article");
+      },
+      learn: async () => {
+        const link = origin + "/#join=sample-only";
+        const personal = link + "&token=" + token;
+        const go = async (url) => {
+          await page.goto(origin + "/");
+          await page.goto(url);
+          await page.locator("main h1").first().waitFor();
+          await page.waitForTimeout(350);
+        };
+        await go(origin + "/#exam=" + shareId);
+        await btn("Vào đề thi").waitFor();
+        await audit("student-entry");
+        await btn("Vào đề thi").click();
+        await page.getByText("Chưa thể vào bài").waitFor();
+        await audit("student-link-error");
+        await go(link);
+        await page
+          .getByText("Liên kết chung của lớp", { exact: true })
+          .waitFor();
+        await audit("student-class");
+        assert.equal(await page.getByText("An", { exact: true }).count(), 0);
+        await go(personal);
+        await main.locator("header").getByText("An", { exact: true }).waitFor();
+        await audit("student");
+        await go(personal + "&section=practice&practice=1");
+        await main.locator("header").getByText("An", { exact: true }).waitFor();
+        await audit("student-practice");
+        await page.setViewportSize({ width: 375, height: 780 });
+        await page.getByRole("radio", { name: "Desk" }).click();
+        await btn("Kiểm tra đáp án").click();
+        await btn("Nộp lượt luyện tập").click();
+        await audit("student-practice-done");
+        const examUrl = personal + "&section=assessments&focus=1";
+        await go(examUrl);
+        await audit("student-start");
+        await page.setViewportSize({ width: 320, height: 740 });
+        await btn("Bắt đầu làm bài").click();
+        await page.getByRole("radio", { name: "Desk" }).click();
+        await main.locator("header").getByText("An", { exact: true }).waitFor();
+        await audit("student-answer");
+        assert((await btn("Câu tiếp theo").boundingBox()).height >= 44);
+        await page.setViewportSize({ width: 768, height: 900 });
+        await btn("Câu tiếp theo").click();
+        await page.getByRole("checkbox", { name: "Apple" }).click();
+        await page.getByRole("checkbox", { name: "Orange" }).click();
+        await btn("Nộp bài kiểm tra").click();
+        await audit("student-confirm");
+        await page.setViewportSize({ width: 375, height: 780 });
+        await btn("Xác nhận nộp").click();
+        await btn("Xem lại bài làm").click();
+        await audit("student-submitted");
+        assert.equal(
+          await page.getByText("Đáp án đúng", { exact: true }).count(),
+          0,
+        );
+        await visit("/assessments/1");
+        const early = page.getByRole("checkbox", {
+          name: "Hiện đáp án ngay khi chấm xong",
+        });
+        await early.click();
+        const save = page.waitForResponse(
+          (r) =>
+            r.request().method() === "POST" &&
+            r.url().includes("assessments/?class="),
+        );
+        await btn("Lưu cài đặt công bố kết quả").click();
+        assert((await save).ok());
+        await go(examUrl);
+        await page.getByText("Đáp án đúng", { exact: true }).first().waitFor();
+        assert.equal(
+          await page.getByText("Đáp án đúng", { exact: true }).count(),
+          3,
+        );
+        await audit("student-released");
+      },
+      res: async () => {
+        await open("/results", "results-graded");
+      },
+      filters: async () => {
+        await visit("/results");
+        const input = page.getByLabel("Tên hoặc mã học sinh");
+        const excel = btn("Tải Excel toàn bộ kết quả đã lọc");
+        await excel.waitFor();
+        assert.equal(await btn("Áp dụng bộ lọc").count(), 0);
+        assert.equal(await btn("Xóa bộ lọc").count(), 0);
+        assert.equal(await page.getByText(/dòng\/trang/).count(), 0);
+        await input.fill("Không khớp");
+        await btn("Xóa bộ lọc").click();
+        await excel.waitFor();
+        assert.equal(await input.inputValue(), "");
+        await page.locator("#filter-from").fill("2026-01-01");
+        await page.locator("#filter-to").fill("2025-01-01");
+        await page
+          .getByText("Ngày kết thúc phải từ ngày bắt đầu trở đi.")
+          .waitFor();
+        await page.locator("#filter-to").fill("");
+        await excel.waitFor();
+        await page.getByRole("combobox", { name: "Bài kiểm tra" }).click();
+        await page.getByRole("option", { name: /Basic communication/ }).click();
+        await input.fill("An");
+        await page.waitForTimeout(450);
+        const response = page.waitForResponse(
+          (r) =>
+            r.url().includes("/results/?") &&
+            r.request().postData()?.includes("xlsx"),
+        );
+        await excel.click();
+        const req = (await response).request();
+        assert(!req.url().includes("An"));
+        for (const field of ['name="exam"', "2026-01-01", "An"])
+          assert(req.postData().includes(field));
+        assert.deepEqual(errors, []);
+        const resultsUrl = "**/results/?*";
+        await page.route(resultsUrl, async (route) => {
+          const response = await route.fetch();
+          const data = await response.json();
+          assert(data.rows.length);
+          data.rows = Array.from({ length: 25 }, (_, i) => ({
+            ...data.rows[0],
+            id: i + 1,
+            attempt: i + 1,
+          }));
+          data.totalSubmissions = data.rows.length;
+          await route.fulfill({ response, json: data });
+        });
+        await visit("/results");
+        const rows = main.locator("table").last().locator("tbody tr");
+        await rows.nth(24).waitFor();
+        assert.equal(await rows.count(), 25);
+        assert.equal(await btn("Trang sau").count(), 0);
+        await page.unroute(resultsUrl);
+        console.log("Automatic result filters, filtered export and 25 rows OK");
+      },
+      archive: async () => {
+        await visit("/classes");
+        await page.getByLabel("Tìm lớp học").fill("9Z");
+        await audit("class-no-match");
+        await page.getByLabel("Tìm lớp học").fill("");
+        const dialog = page.getByRole("dialog");
+        await btn("Tạo lớp mới").click();
+        await page.locator("#class-name").fill("2B");
+        await audit("create-class");
+        await btn("Lưu lớp học").click();
+        await dialog.waitFor({ state: "hidden" });
+        await btn("Sửa lớp 2B").click();
+        await page.locator("#class-name").fill("2C");
+        await btn("Lưu lớp học").click();
+        await dialog.waitFor({ state: "hidden" });
+        await btn("Lưu trữ lớp 2C").click();
+        await audit("confirm-archive");
+        await btn("Xác nhận lưu trữ").click();
+        await dialog.waitFor({ state: "hidden" });
+        await page.getByRole("tab", { name: /Đã lưu trữ/ }).click();
+        await audit("archived-list");
+        await btn("Xem chi tiết").click();
+        await page.getByText("Bản lưu chưa có học sinh").waitFor();
+        await audit("archived-preview");
+        await btn("Khôi phục lớp").click();
+        await dialog.waitFor({ state: "hidden" });
+        await visit("/classes");
+        await btn("Sửa lớp 2C").waitFor();
+        await page.goto(origin + "/students?year=2026&class=2C");
+        await page.getByText("Chưa có học sinh.", { exact: true }).waitFor();
+        await audit("empty-roster");
+        assert.equal(await page.getByLabel("Tìm học sinh").count(), 0);
+      },
+      account: async () => {
+        await page.context().clearCookies();
+        await page.goto(origin + "/");
+        await btn("Đăng nhập").waitFor();
+        await audit("login");
+        await btn("Đăng ký bằng mã mời").click();
+        await audit("register");
+        await btn("Đăng ký").click();
+        await audit("register-invalid");
+        for (const path of ["terms", "privacy", "licenses", "not-found"])
+          await open("/" + path);
+      },
+    };
+    async function touchExam() {
+      const entry = origin + "/#join=sample-only&token=" + token;
+      await page.goto(entry + "&section=assessments&focus=1");
+      await btn("Bắt đầu làm bài").tap();
+      await page.getByRole("radio", { name: "Blue" }).tap();
+      await btn("Câu tiếp theo").tap();
+      await page.getByRole("checkbox", { name: "Orange" }).tap();
+      await btn("Câu trước").tap();
+      assert(await page.getByRole("radio", { name: "Blue" }).isChecked());
+      await btn("Nộp bài kiểm tra").tap();
+      await btn("Quay lại").tap();
+      await btn("Nộp bài kiểm tra").tap();
+      await btn("Xác nhận nộp").tap();
+      await btn("Xem lại bài làm").tap();
+      await page.getByText("Em đã chọn").first().waitFor();
+      assert(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth + 1,
+        ),
+      );
+      console.log("touch OK", await page.evaluate(() => innerWidth));
+      assert.deepEqual(errors, []);
+    }
+    if (touchWidth) {
+      await touchExam();
+    } else {
+      const selected = process.argv.slice(2);
+      for (const key of selected.length ? selected : Object.keys(groups)) {
+        assert(Object.hasOwn(groups, key), "Unknown screen group " + key);
+        await groups[key]();
+      }
+    }
+  } catch (e) {
+    console.error(errors, (await page.locator("body").innerText()).slice(-900));
+    throw e;
+  }
+} finally {
+  await browser?.close();
+  backend.stdin.end();
+  if (backend.exitCode === null)
+    await new Promise((resolve) => backend.once("exit", resolve));
+  rmSync(folder, { recursive: true, force: true });
+}

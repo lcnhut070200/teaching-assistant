@@ -1,6 +1,6 @@
 import { CalendarDays, FileDown, FileText } from "lucide-react";
 import { Button } from "./components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "./components/ui/card";
+import { Section } from "./components/shared/Section";
 
 type Props = {
   grades: number[];
@@ -38,33 +38,25 @@ export function Utilities({ onNavigate, grades, readiness }: Props) {
           </span>
         </Button>
       </div>
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <FileDown aria-hidden className="size-5 text-primary" /> Xuất file
-            báo giảng
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-3">
-          <p className="text-sm text-muted-foreground">
-            Chọn tuần ở đầu trang. Mỗi khối có một tệp Word riêng. Có thể dùng
-            mẫu mặc định hoặc mẫu của trường.
+      <Section title="Xuất file báo giảng" icon={FileDown}>
+        <p className="text-sm text-muted-foreground">
+          Chọn tuần ở đầu trang. Mỗi khối có một tệp Word riêng. Có thể dùng mẫu
+          mặc định hoặc mẫu của trường.
+        </p>
+        {grades.map((g) => (
+          <p key={g} className="text-sm">
+            Khối {g} · {readiness[g] || "Đủ tài liệu"}
           </p>
-          {grades.map((g) => (
-            <p key={g} className="text-sm">
-              Khối {g} · {readiness[g] || "Đủ tài liệu"}
-            </p>
-          ))}
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Button variant="outline" onClick={() => onNavigate("week")}>
-              Xem trước báo giảng
-            </Button>
-            <Button onClick={() => onNavigate("export")}>
-              Mở xuất báo giảng
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+        ))}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Button variant="outline" onClick={() => onNavigate("week")}>
+            Xem trước báo giảng
+          </Button>
+          <Button onClick={() => onNavigate("export")}>
+            Mở xuất báo giảng
+          </Button>
+        </div>
+      </Section>
     </section>
   );
 }

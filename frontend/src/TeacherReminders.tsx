@@ -1,8 +1,9 @@
+import { EmptyState } from "./components/shared/EmptyState";
 import { Disclosure } from "./components/shared/Disclosure";
 import { useState } from "react";
 import { Bell, Copy } from "lucide-react";
 import { Button } from "./components/ui/button";
-import { Card, CardContent } from "./components/ui/card";
+import { Section } from "./components/shared/Section";
 import { api } from "./lib/api";
 
 type Student = { code: string; name?: string };
@@ -116,91 +117,92 @@ export function TeacherReminders({
     }
   }
   return (
-    <Card className="min-w-0" aria-label="Nhắc học sinh chưa nộp">
-      <CardContent className="grid min-w-0 gap-3 text-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="flex items-center gap-2 font-semibold">
-            <Bell className="size-4 text-primary" aria-hidden /> Nhắc nộp bài ·{" "}
-            {pending.length} học sinh
-          </h2>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={busy}
-            onClick={() => void copy()}
+    <Section
+      title="Nhắc nộp bài"
+      icon={Bell}
+      summary={pending.length + " học sinh"}
+    >
+      <div>
+        {" "}
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={busy}
+          onClick={() => void copy()}
+        >
+          <Copy aria-hidden />
+          Sao chép nhắc cả lớp
+        </Button>
+      </div>
+      <Disclosure title={<> Chọn học sinh để nhắc riêng </>}>
+        <p className="my-2">
+          Chỉ gửi liên kết riêng cho đúng học sinh. Hệ thống không tự gửi tin
+          nhắn.
+        </p>
+        {started && (
+          <div
+            className="flex flex-wrap gap-2"
+            role="group"
+            aria-label="Lọc trạng thái nhắc nộp"
           >
-            <Copy aria-hidden />
-            Sao chép nhắc cả lớp
-          </Button>
-        </div>
-        <Disclosure title={<> Chọn học sinh để nhắc riêng </>}>
-          <p className="my-2">
-            Chỉ gửi liên kết riêng cho đúng học sinh. Hệ thống không tự gửi tin
-            nhắn.
-          </p>
-          {started && (
-            <div
-              className="flex flex-wrap gap-2"
-              role="group"
-              aria-label="Lọc trạng thái nhắc nộp"
-            >
-              {["Chưa nộp", "Chưa bắt đầu", "Đang làm"].map((label, i) => (
-                <Button
-                  key={label}
-                  size="sm"
-                  variant={filter === i ? "secondary" : "outline"}
-                  aria-pressed={filter === i}
-                  onClick={() => setFilter(i)}
-                >
-                  {label}
-                </Button>
-              ))}
-            </div>
-          )}
-          {!visible.length && (
-            <p className="mt-2">Không có học sinh trong nhóm này.</p>
-          )}
-          <ul className="mt-2 grid max-h-72 gap-2 overflow-auto">
-            {visible.map((s) => (
-              <li
-                key={s.code}
-                className="flex flex-wrap items-center justify-between gap-2 border-t py-2"
+            {["Chưa nộp", "Chưa bắt đầu", "Đang làm"].map((label, i) => (
+              <Button
+                key={label}
+                size="sm"
+                variant={filter === i ? "secondary" : "outline"}
+                aria-pressed={filter === i}
+                onClick={() => setFilter(i)}
               >
-                <span className="wrap-anywhere">
-                  {s.name} ({s.code}) ·{" "}
-                  {started
-                    ? active.has(s.code)
-                      ? "Đang làm"
-                      : "Chưa bắt đầu"
-                    : "Chưa hoàn thành"}
-                </span>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={busy}
-                  aria-label={
-                    "Sao chép nhắc riêng cho " + s.name + " " + s.code
-                  }
-                  onClick={() => void copy(s)}
-                >
-                  <Copy aria-hidden />
-                  Sao chép nhắc riêng
-                </Button>
-              </li>
+                {label}
+              </Button>
             ))}
-          </ul>
-        </Disclosure>
-        {message && (
-          <p role="status" className="text-success">
-            {message}
-          </p>
+          </div>
         )}
-        {error && (
-          <p role="alert" className="text-destructive">
-            {error}
-          </p>
+        {!visible.length && (
+          <EmptyState
+            compact
+            kind="filter"
+            title="Không có học sinh trong nhóm này."
+          />
         )}
-      </CardContent>
-    </Card>
+        <ul className="mt-2 grid max-h-72 gap-2 overflow-auto">
+          {visible.map((s) => (
+            <li
+              key={s.code}
+              className="flex flex-wrap items-center justify-between gap-2 border-t py-2"
+            >
+              <span className="wrap-anywhere">
+                {s.name} ({s.code}) ·{" "}
+                {started
+                  ? active.has(s.code)
+                    ? "Đang làm"
+                    : "Chưa bắt đầu"
+                  : "Chưa hoàn thành"}
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={busy}
+                aria-label={"Sao chép nhắc riêng cho " + s.name + " " + s.code}
+                onClick={() => void copy(s)}
+              >
+                <Copy aria-hidden />
+                Sao chép nhắc riêng
+              </Button>
+            </li>
+          ))}
+        </ul>
+      </Disclosure>
+      {message && (
+        <p role="status" className="text-success">
+          {message}
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="text-destructive">
+          {error}
+        </p>
+      )}
+    </Section>
   );
 }

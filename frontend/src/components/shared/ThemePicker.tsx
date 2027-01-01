@@ -17,9 +17,9 @@ export function initializeTheme() {
     /* Storage may be disabled. */
   }
   const requested = new URLSearchParams(window.location.search).get("theme");
-  applyTheme(themePreference(requested) ?? themePreference(saved) ?? "system");
+  applyTheme(themePreference(requested) ?? themePreference(saved));
 }
-export function ThemePicker() {
+export function ThemePicker({ compact = false }: { compact?: boolean }) {
   const [value, setValue] = useState(
     document.documentElement.dataset.themePreference,
   );
@@ -43,9 +43,21 @@ export function ThemePicker() {
         }
       }}
     >
-      <SelectTrigger aria-label="Giao diện" className="gap-2">
+      <SelectTrigger
+        aria-label="Giao diện"
+        title={
+          compact
+            ? "Giao diện · " + themes.find(([id]) => id === value)?.[1]
+            : undefined
+        }
+        className={
+          compact
+            ? "size-8 justify-center border-0 p-0 hover:bg-accent dark:bg-transparent [&>svg:last-child]:hidden"
+            : "gap-2"
+        }
+      >
         <Palette aria-hidden />
-        <SelectValue />
+        <SelectValue className={compact ? "sr-only" : undefined} />
       </SelectTrigger>
       <SelectContent alignItemWithTrigger={false} align="end">
         {themes.map(([id, label]) => (

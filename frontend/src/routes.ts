@@ -1,11 +1,11 @@
 const pages = new Set([
   "home",
+  "help",
   "classes",
   "students",
   "assessments",
   "practice",
   "results",
-  "paper",
   "homeroom",
   "timetable",
   "utilities",

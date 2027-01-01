@@ -81,6 +81,33 @@ class WordMaterialsTest(TestCase):
         instructions = [p for p in report.paragraphs if p.text.startswith("Instruction")]
         self.assertEqual(len(instructions), 4)
         self.assertTrue(all(p.runs[-1].bold and not p.runs[0].bold for p in instructions))
+        self.assert_last_signature(report)
+
+    def assert_last_signature(self, doc):
+        sign = doc.tables[-1]
+        self.assertIs(doc._element.body[-2], sign._tbl)
+        self.assertEqual(sign.cell(0, 1).text, "Ngày …… tháng …… năm ……")
+        self.assertEqual(sign.cell(1, 0).text, "Duyệt của Tổ trưởng")
+        self.assertEqual(sign.cell(1, 1).text, "Giáo viên giảng dạy")
+        self.assertEqual(len(doc._element.body.xpath('.//w:t[text()="Giáo viên giảng dạy"]')), 1)
+        for i, row in enumerate(sign.rows):
+            self.assertTrue(row._tr.xpath("./w:trPr/w:cantSplit"))
+            for cell in row.cells:
+                self.assertEqual(cell.paragraphs[0].paragraph_format.keep_with_next, i < 3)
+
+    def test_default_signature_follows_activity_appendix(self):
+        from datetime import date
+        from types import SimpleNamespace
+        from .report import render
+
+        year = SimpleNamespace(start=2026, school="Trường Tiểu học", name="Nguyễn An")
+        draft = dict(week=1, monday=date(2026,9,7), schedule=[[0,0,1,"4A"]],
+                     lessons=[[1,1,1,1,3,1]], activities=["Tập kèn trống"])
+        report = Document(render(year, draft, {1: lesson_plan()}))
+        self.assert_last_signature(report)
+        self.assertEqual(report.tables[-1].cell(3, 1).text, year.name)
+        self.assertEqual(report.paragraphs[-2].text, "Tập kèn trống")
+        self.assertIn("Từ ngày 07/09/2026 – 11/09/2026", [p.text for p in report.paragraphs])
 
     def test_invalid_uploads_leave_stored_material_unchanged(self):
         valid = lesson_plan()

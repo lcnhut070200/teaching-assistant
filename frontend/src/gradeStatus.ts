@@ -1,4 +1,14 @@
-import type { Draft } from "./PlanForm";
+import type { Draft, Year } from "./PlanForm";
+
+export function hasSchedule(config: Year | undefined, week: number) {
+  return (
+    !!config?.year &&
+    ((config.schedule === undefined
+      ? Object.values(config.targets ?? {}).some(Boolean)
+      : config.schedule.length > 0) ||
+      !!config.draftGrades?.[week]?.length)
+  );
+}
 
 export function libraryPlan(plan?: Draft) {
   return plan?.annual

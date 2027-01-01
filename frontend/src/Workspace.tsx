@@ -1,3 +1,5 @@
+import { usePageTitle } from "./usePageTitle";
+import { EmptyState } from "./components/shared/EmptyState";
 import { PageNavigation, PageHeader } from "./components/layout/PageChrome";
 import { TeacherHome } from "./TeacherHome";
 import {
@@ -8,12 +10,13 @@ import {
   DialogDescription,
   DialogFooter,
 } from "./components/ui/dialog";
+import { GuideContext, HelpCenter, HelpPanel } from "./HelpCenter";
 import { AccountProfile } from "./AccountProfile";
 import { Results } from "./Results";
 import { Toaster } from "./components/ui/toast";
 import type { Flush } from "./useWeekSave";
 import { route, visit } from "./routes";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   QueryClient,
   QueryClientProvider,
@@ -25,33 +28,25 @@ import {
 import {
   ArrowRight,
   CircleCheck,
-  CalendarDays,
   BookOpen,
-  ScanLine,
-  Settings,
+  Grip,
   Users,
   ClipboardCheck,
   LayoutDashboard,
   ChartColumn,
+  BookOpenText,
   Sparkles,
 } from "lucide-react";
 import { AppLayout } from "./components/layout/AppLayout";
 import { ThemePicker } from "./components/shared/ThemePicker";
 import { PlanForm, type Draft, type Year } from "./PlanForm";
-import {
-  Empty,
-  EmptyMedia,
-  EmptyHeader,
-  EmptyDescription,
-  EmptyTitle,
-  EmptyContent,
-} from "./components/ui/empty";
 import { ExportPanel } from "./ExportPanel";
-import { documentStatus, libraryPlan } from "./gradeStatus";
+import { documentStatus, libraryPlan, hasSchedule } from "./gradeStatus";
 import { Notice } from "./Notice";
 import { Journey } from "./Journey";
 import { Button } from "./components/ui/button";
-import { api } from "./lib/api";
+import { api, ApiError } from "./lib/api";
+import { PageState } from "./PageState";
 import { Choice } from "./Schedule";
 import { Library } from "./Library";
 import { SubmissionOverview } from "./SubmissionOverview";
@@ -65,6 +60,24 @@ import { Card, CardContent } from "./components/ui/card";
 import { Assistant, type Conversation } from "./Assistant";
 import { QuickChat } from "./QuickChat";
 
+function WorkspaceContext({
+  guide,
+  navigate,
+  children,
+}: {
+  guide: React.ContextType<typeof GuideContext>;
+  navigate: (id: string) => void;
+  children: ReactNode;
+}) {
+  return (
+    <GuideContext.Provider value={guide}>
+      <PageNavigation.Provider value={navigate}>
+        {children}
+      </PageNavigation.Provider>
+    </GuideContext.Provider>
+  );
+}
+
 type Job = {
   ready: boolean;
   current: boolean;
@@ -76,10 +89,10 @@ const items = [
   { id: "assessments", label: "Đề thi", icon: ClipboardCheck },
   { id: "practice", label: "Ôn tập", icon: BookOpen },
   { id: "results", label: "Kết quả", icon: ChartColumn },
-  { id: "paper", label: "Chấm bài giấy", icon: ScanLine },
-  { id: "utilities", label: "Tiện ích", icon: Settings },
+  { id: "utilities", label: "Tiện ích", icon: Grip },
   { id: "homeroom", label: "Chủ nhiệm", icon: Users },
   { id: "assistant", label: "Trợ lý", icon: Sparkles },
+  { id: "help", label: "Hướng dẫn sử dụng", icon: BookOpenText },
 ];
 const weeks = Array.from({ length: 35 }, (_, i) => "Tuần " + (i + 1));
 
@@ -185,6 +198,7 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
     }
   }, []);
   const [examEntry, setExamEntry] = useState(0);
+  const [helpEntry, resetHelp] = useState(0);
   const pendingParams = useRef<URLSearchParams | null>(null);
   const { years, current, weekFromStart } = schoolCalendar();
   const selected = Number(params.get("year"));
@@ -223,9 +237,28 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
     if ((step ?? active) === "files")
       url.searchParams.set("grade", String(selection));
     else url.searchParams.delete("grade");
+    if (step || year !== Number(params.get("year")))
+      url.searchParams.delete("scheduleDate");
+    if (
+      step &&
+      ![
+        "students",
+        "assessments",
+        "practice",
+        "results",
+        "homeroom",
+        "help",
+      ].includes(step)
+    )
+      url.searchParams.delete("class");
     if (step && step !== "homeroom") url.searchParams.delete("room");
-    if (step && step !== "students") url.searchParams.delete("section");
+    if (step && step !== "students") {
+      url.searchParams.delete("section");
+      url.searchParams.delete("links");
+    }
     if (step) {
+      url.searchParams.delete("view");
+      if (url.hash.startsWith("#student-")) url.hash = "";
       url.pathname = "/" + step;
       url.searchParams.delete("open");
     }
@@ -269,16 +302,12 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
         ? "students"
         : (page ?? (config.data?.year && chosenWeek ? "week" : "home"));
   const saved = !!config.data?.year;
-  const scheduled =
-    saved &&
-    (Object.values(config.data?.targets ?? {}).some(Boolean) ||
-      !!config.data?.draftGrades?.[week]?.length);
+  const scheduled = hasSchedule(config.data, week);
   const studentPage =
     active === "students" ||
     active === "results" ||
     active === "assessments" ||
     active === "practice" ||
-    active === "paper" ||
     active === "homeroom";
   const [assessmentClass, setAssessmentClass] = useState(
     params.get("class") ?? "",
@@ -311,7 +340,8 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
   const draft = useQuery({
     queryKey: [path],
     queryFn: () => loadWeek(),
-    enabled: scheduled && !studentPage && active !== "goals",
+    enabled:
+      scheduled && !studentPage && active !== "goals" && active !== "help",
   });
   const plan = scheduled ? draft.data : undefined;
   const plans = plan?.plans ?? {};
@@ -319,6 +349,7 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
   const [classDirty, setClassDirty] = useState(false);
   const [scheduleDirty, setScheduleDirty] = useState(false);
   const setup = classDirty || scheduleDirty;
+  const [blockedSetup, setBlockedSetup] = useState<"settings" | "timetable">();
   const readiness = Object.fromEntries(
     grades.map((g) => [
       g,
@@ -368,8 +399,13 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
       setSelectedGrade(nextGrade);
       setPage(active === "timetable" ? "timetable" : "classes", nextGrade);
       client.setQueryData([base], data);
+      const related = (key: unknown) =>
+        key !== base && String(key).startsWith(base);
+      client.removeQueries({
+        predicate: (q) => !q.isActive() && related(q.queryKey[0]),
+      });
       await client.invalidateQueries({
-        predicate: (q) => String(q.queryKey[0]).startsWith(base + "weeks/"),
+        predicate: (q) => related(q.queryKey[0]),
       });
       setClassDirty(false);
       setScheduleDirty(false);
@@ -384,7 +420,9 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
       // A saved schedule may invalidate previous Word exports.
       await client.invalidateQueries({
         predicate: (q) =>
-          q.queryKey[0] !== path && String(q.queryKey[0]).startsWith(weekly),
+          (q.queryKey[0] !== path &&
+            String(q.queryKey[0]).startsWith(weekly)) ||
+          String(q.queryKey[0]).startsWith(base + "schedule/"),
       });
       await config.refetch();
     },
@@ -404,11 +442,18 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
     }
     return true;
   }
-  async function openFiles(next: number, source: 0 | 1 | 2) {
+  async function openFiles(
+    next: number,
+    source: 0 | 1 | 2,
+    detailWeek = chosenWeek,
+  ) {
     if (!(await canLeave())) return;
     setSelectedGrade(next);
     setCategory(source);
-    setPage("files", next);
+    setWeek(detailWeek);
+    chooseClass("");
+    remember(year, detailWeek, "files", next);
+    setCurrentPage("files");
     window.scrollTo(0, 0);
   }
   async function openClassTool(id: string, code?: string) {
@@ -428,11 +473,12 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
       (id === "settings" && scheduleDirty) ||
       (id === "timetable" && saved && classDirty)
     ) {
-      setPage(classDirty ? "settings" : "timetable");
-      window.scrollTo(0, 0);
+      // Keep the current screen until the teacher explicitly returns to the unsaved form.
+      setBlockedSetup(classDirty ? "settings" : "timetable");
       return;
     }
     setCategory(undefined);
+    if (id === "help") resetHelp((n) => n + 1);
     if (
       global ||
       ["classes", "home", "utilities", "week", "export"].includes(id)
@@ -449,7 +495,7 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
     if ((id === "assessments" || id === "practice") && global)
       setExamEntry((n) => n + 1);
     transfer(undefined);
-    if (detailWeek && (id === "week" || id === "export")) {
+    if (detailWeek && ["week", "export", "timetable"].includes(id)) {
       setWeek(detailWeek);
       remember(year, detailWeek, id);
       setCurrentPage(id);
@@ -512,6 +558,8 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
   const yearSelector = config.data && (
     <Choice
       label="Năm học đang chọn"
+      compactValue={year + "–" + (year + 1)}
+      className="max-w-[min(50vw,16rem)] max-sm:max-w-[calc(100vw-202px)] max-sm:px-1.5 max-sm:gap-1 [&_[data-slot=select-value]]:truncate"
       disabled={busy || uploading}
       options={[
         ...selectableYears.map(
@@ -532,7 +580,7 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
         if (next)
           requestYear(
             next,
-            active === "settings" || active === "classes" ? active : "home",
+            ["settings", "classes", "help"].includes(active) ? active : "home",
           );
         else if (newYear) requestYear(newYear, "settings");
       }}
@@ -547,63 +595,155 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
         export: "Xuất Word theo khối",
       } as Record<string, string>
     )[active] ?? "Tiện ích";
-  const issue =
-    error || config.error?.message || (!studentPage && draft.error?.message);
-  return (
-    <AppLayout
-      navigation={{
-        items: items.filter(
-          (i) => i.id !== "homeroom" || config.data?.homeroomClass,
-        ),
-        active: ["students", "settings"].includes(active)
-          ? "classes"
-          : ["files", "timetable", "week", "export"].includes(active)
-            ? "utilities"
-            : active,
-        onSelect: (id) => navigate(id, true),
-      }}
-      yearSelector={yearSelector}
-      actions={
-        <>
-          <AccountProfile user={user} />
-          <ThemePicker />
-          <Button
-            variant="outline"
-            disabled={loggingOut || uploading}
-            onClick={async () => {
-              if (await canLeave()) logout();
-            }}
-          >
-            Đăng xuất
-          </Button>
-        </>
+  const pageLabel =
+    items.find((item) => item.id === active)?.label ??
+    (
+      {
+        students: "Học sinh",
+        settings: "Thiết lập năm học",
+        goals: "Chọn công việc",
+      } as Record<string, string>
+    )[active] ??
+    utilityTitle;
+  usePageTitle(
+    active === "students" && assessmentCode && (!assessmentClass || filterCode)
+      ? undefined
+      : pageLabel,
+  );
+  const issue = error;
+  const reportPage = active === "week" || active === "export";
+  const setupField =
+    draft.error instanceof ApiError ? draft.error.field : undefined;
+  const needsTimetable =
+    !scheduled || setupField === "schedule" || setupField === "year";
+  const hasClasses =
+    saved && assessmentClasses.length > 0 && setupField !== "year";
+  const nearestDraft = Object.keys(config.data?.draftGrades ?? {})
+    .map(Number)
+    .filter((n) => n !== week && config.data?.draftGrades?.[n]?.length)
+    .sort((a, b) => Math.abs(a - week) - Math.abs(b - week))[0];
+  const weekPicker = (
+    <Choice
+      label="Tuần học"
+      className={
+        active === "timetable"
+          ? "max-sm:w-full data-[size=default]:h-10"
+          : undefined
       }
+      disabled={busy || uploading}
+      options={weeks}
+      value={week - 1}
+      change={async (i) => {
+        if (!(await canLeave())) return;
+        const nextGrade = resolveGrade(gradeOptions(config.data, i + 1), grade);
+        setWeek(i + 1);
+        setSelectedGrade(nextGrade);
+        remember(year, i + 1, undefined, nextGrade);
+        save.reset();
+      }}
+    />
+  );
+  const guideContext = { year, week, grade, code: filterCode };
+  const guideTopic =
+    active === "utilities" ? "week" : active === "goals" ? "classes" : active;
+  return (
+    <WorkspaceContext
+      guide={guideContext}
+      navigate={(id) => void navigate(id, true)}
     >
-      <PageNavigation.Provider value={(id) => void navigate(id, true)}>
-        {config.data && active !== "assistant" && (
-          <QuickChat
-            key={base}
-            base={base}
-            week={week}
-            config={config.data}
-            grade={grade}
-            dirty={edits || setup || busy || uploading}
-            setBusy={setUploading}
-            openFiles={openFiles}
-            onNavigate={(id, code, w) => void navigate(id, true, "", code, w)}
-            onOpenAssistant={async (history, text) => {
-              if (!(await canLeave())) return false;
-              const next = history.at(-1)?.answer.week ?? week;
-              transfer({ base, history, text });
-              chooseClass("");
-              setWeek(next);
-              remember(year, next, "assistant");
-              setCurrentPage("assistant");
-              window.scrollTo(0, 0);
-              return true;
-            }}
-          />
-        )}
+      <AppLayout
+        navigation={{
+          items: items.filter(
+            (i) => i.id !== "homeroom" || config.data?.homeroomClass,
+          ),
+          active: ["students", "settings"].includes(active)
+            ? "classes"
+            : ["files", "timetable", "week", "export"].includes(active)
+              ? "utilities"
+              : active,
+          onSelect: (id) => navigate(id, true),
+        }}
+        yearSelector={yearSelector}
+        actions={
+          <>
+            {config.data && active !== "assistant" && (
+              <QuickChat
+                inHeader={["home", "students", "timetable"].includes(active)}
+                key={base}
+                base={base}
+                week={week}
+                config={config.data}
+                grade={grade}
+                dirty={edits || setup || busy || uploading}
+                setBusy={setUploading}
+                openFiles={openFiles}
+                onNavigate={(id, code, w) =>
+                  void navigate(id, true, "", code, w)
+                }
+                onOpenAssistant={async (history, text) => {
+                  if (!(await canLeave())) return false;
+                  const next = history.at(-1)?.answer.week ?? week;
+                  transfer({ base, history, text });
+                  chooseClass("");
+                  setWeek(next);
+                  remember(year, next, "assistant");
+                  setCurrentPage("assistant");
+                  window.scrollTo(0, 0);
+                  return true;
+                }}
+              />
+            )}
+            {active !== "help" && (
+              <HelpPanel topic={guideTopic} context={guideContext} />
+            )}
+            <ThemePicker compact />
+            <span aria-hidden className="mx-1 h-5 w-px bg-border" />
+            <AccountProfile
+              user={user}
+              disabled={loggingOut || uploading}
+              onLogout={async () => {
+                if (await canLeave()) logout();
+              }}
+            />
+          </>
+        }
+      >
+        <Dialog
+          open={!!blockedSetup}
+          onOpenChange={(open) => {
+            if (!open) setBlockedSetup(undefined);
+          }}
+        >
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Có thay đổi chưa lưu</DialogTitle>
+              <DialogDescription>
+                {blockedSetup === "settings"
+                  ? "Hãy lưu thay đổi năm học trước khi xếp lịch dạy."
+                  : "Hãy lưu lịch dạy trước khi sửa năm học."}
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button
+                variant="outline"
+                onClick={() => setBlockedSetup(undefined)}
+              >
+                Ở lại
+              </Button>
+              <Button
+                onClick={() => {
+                  if (blockedSetup) setPage(blockedSetup);
+                  setBlockedSetup(undefined);
+                  window.scrollTo(0, 0);
+                }}
+              >
+                {blockedSetup === "settings"
+                  ? "Về thiết lập năm học"
+                  : "Về thời khóa biểu"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
         <div className="grid min-w-0 gap-5">
           <Dialog
             open={!!pendingYear}
@@ -662,69 +802,57 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
                       : undefined
               }
               actions={
-                <>
-                  <Choice
-                    label="Tuần học"
-                    disabled={busy || uploading}
-                    options={weeks}
-                    value={week - 1}
-                    change={async (i) => {
-                      if (!(await canLeave())) return;
-                      const nextGrade = resolveGrade(
-                        gradeOptions(config.data, i + 1),
-                        grade,
-                      );
-                      setWeek(i + 1);
-                      setSelectedGrade(nextGrade);
-                      remember(year, i + 1, undefined, nextGrade);
-                      save.reset();
-                    }}
-                  />
-                  {scheduled &&
-                    ["week", "export", "utilities"].includes(active) && (
-                      <SubmissionOverview
-                        base={base}
-                        year={year}
-                        disabled={busy || setup || uploading}
-                        grades={[
-                          ...new Set([
-                            ...grades,
-                            ...Object.values(
-                              config.data?.draftGrades ?? {},
-                            ).flat(),
-                          ]),
-                        ].sort()}
-                        week={week}
-                        choose={async (next) => {
-                          if (!(await canLeave())) return;
-                          setCategory(undefined);
-                          setSelectedGrade(
-                            resolveGrade(
-                              gradeOptions(config.data, next),
-                              grade,
-                            ),
-                          );
-                          setWeek(next);
-                          save.reset();
-                          setCurrentPage("export");
-                          remember(year, next, "export");
-                          window.scrollTo(0, 0);
-                        }}
-                      />
-                    )}
-                </>
+                active !== "timetable" && (
+                  <>
+                    {weekPicker}
+                    {scheduled &&
+                      ["week", "export", "utilities"].includes(active) && (
+                        <SubmissionOverview
+                          base={base}
+                          year={year}
+                          disabled={busy || setup || uploading}
+                          grades={[
+                            ...new Set([
+                              ...grades,
+                              ...Object.values(
+                                config.data?.draftGrades ?? {},
+                              ).flat(),
+                            ]),
+                          ].sort()}
+                          week={week}
+                          choose={async (next) => {
+                            if (!(await canLeave())) return;
+                            setCategory(undefined);
+                            setSelectedGrade(
+                              resolveGrade(
+                                gradeOptions(config.data, next),
+                                grade,
+                              ),
+                            );
+                            setWeek(next);
+                            save.reset();
+                            setCurrentPage("export");
+                            remember(year, next, "export");
+                            window.scrollTo(0, 0);
+                          }}
+                        />
+                      )}
+                  </>
+                )
               }
             />
           )}
           {!studentPage &&
             saved &&
             !config.data?.firstMonday &&
+            active !== "help" &&
             active !== "settings" && (
               <Notice tone="warning" title="Chưa xác định ngày bắt đầu tuần 1">
                 Chọn ngày bắt đầu tuần 1 để tính tuần học theo lịch của trường.
                 <Button variant="link" onClick={() => navigate("settings")}>
                   Cập nhật ngày bắt đầu
                 </Button>
+                <HelpPanel inline topic="settings" />
               </Notice>
             )}
           {issue && (
@@ -744,7 +872,7 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
                 year={year}
                 week={week}
                 configured={saved && !classDirty}
-                scheduled={scheduled && !scheduleDirty}
+                scheduled={!needsTimetable && !scheduleDirty}
                 hasPPCT={grades.some((g) => !!filesByGrade[g]?.ppct)}
                 grades={grades}
                 complete={complete}
@@ -754,7 +882,7 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
                 }
                 exported={currentJobs.filter((j) => j?.ready).length}
                 singleIssue={
-                  scheduled && !plan
+                  scheduled && !plan && !needsTimetable
                     ? draft.error
                       ? "Chưa tải được lịch tuần."
                       : "Đang kiểm tra lịch…"
@@ -773,20 +901,26 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
                 }
                 dirty={edits}
                 output={output}
-                next={
-                  active === "files" && saved && !setup
-                    ? plans[grade]
-                      ? "week"
-                      : "timetable"
-                    : undefined
+                showPreview={
+                  active === "files" && saved && !setup && !!plans[grade]
                 }
                 uploading={uploading}
               />
             )}
-          {config.isPending ? (
-            <p role="status">Đang tải…</p>
+          {active === "help" ? (
+            <HelpCenter
+              key={base + helpEntry}
+              context={guideContext}
+              topic={currentRoute.child ?? ""}
+            />
+          ) : config.isPending ? (
+            <PageState inline loading="Đang tải dữ liệu năm học…" />
           ) : config.isError ? (
-            <Button onClick={() => config.refetch()}>Thử lại</Button>
+            <PageState
+              inline
+              error={config.error}
+              retry={() => void config.refetch()}
+            />
           ) : (
             <>
               {active === "goals" && <Goals onNavigate={navigate} />}
@@ -860,6 +994,7 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
                 <div hidden={active !== "timetable"} className="min-w-0">
                   <PlanForm
                     key={base + "timetable"}
+                    weekPicker={active === "timetable" ? weekPicker : undefined}
                     year={year}
                     config={config.data}
                     submit={saveYear.mutateAsync}
@@ -893,12 +1028,15 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
                     title="Quản lý lớp học"
                     breadcrumb={["Trang chủ", "Lớp học", "Quản lý lớp học"]}
                   />
-                  <Notice
-                    tone="warning"
+                  <EmptyState
+                    kind="filter"
                     title="Không tìm thấy lớp trong năm học này"
+                    description="Hãy quay lại danh sách lớp để chọn lớp đang hoạt động."
                   >
-                    Hãy quay lại danh sách lớp để chọn lớp đang hoạt động.
-                  </Notice>
+                    <Button onClick={() => navigate("classes", true)}>
+                      Danh sách lớp
+                    </Button>
+                  </EmptyState>
                 </>
               ) : (
                 active === "students" && (
@@ -949,20 +1087,12 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
                   onClassChange={filterClass}
                 />
               )}
-              {(active === "assessments" ||
-                active === "paper" ||
-                active === "results") && (
+              {(active === "assessments" || active === "results") && (
                 <section className="grid min-w-0 gap-5">
-                  {active === "paper" && (
-                    <PageHeader
-                      title="Chấm bài giấy"
-                      breadcrumb={["Trang chủ", "Chấm bài giấy"]}
-                    />
-                  )}
                   {active === "results" ? (
                     saved ? (
                       <Results
-                        key={base + filterCode}
+                        key={base}
                         base={base}
                         classCode={filterCode}
                         classes={assessmentClasses}
@@ -974,38 +1104,26 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
                           title="Kết quả thi"
                           breadcrumb={["Trang chủ", "Kết quả"]}
                         />
-                        <Card>
-                          <CardContent className="grid gap-2 py-10 text-center">
-                            <h2 className="text-lg font-semibold">
-                              Chưa có năm học
-                            </h2>
-                            <p className="text-sm text-muted-foreground">
-                              Tạo năm học trước để xem kết quả của các lớp.
-                            </p>
-                            <Button
-                              className="mx-auto"
-                              onClick={() => navigate("settings")}
-                            >
-                              Thiết lập năm học <ArrowRight aria-hidden />
-                            </Button>
-                          </CardContent>
-                        </Card>
+                        <EmptyState
+                          kind="calendar"
+                          title="Chưa có năm học"
+                          description="Tạo năm học trước để xem kết quả của các lớp."
+                          help={<HelpPanel inline topic="settings" />}
+                        >
+                          <Button onClick={() => navigate("settings")}>
+                            Thiết lập năm học <ArrowRight aria-hidden />
+                          </Button>
+                        </EmptyState>
                       </>
                     )
                   ) : (
                     <ExamLibrary
-                      paper={active === "paper"}
                       onOpenExams={() => navigate("assessments", true)}
                       shortcut={params.get("open") ?? ""}
                       key={base + filterCode + active + examEntry}
                       base={base}
                       classCode={filterCode}
                       classes={assessmentClasses}
-                      onShare={(code) => {
-                        chooseClass(code);
-                        stageParam("section", "assign");
-                        void navigate("students");
-                      }}
                     />
                   )}
                 </section>
@@ -1030,7 +1148,7 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
                       : 0)
                   }
                   plan={plans[grade]}
-                  onSettings={() => navigate("timetable")}
+                  onTimetable={() => navigate("timetable")}
                   busy={uploading}
                   setBusy={setUploading}
                   refresh={async () => {
@@ -1045,46 +1163,70 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
                   }}
                 />
               )}
-              {!scheduled &&
-                (active === "week" ||
-                  active === "export" ||
-                  (!saved && active === "timetable")) && (
-                  <Empty className="border">
-                    <EmptyHeader>
-                      <EmptyMedia variant="icon">
-                        <CalendarDays aria-hidden />
-                      </EmptyMedia>
-                      <EmptyTitle>
-                        <h2 className="text-xl">Chưa có thời khóa biểu</h2>
-                      </EmptyTitle>
-                      <EmptyDescription>
-                        Thêm lớp và lưu lịch dạy để xem trước báo giảng. Khi đủ
-                        tài liệu, bạn có thể xuất Word.
-                      </EmptyDescription>
-                    </EmptyHeader>
-                    <EmptyContent>
-                      <Button
-                        onClick={() =>
-                          navigate(saved ? "timetable" : "settings")
-                        }
-                      >
-                        {saved ? "Xếp lịch dạy" : "Thiết lập năm học"}
-                      </Button>
-                      <Button variant="link" onClick={() => navigate("files")}>
-                        Mở thư viện tài liệu
-                      </Button>
-                    </EmptyContent>
-                  </Empty>
-                )}
-              {!studentPage && active !== "goals" && scheduled && !plan && (
-                <p role="status">
-                  {draft.error ? (
-                    <Button onClick={() => draft.refetch()}>Thử lại</Button>
-                  ) : (
-                    "Đang tải lịch…"
+              {((needsTimetable && reportPage) ||
+                (!saved && active === "timetable")) && (
+                <EmptyState
+                  kind="calendar"
+                  title={
+                    !saved || setupField === "year"
+                      ? "Chưa thiết lập năm học"
+                      : !hasClasses
+                        ? "Chưa có lớp học"
+                        : "Tuần " + week + " chưa có lịch dạy"
+                  }
+                  description={
+                    hasClasses
+                      ? "Chưa có lịch dạy chung hoặc lịch riêng cho tuần này. Hãy xếp và lưu các tiết dạy để ghép lớp với bài trong PPCT. Các tài liệu đã tải lên vẫn được giữ."
+                      : "Thiết lập năm học và thêm lớp trước khi xếp lịch dạy."
+                  }
+                  help={
+                    <HelpPanel
+                      inline
+                      topic={hasClasses ? "timetable" : "settings"}
+                    />
+                  }
+                >
+                  <Button
+                    onClick={() =>
+                      navigate(hasClasses ? "timetable" : "settings")
+                    }
+                  >
+                    {hasClasses
+                      ? "Xếp lịch dạy"
+                      : saved && setupField !== "year"
+                        ? "Tạo lớp học"
+                        : "Thiết lập năm học"}
+                  </Button>
+                  {nearestDraft && (
+                    <Button
+                      variant="outline"
+                      onClick={() =>
+                        navigate("week", false, "", "", nearestDraft)
+                      }
+                    >
+                      Mở tuần {nearestDraft} đã lưu
+                    </Button>
                   )}
-                </p>
+                  <Button variant="outline" onClick={() => navigate("files")}>
+                    Mở thư viện tài liệu
+                  </Button>
+                </EmptyState>
               )}
+              {reportPage &&
+                !needsTimetable &&
+                !plan &&
+                (draft.error ? (
+                  <PageState
+                    inline
+                    error={draft.error}
+                    retry={() => void draft.refetch()}
+                  />
+                ) : (
+                  <PageState
+                    inline
+                    loading={"Đang tải lịch tuần " + week + "…"}
+                  />
+                ))}
               {plan && (active === "week" || edits) && (
                 <div hidden={active !== "week"} className="min-w-0">
                   <PlanForm
@@ -1115,8 +1257,8 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
             </>
           )}
         </div>
-      </PageNavigation.Provider>
-    </AppLayout>
+      </AppLayout>
+    </WorkspaceContext>
   );
 }
 

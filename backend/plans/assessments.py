@@ -557,7 +557,7 @@ def student_action(request):
                 item["attempt"]["retakeReason"] = grant.reason
             if visible:
                 item["attempt"].update(score=at.score, maxScore=at.max_score)
-            reveal = graded and ended and test.show_answers
+            reveal = graded and test.show_answers and (ended or test.answers_on_grade)
             item["questions"] = questions(test, reveal=reveal)
             if reveal and not test.show_explanations:
                 for question in item["questions"]:
@@ -572,7 +572,7 @@ def shared_exam(request):
         key = UUID(request.POST.get("shareId", ""))
     except ValueError:
         return error("Liên kết không hợp lệ.", 400)
-    test = Assessment.objects.filter(share_id=key, status__in=["published", "closed"]).first()
+    test = Assessment.objects.filter(roster__class_code__isnull=False, share_id=key, status__in=["published", "closed"]).first()
     if not test:
         return error("Đề chưa mở hoặc liên kết không còn hiệu lực.", 404)
     data = summary(test)

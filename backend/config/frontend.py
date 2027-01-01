@@ -6,8 +6,8 @@ class FrontendMiddleware(WhiteNoiseMiddleware):
 
     def __call__(self, request):
         if request.path_info.split("/", 2)[1] in {
-            "assistant", "terms", "privacy", "licenses", "home", "classes", "students", "assessments",
-            "practice", "results", "paper", "homeroom", "timetable", "utilities",
+            "help", "assistant", "terms", "privacy", "licenses", "home", "classes", "students", "assessments",
+            "practice", "results", "homeroom", "timetable", "utilities",
             "settings", "files", "week", "export", "goals",
         }:
             return self.serve(self.files["/"], request)

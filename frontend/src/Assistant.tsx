@@ -1,5 +1,13 @@
+import { Section } from "./components/shared/Section";
+import { NotebookPen } from "lucide-react";
+import { hasSchedule } from "./gradeStatus";
+import { PageHeader } from "./components/layout/PageChrome";
+import { EmptyState } from "./components/shared/EmptyState";
+import { HelpPanel } from "./HelpCenter";
+import { AnswerText } from "./AnswerText";
+import { ChatHistory, Upcoming } from "./ChatExtras";
 import { useRef, useState } from "react";
-import { CalendarDays, FileUp, Send, Sparkles, Bell } from "lucide-react";
+import { CalendarDays, FileUp, Send, Bell } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./lib/api";
 import { Notice } from "./Notice";
@@ -25,7 +33,7 @@ type Props = {
   classes: string[];
   grade: number;
   setBusy: (v: boolean) => void;
-  openFiles: (g: number, k: 0 | 1 | 2) => void;
+  openFiles: (g: number, k: 0 | 1 | 2, week?: number) => void;
   onWeek: (n: number) => void;
   onNavigate: (id: string, code?: string, week?: number) => void;
 };
@@ -63,7 +71,7 @@ export function SetupHelp({
               variant="outline"
               onClick={() =>
                 page === "files" && grade
-                  ? openFiles(grade, category ?? 0)
+                  ? openFiles(grade, category ?? 0, answer.week)
                   : onNavigate(page, code, answer.week)
               }
             >
@@ -82,13 +90,17 @@ export function SetupHelp({
     </div>
   );
 }
+type EventDraft = { title: string; starts: string; code: string };
 export type Answer = {
+  intent?: string;
+  draft?: EventDraft;
   fixes?: Fix[];
   message: string;
   week: number;
   grade?: number;
   tool: string;
   code: string;
+  details?: { url: string; label: string }[];
   links?: { url: string; label: string }[];
   summary?: { first: string; last: string; slots: { off: boolean }[] };
 };
@@ -107,33 +119,49 @@ function form(values: Record<string, string>) {
   for (const [k, v] of Object.entries(values)) data.set(k, v);
   return data;
 }
-export function chatForm(message: string, week: number, previous?: Answer) {
-  const data = form({ message, week: String(week) });
-  if (previous?.tool === "report") {
-    data.set("previousTool", previous.tool);
+export function chatForm(message: string, week: number, history: Conversation) {
+  const previous = history.at(-1)?.answer;
+  const data = form({
+    message,
+    week: String(week),
+  });
+  if (previous) {
+    data.set("previousTool", previous.intent || previous.tool);
     if (previous.grade) data.set("previousGrade", String(previous.grade));
     if (previous.code) data.set("previousCode", previous.code);
   }
   return data;
 }
-function Agenda({ base, classes }: { base: string; classes: string[] }) {
+function Agenda({
+  base,
+  classes,
+  draft,
+}: {
+  base: string;
+  classes: string[];
+  draft?: EventDraft;
+}) {
+  const scopes = ["", "1", "2", "3", "4", "5", ...classes];
   const path = base + "calendar/";
   const client = useQueryClient();
   const query = useQuery({
     queryKey: [path],
     queryFn: () => api<{ events: EventItem[] }>(path),
   });
-  const [kind, setKind] = useState(0),
-    [scope, setScope] = useState(0),
-    [starts, start] = useState(""),
+  const [kind, setKind] = useState(draft ? 3 : 0),
+    [scope, setScope] = useState(
+      Math.max(0, scopes.indexOf(draft?.code ?? "")),
+    ),
+    [starts, start] = useState(draft?.starts ?? ""),
     [ends, end] = useState(""),
-    [title, name] = useState(""),
+    [title, name] = useState(draft?.title ?? ""),
     [notes, note] = useState("");
   const save = useMutation({
     mutationFn: (values: Record<string, string>) =>
       api<{ events: EventItem[] }>(path, form(values)),
     onSuccess: (data, v) => {
       client.setQueryData([path], data);
+      void client.invalidateQueries({ queryKey: [base + "chat/upcoming/"] });
       if (v.action === "add") {
         name("");
         note("");
@@ -142,10 +170,8 @@ function Agenda({ base, classes }: { base: string; classes: string[] }) {
       }
     },
   });
-  const scopes = ["", "1", "2", "3", "4", "5", ...classes];
   return (
-    <Card className="grid gap-3 px-4">
-      <h2 className="font-semibold">Lịch và nhắc việc</h2>
+    <Section icon={CalendarDays} title="Lịch và nhắc việc">
       <div className="flex flex-wrap gap-2">
         <Choice
           label="Loại sự kiện"
@@ -250,7 +276,7 @@ function Agenda({ base, classes }: { base: string; classes: string[] }) {
           </Button>
         </div>
       ))}
-    </Card>
+    </Section>
   );
 }
 type Parsed = { key: string; kind: string; file: File };
@@ -368,7 +394,12 @@ export function Assistant(props: Props) {
   const last = props.initial?.at(-1)?.answer;
   const [text, write] = useState(props.initialText ?? ""),
     [history, update] = useState<Conversation>(props.initial ?? []),
-    [panel, show] = useState(last?.tool ?? ""),
+    [panel, show] = useState(
+      last?.tool ??
+        (new URLSearchParams(location.search).get("open") === "calendar"
+          ? "calendar"
+          : ""),
+    ),
     [grade, choose] = useState(last?.grade ?? props.grade),
     [code, select] = useState(last?.code || classes[0] || ""),
     [loading, lock] = useState(false);
@@ -376,7 +407,7 @@ export function Assistant(props: Props) {
   const latest = history.at(-1)?.answer;
   const ask = useMutation({
     mutationFn: (message: string) =>
-      api<Answer>(base + "chat/", chatForm(message, week, latest)),
+      api<Answer>(base + "chat/", chatForm(message, week, history)),
     onSuccess: (answer, question) => {
       update((old) => [...old.slice(-29), { question, answer }]);
       if (answer.week !== week) onWeek(answer.week);
@@ -395,247 +426,278 @@ export function Assistant(props: Props) {
   const askWeek = () => ask.mutate("Lịch tuần " + week);
   const report = () => ask.mutate("Báo giảng tuần " + week + " khối " + grade);
   return (
-    <section className="mx-auto grid w-full max-w-4xl min-w-0 gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="flex items-center gap-2 text-2xl font-semibold">
-          <Sparkles className="text-primary" aria-hidden />
-          Trợ lý giáo viên
-        </h1>
-        <Choice
-          label="Tuần học"
-          options={Array.from({ length: 35 }, (_, i) => "Tuần " + (i + 1))}
-          value={week - 1}
-          disabled={busy}
-          change={(i) => ask.mutate("Lịch tuần " + (i + 1))}
-        />
-      </div>
-      {!config.year ? (
-        <Notice tone="warning" title="Chưa thiết lập năm học">
-          Chọn ngày bắt đầu và tạo lớp trên trang chi tiết.
-          <Button onClick={() => onNavigate("settings")}>
-            Thiết lập năm học
-          </Button>
-        </Notice>
-      ) : (
-        <>
-          <Card className="min-w-0 gap-4 px-4">
-            <div
-              ref={log}
-              role="log"
-              aria-label="Hội thoại"
-              className="grid max-h-[55dvh] min-w-0 gap-4 overflow-auto p-1"
-            >
-              {!history.length && (
-                <div className="py-5">
-                  <h2 className="mb-2 text-xl font-medium">
-                    Thầy cô cần chuẩn bị gì cho tuần {week}?
-                  </h2>
-                  <p className="text-muted-foreground">
-                    Hỏi lịch dạy, xem bài chưa nộp hoặc tạo báo giảng từ tài
-                    liệu của thầy cô.
-                  </p>
-                </div>
-              )}
-              {history.map(({ question, answer: a }, i) => {
-                const suggestions = holidays(a);
-                return (
-                  <div
-                    key={i}
-                    className="grid min-w-0 gap-2 leading-6 wrap-anywhere"
-                  >
-                    <div className="ml-auto rounded-xl bg-muted px-3 py-2">
-                      {question}
-                    </div>
-                    {a.summary && (
-                      <strong className="text-primary">
-                        {a.summary.slots.filter((s) => !s.off).length} tiết dạy
-                        · {a.summary.slots.filter((s) => s.off).length} tiết
-                        nghỉ
-                      </strong>
-                    )}
-                    <p className="whitespace-pre-wrap">{a.message}</p>
-                    {!!suggestions.length && (
-                      <p>
-                        Ngày lễ gợi ý, cần xác nhận · {suggestions.join(", ")}
-                      </p>
-                    )}
-                    {a.links?.map((l) => (
-                      <a
-                        key={l.url}
-                        href={l.url}
-                        className="text-primary underline"
-                      >
-                        Tải {l.label}
-                      </a>
-                    ))}
-                  </div>
-                );
-              })}
-              {latest && panel === latest.tool && (
-                <SetupHelp answer={latest} {...props} />
-              )}
-              {panel === "report" && (
-                <ChatReport
-                  {...props}
-                  grade={grade}
-                  busy={busy}
-                  refresh={report}
-                  changeGrade={(g) =>
-                    ask.mutate("Báo giảng tuần " + week + " khối " + g)
-                  }
-                  setBusy={(v) => {
-                    lock(v);
-                    props.setBusy(v);
-                  }}
-                />
-              )}
-            </div>
-            {ask.error && <p role="alert">{ask.error.message}</p>}
-            {ask.isPending && <p role="status">Đang tra cứu…</p>}
-            <div className="flex flex-wrap gap-2">
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={busy}
-                onClick={askWeek}
-              >
-                <CalendarDays />
-                Lịch tuần {week}
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={busy}
-                onClick={() => ask.mutate("Ai chưa nộp bài?")}
-              >
-                Bài chưa nộp
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={busy}
-                onClick={() => ask.mutate("Báo giảng tuần " + week)}
-              >
-                <FileUp />
-                Tạo báo giảng
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={busy}
-                onClick={() => show("calendar")}
-              >
-                <Bell />
-                Lịch và nhắc việc
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={busy}
-                onClick={() => show("notice")}
-              >
-                Thông báo lớp
-              </Button>
-            </div>
-            <div className="flex items-end gap-2">
-              <Textarea
-                value={text}
-                maxLength={2000}
-                disabled={busy}
-                aria-label="Câu hỏi cho trợ lý"
-                placeholder="Ví dụ, thứ Tư tuần sau dạy lớp nào?"
-                onChange={(e) => write(e.target.value)}
-                onKeyDown={(e) => {
-                  if (
-                    e.key === "Enter" &&
-                    !e.shiftKey &&
-                    !e.nativeEvent.isComposing
-                  ) {
-                    e.preventDefault();
-                    if (text.trim()) ask.mutate(text.trim());
+    <section className="grid min-w-0 gap-5">
+      <PageHeader
+        breadcrumb={["Trang chủ", "Trợ lý"]}
+        title="Trợ lý giáo viên"
+        actions={
+          <>
+            {config.year && (
+              <ChatHistory
+                base={base}
+                busy={busy}
+                history={history}
+                restore={(turns) => {
+                  update(turns);
+                  write("");
+                  show("");
+                  ask.reset();
+                  const a = turns.at(-1)?.answer;
+                  if (a) {
+                    onWeek(a.week);
+                    choose(a.grade ?? props.grade);
+                    select(a.code || classes[0] || "");
                   }
                 }}
               />
-              <Button
-                disabled={busy || !text.trim()}
-                onClick={() => ask.mutate(text.trim())}
-              >
-                <Send />
-                Gửi
-              </Button>
+            )}
+            <Choice
+              label="Tuần học"
+              options={Array.from({ length: 35 }, (_, i) => "Tuần " + (i + 1))}
+              value={week - 1}
+              disabled={busy}
+              change={(i) => ask.mutate("Lịch tuần " + (i + 1))}
+            />
+          </>
+        }
+      />
+      {!config.year && (
+        <EmptyState
+          compact
+          kind="calendar"
+          title="Chưa thiết lập năm học"
+          description="Chọn ngày bắt đầu và tạo lớp trên trang chi tiết."
+          help={<HelpPanel inline topic="settings" />}
+        >
+          <Button onClick={() => onNavigate("settings")}>
+            Thiết lập năm học
+          </Button>
+        </EmptyState>
+      )}
+      <Card className="min-w-0 gap-4 px-4">
+        <div
+          ref={log}
+          role="log"
+          aria-label="Hội thoại"
+          className="grid max-h-[55dvh] min-w-0 gap-4 overflow-auto p-1"
+        >
+          {!history.length && (
+            <div className="py-5">
+              <h2 className="mb-2 text-xl font-medium">
+                Thầy cô cần hỗ trợ gì hôm nay?
+              </h2>
+              <p className="text-muted-foreground">
+                Tra cứu học sinh, lớp học, lịch dạy và đề thi. Thầy cô cũng có
+                thể xem bài chưa nộp hoặc tạo báo giảng.
+              </p>
+              {config.year && <Upcoming base={base} />}
             </div>
-            <div className="flex items-center justify-between text-xs text-muted-foreground">
-              Hội thoại chỉ lưu trong trang này.
-              <Button
-                variant="link"
-                disabled={busy}
-                onClick={() => {
-                  update([]);
-                  show("");
-                  ask.reset();
-                }}
+          )}
+          {history.map(({ question, answer: a }, i) => {
+            const suggestions = holidays(a);
+            return (
+              <div
+                key={i}
+                className="grid min-w-0 gap-2 leading-6 wrap-anywhere"
               >
-                Xóa hội thoại
-              </Button>
-            </div>
-          </Card>
-          {panel === "calendar" && <Agenda base={base} classes={classes} />}
-          {panel === "notice" &&
-            (classes.length ? (
-              <>
-                <Choice
-                  label="Lớp nhận thông báo"
-                  options={classes}
-                  value={classes.indexOf(code)}
-                  change={(i) => select(classes[i])}
-                />
-                {config.studentCounts?.[code] ? (
-                  <Announcements key={code} base={base} classCode={code} />
-                ) : (
-                  <Notice
-                    tone="warning"
-                    title={"Lớp " + code + " chưa có học sinh"}
-                  >
-                    <Button onClick={() => onNavigate("students", code)}>
-                      Quản lý học sinh · {code}
-                    </Button>
-                  </Notice>
+                <div className="ml-auto rounded-xl bg-muted px-3 py-2">
+                  {question}
+                </div>
+                {a.summary && (
+                  <strong className="text-primary">
+                    {a.summary.slots.filter((s) => !s.off).length} tiết dạy ·{" "}
+                    {a.summary.slots.filter((s) => s.off).length} tiết nghỉ
+                  </strong>
                 )}
-              </>
+                <AnswerText answer={a} />
+                {!!suggestions.length && (
+                  <p>Ngày lễ gợi ý, cần xác nhận · {suggestions.join(", ")}</p>
+                )}
+                {a.links?.map((l) => (
+                  <a
+                    key={l.url}
+                    href={l.url}
+                    className="text-primary underline"
+                  >
+                    Tải {l.label}
+                  </a>
+                ))}
+              </div>
+            );
+          })}
+          {latest && panel === latest.tool && (
+            <SetupHelp answer={latest} {...props} />
+          )}
+          {panel === "report" && (
+            <ChatReport
+              {...props}
+              grade={grade}
+              busy={busy}
+              refresh={report}
+              changeGrade={(g) =>
+                ask.mutate("Báo giảng tuần " + week + " khối " + g)
+              }
+              setBusy={(v) => {
+                lock(v);
+                props.setBusy(v);
+              }}
+            />
+          )}
+        </div>
+        {ask.error && <p role="alert">{ask.error.message}</p>}
+        {ask.isPending && <p role="status">Đang tra cứu…</p>}
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" disabled={busy} onClick={askWeek}>
+            <CalendarDays />
+            Lịch tuần {week}
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={busy}
+            onClick={() => ask.mutate("Ai chưa nộp bài?")}
+          >
+            Bài chưa nộp
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={busy}
+            onClick={() => ask.mutate("Báo giảng tuần " + week)}
+          >
+            <FileUp />
+            Tạo báo giảng
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={busy}
+            onClick={() => show("calendar")}
+          >
+            <Bell />
+            Lịch và nhắc việc
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={busy}
+            onClick={() => show("notice")}
+          >
+            Thông báo lớp
+          </Button>
+        </div>
+        <div className="flex items-end gap-2">
+          <Textarea
+            value={text}
+            maxLength={2000}
+            disabled={busy}
+            aria-label="Câu hỏi cho trợ lý"
+            placeholder="Ví dụ, thứ Tư tuần sau dạy lớp nào?"
+            onChange={(e) => write(e.target.value)}
+            onKeyDown={(e) => {
+              if (
+                e.key === "Enter" &&
+                !e.shiftKey &&
+                !e.nativeEvent.isComposing
+              ) {
+                e.preventDefault();
+                if (text.trim()) ask.mutate(text.trim());
+              }
+            }}
+          />
+          <Button
+            disabled={busy || !text.trim()}
+            onClick={() => ask.mutate(text.trim())}
+          >
+            <Send />
+            Gửi
+          </Button>
+        </div>
+        <div className="flex items-center justify-between text-xs text-muted-foreground">
+          Chọn Lịch sử để lưu bản sao.
+          <Button
+            variant="link"
+            disabled={busy}
+            onClick={() => {
+              update([]);
+              write("");
+              show("");
+              ask.reset();
+            }}
+          >
+            Xóa hội thoại
+          </Button>
+        </div>
+      </Card>
+      {panel === "calendar" && (
+        <Agenda
+          key={latest?.message + String(history.length)}
+          base={base}
+          classes={classes}
+          draft={latest?.draft}
+        />
+      )}
+      {panel === "notice" &&
+        (classes.length ? (
+          <>
+            <Choice
+              label="Lớp nhận thông báo"
+              options={classes}
+              value={classes.indexOf(code)}
+              change={(i) => select(classes[i])}
+            />
+            {config.studentCounts?.[code] ? (
+              <Announcements key={code} base={base} classCode={code} />
             ) : (
-              <Notice tone="warning" title="Chưa có lớp nhận thông báo">
-                <Button onClick={() => onNavigate("settings")}>Tạo lớp</Button>
-              </Notice>
-            ))}
-          {panel === "results" && (
-            <Button onClick={() => onNavigate("results", latest?.code)}>
-              Xem kết quả
-            </Button>
-          )}
-          {panel === "review" && latest && (
-            <Review key={history.length} source={latest.message} />
-          )}
-          {panel === "files" && !latest?.fixes?.length && (
-            <Button onClick={() => props.openFiles(grade, 1)}>
-              Thư viện tài liệu
-            </Button>
-          )}
-          {(panel === "week" || panel === "report") && (
-            <div className="flex flex-wrap gap-2">
-              <Button variant="outline" onClick={() => onNavigate("week")}>
-                Xem trước tuần {week}
-              </Button>
-              <Button variant="outline" onClick={() => onNavigate("timetable")}>
-                Thời khóa biểu
-              </Button>
-              {latest?.code && (
-                <Button onClick={() => onNavigate("students", latest.code)}>
-                  Mở lớp {latest.code}
+              <EmptyState
+                compact
+                kind="classes"
+                title={"Lớp " + code + " chưa có học sinh"}
+                help={<HelpPanel inline topic="students" />}
+              >
+                <Button onClick={() => onNavigate("students", code)}>
+                  Quản lý học sinh · {code}
                 </Button>
-              )}
-            </div>
+              </EmptyState>
+            )}
+          </>
+        ) : (
+          <EmptyState
+            compact
+            kind="classes"
+            title="Chưa có lớp nhận thông báo"
+            help={<HelpPanel inline topic="classes" />}
+          >
+            <Button onClick={() => onNavigate("settings")}>Tạo lớp</Button>
+          </EmptyState>
+        ))}
+      {panel === "results" && (
+        <Button onClick={() => onNavigate("results", latest?.code)}>
+          Xem kết quả
+        </Button>
+      )}
+      {panel === "review" && latest && (
+        <Review key={history.length} source={latest.message} />
+      )}
+      {panel === "files" && !latest?.fixes?.length && (
+        <Button onClick={() => props.openFiles(grade, 1)}>
+          Thư viện tài liệu
+        </Button>
+      )}
+      {(panel === "week" || panel === "report") && (
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => onNavigate("week")}>
+            Xem trước tuần {week}
+          </Button>
+          <Button variant="outline" onClick={() => onNavigate("timetable")}>
+            Thời khóa biểu
+          </Button>
+          {latest?.code && (
+            <Button onClick={() => onNavigate("students", latest.code)}>
+              Mở lớp {latest.code}
+            </Button>
           )}
-        </>
+        </div>
       )}
     </section>
   );
@@ -656,8 +718,11 @@ function Review({ source }: { source: string }) {
       .join("\n\n"),
   );
   return (
-    <Card className="px-4">
-      <h2>Phiếu ôn tập · Kiểm tra và sửa trước khi tải</h2>
+    <Section
+      icon={NotebookPen}
+      title="Phiếu ôn tập"
+      summary="Kiểm tra và sửa trước khi tải"
+    >
       <Textarea
         aria-label="Nội dung ôn tập"
         value={draft}
@@ -677,7 +742,7 @@ function Review({ source }: { source: string }) {
       >
         Duyệt và tải phiếu
       </Button>
-    </Card>
+    </Section>
   );
 }
 
@@ -704,10 +769,7 @@ export function ChatReport({
   refresh: () => void;
   changeGrade: (g: number) => void;
 }) {
-  const scheduled =
-    !!config.schedule?.length ||
-    Object.values(config.targets ?? {}).some(Boolean) ||
-    !!config.draftGrades?.[week]?.length;
+  const scheduled = hasSchedule(config, week);
   const path = base + "weeks/" + week + "/overview/";
   const query = useQuery({
     queryKey: [path, "chat"],
@@ -728,9 +790,8 @@ export function ChatReport({
         <p role="alert">Lưu thay đổi trên trang trước khi xuất báo giảng.</p>
       )}
       <>
-        <Card className="grid min-w-0 gap-3 px-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-semibold">Tài liệu · Tuần {week}</h2>
+        <Section icon={FileUp} title={"Tài liệu · Tuần " + week}>
+          <div>
             <Choice
               label="Khối tài liệu"
               options={[1, 2, 3, 4, 5].map((g) => "Khối " + g)}
@@ -750,7 +811,7 @@ export function ChatReport({
             setBusy={setBusy}
             refresh={report}
           />
-        </Card>
+        </Section>
         <Button variant="outline" disabled={busy} onClick={() => setAll(!all)}>
           {all ? "Chỉ khối " + grade : "Chọn nhiều khối để xuất ZIP"}
         </Button>
@@ -777,22 +838,21 @@ export function ChatReport({
               filesByGrade={config.filesByGrade ?? {}}
               template={!!config.files?.template}
               dirty={busy || dirty || query.isFetching}
-              navigate={(id) =>
-                onNavigate(
-                  id === "settings" ? "timetable" : id,
-                  undefined,
-                  week,
-                )
-              }
+              navigate={(id) => onNavigate(id, undefined, week)}
               openFiles={openFiles}
             />
           </>
         ) : (
-          <Notice tone="warning" title={"Khối " + grade + " chưa có lịch dạy"}>
+          <EmptyState
+            compact
+            kind="calendar"
+            title={"Khối " + grade + " chưa có lịch dạy"}
+            help={<HelpPanel inline topic="timetable" />}
+          >
             <Button onClick={() => onNavigate("timetable")}>
               Mở thời khóa biểu
             </Button>
-          </Notice>
+          </EmptyState>
         )}
       </>
     </section>

@@ -122,12 +122,12 @@ try {
   await button(draft,"Soạn câu hỏi").waitFor();
   await teacher.goForward();
   await form.locator("#assessment-title").waitFor();
-  await teacher.context().grantPermissions(["clipboard-read","clipboard-write"]);
-  await button(form,"Copy link thi").click();
-  await teacher.getByText("Đã sao chép liên kết thi.").first().waitFor();
-  const copied=await teacher.evaluate(()=>navigator.clipboard.readText());
+  await teacher.evaluate(()=>{let value="";Object.defineProperty(navigator,"clipboard",{value:{writeText:async text=>{value=text},readText:async()=>value}})});
   await button(form,"Chia sẻ").click();
   const shareLink = await teacher.getByLabel("Liên kết thi",{exact:true}).inputValue();
+  await button(teacher,"Sao chép liên kết").click();
+  await teacher.getByText("Đã sao chép liên kết chung.").first().waitFor();
+  const copied=await teacher.evaluate(()=>navigator.clipboard.readText());
   assert.equal(copied,shareLink);
   await teacher.keyboard.press("Escape");
   const shared = await browser.newPage();
@@ -173,7 +173,13 @@ try {
   await button(form,"Hủy sửa").click();
   assert.equal(await form.getByLabel("Nội dung câu 2").inputValue(),"Where do you play?");
   await button(form,"Thêm câu hỏi").click();
+  const review = form.getByRole("region", {name:"Soạn câu hỏi"});
+  const firstCard = review.locator('[data-slot="card"]').first();
+  await firstCard.getByRole("heading",{name:/^Câu 1:/}).waitFor();
+  await firstCard.getByText(prompt, {exact:true}).waitFor();
+  assert.equal(await review.getByText("Đáp án đúng", {exact:true}).count(), 2);
   await button(form,"Chuyển lên câu 2").click();
+  await firstCard.getByText("Where do you play?", {exact:true}).waitFor();
   await button(form,"Sửa câu 2").click();
   assert.equal(await form.getByLabel("Nội dung câu 2").inputValue(),prompt);
   await button(form,"Xong").click();
@@ -203,10 +209,10 @@ with transaction.atomic():
 `);
   await teacher.reload();
   await button(teacher,"Quay lại thư viện đề thi").click();
-  await button(teacher,"Mở chi tiết").waitFor();
+  await teacher.getByRole("button",{name:/^Mở chi tiết ·/}).waitFor();
   await pair(0);
   const library = await capture(teacher,teacher.getByRole("region",{name:"Thư viện đề thi"}));
-  await button(teacher, "Mở chi tiết").click();
+  await teacher.getByRole("button",{name:/^Mở chi tiết ·/}).click();
   const item = teacher.locator("article").filter({ hasText: title });
   await button(item,"Đổi thời gian").click();
   await button(form,"Lưu bản nháp").click();
@@ -344,10 +350,8 @@ with transaction.atomic():
   const dialog=teacher.locator('[data-slot="dialog-content"]');
   await button(dialog,"Hủy").click();
   await teacher.goto(origin + "?year=2026&step=assessments");
-  await button(teacher,"Chỉnh sửa").click();
-  await dialog.getByText(/Đề đã mở, không thể/).waitFor();
-  await button(dialog,"Hủy").click();
-  await button(teacher,"Nhân bản").click();
+  assert.equal(await button(teacher,"Chỉnh sửa").count(),0);
+  await button(teacher,"Soạn bản sao").click();
   await pair("menu");
   await button(teacher,"Nhân bản thành đề thi").click();
   assert(await button(dialog,"Nhân bản vào lớp này").isDisabled());
@@ -365,7 +369,7 @@ with transaction.atomic():
   await button(teacher,"Đóng đề").click();
   await button(dialog,"Đóng đề").click();
   await dialog.waitFor({state:"hidden"});
-  await button(teacher,"Mở chi tiết").click();
+  await teacher.getByRole("button",{name:/^Mở chi tiết ·/}).click();
   await item.getByText(/Đã đóng/).waitFor();
 
   await teacher.goto(origin + "?year=2026&step=results");
@@ -379,7 +383,6 @@ with transaction.atomic():
   await teacher.getByRole("button", { name: /Tải Excel/ }).click();
   assert.equal((await download).suggestedFilename(), "ket-qua.xlsx");
   await teacher.getByLabel("Tên hoặc mã học sinh").fill("002");
-  await button(teacher, "Áp dụng bộ lọc").click();
   await teacher.getByText(/Chưa có lượt nộp phù hợp/).waitFor();
   await teacher.goto(origin + "?year=2026&step=home");
   await teacher.getByText(/2 học sinh · 0 lớp chủ nhiệm/).waitFor();
@@ -413,11 +416,14 @@ StudentRoster.objects.create(year=year, class_code="4B", join_code=token_urlsafe
 `);
   await teacher.goto(origin + "?year=2026&step=assessments");
   await teacher.getByText("Tổng số đề", {exact:true}).waitFor();
-  await button(teacher, "Mở chi tiết").waitFor();
+  await teacher.getByRole("button",{name:/^Mở chi tiết ·/}).waitFor();
   await teacher.getByLabel("Tìm đề thi").fill("no matches");
   await teacher.getByText("Không có đề phù hợp với bộ lọc.").waitFor();
+  await teacher.locator('[data-slot="empty"][data-kind="filter"]')
+    .getByRole("button", { name: "Xóa bộ lọc" }).click();
+  assert.equal(await teacher.getByLabel("Tìm đề thi").inputValue(), "");
   await teacher.getByLabel("Tìm đề thi").fill(title);
-  await button(teacher,"Nhân bản").click();
+  await button(teacher,"Soạn bản sao").click();
   const practiceCopy=teacher.waitForResponse(r=>r.url().endsWith("/practice/")&&r.request().method()==="POST");
   await button(teacher,"Nhân bản thành đề ôn tập").click();
   assert((await practiceCopy).ok());
@@ -427,7 +433,7 @@ draft = QuestionDraft.objects.get(teacher__username=name,mode="practice")
 assert len(draft.questions)==1 and len(draft.questions[0]["options"])==4
 assert draft.questions[0]["options"][0]["correct"] and "id" not in draft.questions[0]["options"][0]
 `);
-  await button(teacher, "Mở chi tiết").click();
+  await teacher.getByRole("button",{name:/^Mở chi tiết ·/}).click();
   await teacher.locator("article").filter({hasText:title}).waitFor();
   await button(teacher, "Quay lại thư viện đề thi").click();
   await button(teacher, "Soạn đề thủ công").click();

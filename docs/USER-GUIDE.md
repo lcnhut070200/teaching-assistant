@@ -1,5 +1,11 @@
 # Teaching Assistant User Guide
 
+With a personal link, check your name and class at the top before starting. Shared links hide the student name.
+
+Use **Học sinh**, **Bài tập** and **Thời khóa biểu** for the class roster, tasks and schedule. Select a heading with an arrow to collapse or reopen that section. Your entries stay in place. Save before leaving the page. Exam details group downloads, result visibility, questions and submissions. Open **Tiến độ ôn tập** for practice statistics.
+
+On a phone, use **Câu tiếp theo** to move through the exam. **Lưu bài làm** saves a draft. **Nộp bài kiểm tra** asks for confirmation. The answer key appears in **Xem lại bài làm** only when released by the teacher.
+
 **First visit?** Follow the first link to get started. Screenshots use sample data.
 
 ## Table of contents
@@ -30,14 +36,14 @@
   - [Call on a random student](#call-on-a-random-student)
 - [11. Grant a retake and compare scores](#11-grant-a-retake-and-compare-scores)
 - [12. View the class activity timeline](#12-view-the-class-activity-timeline)
-- [13. Print paper sheets and enter paper results](#13-print-paper-sheets-and-enter-paper-results)
-- [14. Import paper scores from CSV](#14-import-paper-scores-from-csv)
-- [15. Common issues](#15-common-issues)
-- [16. Minimum security rules](#16-minimum-security-rules)
-- [17. Teacher assistant](#17-teacher-assistant)
+- [13. Common issues](#13-common-issues)
+- [14. Minimum security rules](#14-minimum-security-rules)
+- [15. Teacher assistant](#15-teacher-assistant)
   - [Floating quick chat](#floating-quick-chat)
 
 ## Start here
+
+Choose **Hướng dẫn sử dụng** in the sidebar for searchable instructions in Vietnamese. Select **?** for help with the current page. Open the account menu to sign out.
 
 1. [Register or sign in](#1-register-and-sign-in).
 2. On **Home**, select **Tải đề thi lên** or **Tải đề ôn tập** to import content immediately. Select **Tải mẫu Word có đáp án** for a sample.
@@ -45,7 +51,9 @@
 
 ![Welcome screen](user-guide/screenshots/31-welcome.png)
 
-Open the palette menu **Giao diện** at the top to try **Xanh ngọc tươi** (teal), **Vàng năng động** (gold) or **Tím sáng tạo** (violet). Choose **Theo hệ thống** to follow the device’s light or dark setting. The sidebar, welcome banner, buttons and Home cards follow the selected theme immediately. The layout and actions stay the same.
+Choose the school year on the right of the top bar. On desktop, use the button at the bottom of the sidebar to collapse or expand it. Hover over an icon to see its name.
+
+Open the palette menu **Giao diện** at the top to switch from the default **Vàng năng động** (gold) to **Sáng** (light) or **Tối** (dark). Choose **Theo hệ thống** to follow the device’s light or dark setting. The sidebar, welcome banner, buttons and Home cards follow the selected theme immediately. On phones, use **Mở menu** to open full-screen navigation and × to return.
 
 **After saving your class, choose a task.**
 
@@ -72,7 +80,7 @@ Open the palette menu **Giao diện** at the top to try **Xanh ngọc tươi** (
 
 1. Select the school year in the navbar, or choose **+ Add school year** there to create one. Your teacher name comes from the signed-in account.
 2. Select any first school day and continue to classes. Save the class to save the date. For a Wednesday start, Monday and Tuesday periods are initially marked off. Review them in the preview. Week 2 starts the following Monday.
-3. Open **Tài khoản giáo viên** in the header to set your name for all report signatures. Save and export Word again after a change.
+3. Open **Tài khoản giáo viên** in the header and select **Thông tin tài khoản** to set your name for all report signatures. Save and export Word again after a change.
 
 When editing a saved year, check the start date and select a class name to edit it. Save any changes before opening **Quản lý học sinh**.
 
@@ -82,7 +90,7 @@ When editing a saved year, check the start date and select a class name to edit 
 
 Each school year can have one **homeroom class** and multiple **subject classes**. Choose the homeroom once for that school year.
 
-- Select **Chọn lớp có sẵn** (Choose an existing class) to reuse a class code from another year. Only the name is reused, not the student roster.
+- Select **Dùng lại tên lớp từ năm học khác** (Reuse a class name from another school year) to reuse a class code from another year. Only the name is reused, not the student roster.
 - Select **Thêm lớp** (Add class) for a new class. Creating a class does not require weekly periods or a timetable.
 - You may save a school year before adding any classes and return to add them later. Exam and practice drafting remains available, while assigning requires a class with students.
 - In each **Class** card, add, edit or **Remove from class** individual students. Undo is available, and the student history is preserved.
@@ -104,20 +112,24 @@ You can open **Đề thi** (Exams) or **Ôn tập** (Practice) immediately after
 
 ## 2.2. Choose your first task
 
-![Class list](user-guide/screenshots/34-goals.png)
+![Choose a task](user-guide/screenshots/34-goals.png)
+
+Choose a first task or open **Trang chủ**. In **Lớp học**, use **Tìm và lọc lớp** to narrow the class list.
 
 1. Choose the school year. The four totals cover classes, homerooms, subject classes and active students. Search by code or grade. Select **Chủ nhiệm** (homeroom) or **Bộ môn** (subject), then narrow by grade if needed. A check mark identifies the active filter. Use the arrow keys and Space to select a role. Choose **Tất cả** for both roles or **Xóa bộ lọc** to clear all filters.
 2. Select a class name or **Quản lý học sinh** to [manage pupils](#5-manage-classes-and-students-with-excel). **Đề thi** and **Ôn tập** on a card open that class. Sidebar items open the full libraries.
-3. Select **Sao chép** for a shared read-only link. Send individual assignment links privately.
+3. Select **Chia sẻ** on the class card to copy a read-only link or download the QR code. Expand **Lấy liên kết riêng cho học sinh**, search by name or code and send each link privately.
 
 ![Create a class in the directory](user-guide/screenshots/38-create-class.png)
 
 4. Select **Tạo lớp mới**, enter the name, choose the role and select **Lưu lớp học**. Only one homeroom is allowed per year. Use the pencil on a card to rename a class while preserving its roster and timetable. Scheduled classes must keep their grade.
-5. Confirm the trash action to remove a class from the year and timetable. Student records and results are retained. To restore them, create the same code in the same year and confirm **Khôi phục lớp**. Previous links become active again. Review and reschedule lessons.
+5. Select **Lưu trữ lớp** to remove a class from the timetable and weekly schedules. Student links stop working. Pupils, assigned work, results and events are retained.
+6. Open **Đã lưu trữ → Xem chi tiết**, check the archive number, roster and scores, then select **Khôi phục lớp**. Reschedule lessons and send new student links. Rename or archive any active class with this code first.
+7. To start with an empty roster, create a class with the same code and choose **Tạo lớp mới** when prompted. All archived versions are kept.
 
 ![Inside a class](user-guide/screenshots/36-classes.png)
 
-6. Open the class name or **Manage students** to enter the class detail page. Its tabs are **Students** and **Assignments**. Shared tools such as PPCT, lesson plans, timetable and report export are available under **Tiện ích**. Exams, practice and results open directly from the sidebar.
+8. Open the class name or **Quản lý học sinh** for the class roster, assignments and timetable. Shared tools such as PPCT, lesson plans, timetable and report export are available under **Tiện ích**. Exams, practice and results open directly from the sidebar.
 
 ### Class detail page
 
@@ -132,10 +144,14 @@ You can open **Đề thi** (Exams) or **Ôn tập** (Practice) immediately after
 
 ## 2.3. Use the teacher home
 
+The timetable opens the current week in Vietnam independently of the reporting week. Outside the selected school year it opens at the start of that year. Use the arrows to change weeks or select a weekday on mobile. Open a lesson for class, week and grade resources. Use **In / PDF** to print or save as PDF. The timetable tab in a class shows your own lessons and activities for that class.
+
+Choose **Thêm hoạt động** on Home, in a class or under **Tiện ích → Thời khóa biểu**. In Utilities, save any timetable changes first. Empty cells there are for regular lessons. Use **Xem lịch ngày** after saving an activity to open its week. Select the date, session and period range. Choose one or more classes or leave the selection empty for a personal activity. Weekly repeats must end within the school year (August through July). Conflict checks, edits and deletion apply to the entire series. Activities leave curriculum sequencing unchanged. The optional Word appendix includes activities for the grade and activities without a class. It excludes private notes and is off by default.
+
 ![Teacher home](user-guide/screenshots/27-home.png)
 
 1. Select a school year in the navigation bar at the top of the page. If you have no exams, follow the three steps and select **Tạo bài kiểm tra** to open the import form.
-2. Open any of the four cards to manage classes, exams, practice or results. Submission totals include online retakes. Private drafts appear across years.
+2. Use the arrow links below each list to see all entries. Open any of the four cards to manage classes, exams, practice or results. Submission totals include online retakes. Private drafts appear across years.
 3. **Hoạt động gần đây** shows recent activity by class and missing submissions across the school year. Select **Tiếp tục báo giảng** to prepare reports across grades without selecting a class.
 4. Open a recent title to review it, or choose a class under **Lớp học của tôi** to manage its roster. Use **Kiểm tra tài liệu** to prepare the weekly report.
 
@@ -153,7 +169,7 @@ Select the week beside the **Tiện ích** heading. Inside a tool, use **Tiện 
 2. Choose **Curriculum plan**, **Lesson plans** or **Word template**.
 3. Upload text PDFs or Word files (`.docx`). Include the grade and period table in each curriculum. Each lesson file should cover one complete Unit, with Lesson headings, Period numbers where applicable and **I. OBJECTIVES**. Report templates must be `.docx`.
 4. Select **Tải lên** below the file picker. Wait for confirmation and verify the file name and grade.
-5. In the top toolbar, select **Tiếp tục xếp lịch** to create a timetable or **Tiếp tục xem trước** to preview an existing schedule.
+5. In the top toolbar, select **Thời khóa biểu** to create a timetable or **Tiếp tục xem trước** to preview an existing schedule.
 6. Use one lesson file for multiple classes in the same grade when appropriate.
 
 > **Note:** A Word template is optional. The default layout is used when no template is uploaded. Always inspect the generated Word file before sending it.
@@ -164,7 +180,7 @@ This is a separate **weekly report** branch. It is not required to create classe
 
 ![Timetable](user-guide/screenshots/35-schedule.png)
 
-1. Open **Thời khóa biểu** (Timetable) after reviewing the grade curriculum plan.
+1. Open **Thời khóa biểu** (Timetable) after reviewing the grade curriculum plan. Select the reporting week in **Lịch dạy**, beside **Thêm tiết** and **Thêm hoạt động**. The grid edits the default timetable.
 2. Check the weekly period count. If grade 4 has two periods each week, schedule two slots each for 4A and 4B.
 3. Select an empty slot for the day, session and period. Choose a class and select **Apply**.
 4. Resolve any missing or excess periods, save the timetable and preview the target week.
@@ -189,9 +205,9 @@ This is a separate **weekly report** branch. It is not required to create classe
 
 1. Open **Lớp học → Quản lý học sinh**.
 2. Select **Nhập từ Excel**, then download the bilingual Excel template.
-3. Fill `student_code`, `display_name` and `group`. Only `display_name` is required. Format codes as **Text** to preserve leading zeroes.
+3. Each import reads one sheet with **Họ và tên** or `display_name` in the first 20 rows. Codes and groups are optional. Missing codes are generated. Other columns are ignored. Use text for leading zeroes and check codes before replacing a roster.
 4. Upload one `.xlsx` file, up to 5 MB and 500 students.
-5. Select **Preview import**.
+5. Select **Preview import**. For multiple visible sheets, choose the sheet for this class and preview again. Verify the sheet name and destination class before confirming.
 6. Review added, changed, unchanged, removed and row-level errors.
 7. Fix errors and preview again. Review removed students carefully when replacing a roster.
 8. Confirm that you are authorized to manage the data, then select **Confirm import**.
@@ -243,7 +259,7 @@ During an assessment, the draft saves automatically after an answer changes. Num
 
 ## 7. Create an online assessment
 
-1. Open **Đề thi**. Check the total, open, draft and closed counts. Search by title, filter by class or status and sort the list. Choose **Mở chi tiết** for an existing exam or **Soạn đề thủ công** for a new one.
+1. Open **Đề thi**. Check the total, open, draft and closed counts. Search by title, filter by class or status and sort the list. Select an exam title to open its details or **Soạn đề thủ công** for a new one.
 2. Enter a title and instructions, then add single-choice, multiple-choice or short-text questions.
 3. Select **Save draft** and verify every prompt and answer before selecting **Open for students**.
 4. Share the class link for the assessment information and the matching private link with each student.
@@ -252,13 +268,13 @@ During an assessment, the draft saves automatically after an answer changes. Num
 7. Under the exam questions, find **Tiến độ nộp bài**. Expand **Chưa nộp bài** to distinguish students who have yet to start from those still working. A pending retake preserves the first submission in the count.
 8. Select **Đóng đề** on the exam card or detail page and confirm. Select **Hủy** to continue accepting submissions.
 
-If **Chỉnh sửa** reports locked content, select **Xem đề** to review it. Select **Nhân bản → Nhân bản thành đề thi**, choose one class and confirm with **Nhân bản vào lớp này**. Without classes, select **Tạo bản nháp**. Check the new schedule and result visibility before publishing. For objective questions, **Nhân bản thành đề ôn tập** creates a practice draft. Use **Xóa → Xóa bản nháp** to remove an unwanted exam draft.
+Select **Soạn bản sao → Nhân bản thành đề thi**, choose one class and confirm with **Nhân bản vào lớp này**. Without classes, select **Tạo bản nháp**. Check the new schedule and result visibility before publishing. For objective questions, **Nhân bản thành đề ôn tập** creates a practice draft. Use **Xóa → Xóa bản nháp** to remove an unwanted exam draft.
 
 > **Note:** Published content is locked. Each student has one initial attempt and can resume an unfinished attempt with the private link.
 
 ### Import and reuse assessments
 
-Filter by name, class or status. Choose **Soạn câu hỏi** to edit a draft, **Mở chi tiết** to review it or **Quản lý thi** to monitor attempts.
+Filter by name, class or status. Choose **Soạn câu hỏi** to edit a draft, the title to review it and then **Quản lý thi** to monitor attempts.
 
 ![Exam library](user-guide/screenshots/42-exam-library.png)
 
@@ -300,9 +316,9 @@ Open **Quản lý thi** to monitor live attempts and scores, preview the exam or
 
 ![Results](user-guide/screenshots/30-results.png)
 
-1. Open **Kết quả**. Keep all classes or select one. Filter by exam, pupil name or code and date range. Apply the filters.
+1. Open **Kết quả**. Keep all classes or select one. Filter by exam, pupil name or code and date range. Results update automatically. Scroll to see all matching submissions.
 2. Check submission times in Vietnam time, submission count and exams with submissions. Each graded attempt, including retakes, counts once toward the mean out of 10 and the share scoring at least 8/10. Pending grades are excluded.
-3. Use **Export Excel by class** for the selected class, **Export all** for the school year, or the filtered export for the current result set. Clear filters to restore all classes.
+3. Use **Export Excel by class** for the selected class, **Export all** for the school year, or the filtered export for the current result set. If there are no matches, choose **Xóa bộ lọc** to restore all classes.
 
 ![Students still to submit](user-guide/screenshots/26-missing.png)
 
@@ -320,7 +336,7 @@ Expand **Tổng hợp theo lớp** for participation, counting each pupil once. 
 
 ![Assessment report](user-guide/screenshots/13-report.png)
 
-1. On an open or closed assessment card, select **Report**.
+1. Open an assessment by title. Select **Báo cáo** at the top to view the report or **Ẩn báo cáo** to hide it.
 2. Review completion, average score, question accuracy and students needing attention.
 3. For short-text answers, read the response, enter a score and comment, then select **Save score**.
 4. Select **Download CSV** to save the class results. The file contains no private links or student tokens.
@@ -344,7 +360,7 @@ Choose **Nhập đề Word/PDF**. Upload a DOCX or text PDF up to 5 MB with numb
 **Review and publish**
 
 1. Select **Thêm câu hỏi** or **Sửa**. Fill in all four choices A–D or use **Đúng / Sai** for true or false questions. Use a radio button for one correct answer or checkboxes for multiple correct answers. Add explanations for pupils to read when they check an answer.
-2. To pause, choose **Lưu bản nháp**. Resume with **Chỉnh sửa bản nháp**. Drafts save the content only.
+2. To pause, choose **Lưu bản nháp**. Select the draft title to resume editing. Drafts save the content only.
 3. Choose **Ôn tập nhiều lượt**, set an optional deadline and select one or more classes with active pupils. If switching to **Bài kiểm tra một lượt**, select just one class.
 4. Confirm the review and select **Công bố bộ đề**. Each class receives a separate copy with its own link and statistics.
 
@@ -358,7 +374,7 @@ In **Ôn tập**, search by title or filter by class and status. Each pupil coun
 
 **Share a set**
 
-1. Select **Chi tiết & quản lý** and check the class. For an open set select **Chép link** or **Mã QR** to share with the class.
+1. Select the practice title to check the class and view statistics. Use **Chia sẻ** on the card to copy a link or download the QR code.
 2. Send each pupil their own private link separately. Never post private links in a class group.
 
 ![Set details and sharing](user-guide/screenshots/practice-detail.png)
@@ -381,7 +397,7 @@ In **Ôn tập**, search by title or filter by class and status. Each pupil coun
 
 - Select **Thống kê** to compare first, latest and best scores. Check which pupils need support and which questions need review. **Xuất Excel** downloads progress and question analysis sheets.
 - Choose **Soạn bản sao** to revise the content while keeping the published set and existing results.
-- Select **Đóng bộ đề** to stop new attempts. Reopen before the deadline if needed. Only sets with no attempts can be deleted.
+- Select **Đóng đề** to stop new attempts. Reopen before the deadline if needed. Only sets with no attempts can be deleted.
 
 ![Practice statistics](user-guide/screenshots/practice-stats.png)
 
@@ -437,32 +453,7 @@ Select **Chia sẻ lý do với học sinh** to share the retake reason. It stay
 
 > Daily submission totals include retakes. Each test shows its latest submission time for the day in Vietnam time. The timeline includes titles, so keep personal information out of them. It excludes private notes, announcement bodies and individual links.
 
-## 13. Print paper sheets and enter paper results
-
-![Paper answer entry](user-guide/screenshots/24-paper-results.png)
-
-1. From **Home**, select **Chấm bài giấy**, find a published or closed assessment and select **Nhập bài giấy**.
-2. Enter every reference answer and select **Lưu đáp án**. Use **In phiếu trả lời** for blank student sheets or **In đáp án** for the teacher copy.
-3. Enter a score and comment for each student and select **Lưu điểm bài giấy**. Confirm a second save when replacing an existing result.
-4. Check the success message and reload to verify the saved result.
-
-> Paper results are separate from online attempts and online reports. This version does not scan or automatically grade paper.
-
-> Editing a saved key or result requires a second confirmation click. If another tab changed the same record, reload the paper panel before editing again.
-
-## 14. Import paper scores from CSV
-
-![CSV paper score import](user-guide/screenshots/25-paper-csv.png)
-
-1. Save or discard manual edits. In **Bài giấy**, select **Tải mẫu CSV**. Keep the prefilled `student_code` column as text to preserve leading zeros.
-2. Enter whole numbers in `score`, keep `max_score` unchanged and optionally enter a `comment`. Remove ungraded rows. Save as UTF-8 CSV with up to 500 rows and 2 MB.
-3. Choose the file and select **Xem trước CSV**. For invalid rows, select **Hủy xem trước**, correct the file and select it again. Every row must pass before any score is saved.
-4. Check rows marked **Cập nhật**. Empty comments clear existing comments. Check the approval box and select **Xác nhận nhập điểm** within 15 minutes.
-5. If confirmation loses its connection, check the box again and retry the same preview. Saved scores will not be duplicated. Preview again if scores or the roster changed.
-
-> Avoid formulas. Enter scores manually for codes starting with =, +, - or @ and remove their rows from the template.
-
-## 15. Common issues
+## 13. Common issues
 
 | Issue | Action |
 |---|---|
@@ -473,11 +464,11 @@ Select **Chia sẻ lý do với học sinh** to share the retake reason. It stay
 | Preview expired | Upload and preview the roster again. |
 | Student link does not open | Ask the teacher to verify or rotate the links. |
 
-## 16. Minimum security rules
+## 14. Minimum security rules
 
 Use only the minimum student data needed for class work. Do not share private links. Sign out on shared computers. Delete a roster when it is no longer needed and report suspected link disclosure to the administrator.
 
-## 17. Teacher assistant
+## 15. Teacher assistant
 
 Open **Trợ lý** to ask for a quick summary of a teaching week. The assistant reads the saved timetable, weekly drafts, marked holiday periods and teacher-owned calendar events. Example prompts include `Lịch tuần 15` and `Báo giảng tuần 15 đã sẵn sàng chưa?`.
 
@@ -485,6 +476,6 @@ Use **Lịch và nhắc việc** to save a teacher-owned exam or holiday event. 
 
 ### Floating quick chat
 
-The circular **Mở trợ lý giáo viên** button appears at the lower-right corner of the main screens. The panel includes suggested questions and Enter-to-send input. Select **Báo giảng** or the paperclip. Check the week and grade in the conversation, analyse files and confirm replacements. Scroll down inside chat to export Word or select multiple grades for ZIP. Save files before closing or changing grades.
+The circular **Mở trợ lý giáo viên** button is in the top bar on phones and on Home, student management and timetable pages. Other desktop pages show it at the lower right. On phones, chat opens full screen. Use × to return or **Mở trang Trợ lý** to open the dedicated assistant page. The panel includes suggested questions and Enter-to-send input. Select **Báo giảng** or the paperclip. Check the week and grade in the conversation, analyse files and confirm replacements. Scroll down inside chat to export Word or select multiple grades for ZIP. Save files before closing or changing grades.
 
 When the assistant shows **Cần kiểm tra trên trang chi tiết**, use the button under each issue to open the relevant settings, timetable, class, materials or export history. Save changes there and repeat the query. You can also upload missing teaching materials directly in chat.

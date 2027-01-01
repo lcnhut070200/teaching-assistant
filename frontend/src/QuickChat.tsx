@@ -1,3 +1,5 @@
+import { AnswerText } from "./AnswerText";
+import { useUpcoming, ChatHistory, Upcoming } from "./ChatExtras";
 import { useEffect, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import {
@@ -48,6 +50,7 @@ function Avatar() {
   );
 }
 type Props = ReportContext & {
+  inHeader?: boolean;
   grade: number;
   base: string;
   week: number;
@@ -62,11 +65,12 @@ export function QuickChat(props: Props) {
     [history, update] = useState<Conversation>([]),
     [online, connect] = useState(navigator.onLine);
   const log = useRef<HTMLDivElement>(null);
+  const upcoming = useUpcoming(base).data?.items;
   const last = history.at(-1)?.answer;
   const current = last?.week ?? week;
   const ask = useMutation({
     mutationFn: (message: string) =>
-      api<Answer>(base + "chat/", chatForm(message, current, last)),
+      api<Answer>(base + "chat/", chatForm(message, current, history)),
     onSuccess: (answer, question) => {
       update((old) => [...old.slice(-29), { question, answer }]);
       write((old) => (old.trim() === question ? "" : old));
@@ -117,29 +121,47 @@ export function QuickChat(props: Props) {
         render={
           <Button
             aria-label="Mở trợ lý giáo viên"
-            className="fixed right-5 bottom-5 z-40 size-14 rounded-full shadow-lg shadow-primary/20 print:hidden"
+            className={
+              "relative size-8 rounded-full print:hidden" +
+              (props.inHeader
+                ? ""
+                : " sm:fixed sm:right-5 sm:bottom-5 sm:z-40 sm:size-14 sm:shadow-lg sm:shadow-primary/20")
+            }
           />
         }
       >
-        <MessageSquareText className="size-6!" />
-        <Sparkles className="absolute top-2 right-2 size-3!" />
+        <MessageSquareText
+          className={props.inHeader ? "size-4!" : "size-4! sm:size-6!"}
+        />
+        {Array.isArray(upcoming) && upcoming.length > 0 ? (
+          <span
+            aria-hidden
+            className="absolute -top-1 -right-1 flex size-4 items-center justify-center rounded-full border bg-card text-xs font-semibold text-card-foreground"
+          >
+            {upcoming.length}
+          </span>
+        ) : (
+          !props.inHeader && (
+            <Sparkles className="absolute top-2 right-2 hidden size-3! sm:block" />
+          )
+        )}
       </SheetTrigger>
       <SheetContent
         side="right"
         className="gap-0 overflow-hidden border-0 bg-muted text-foreground p-0 shadow-2xl ring-1 ring-foreground/10 data-[side=right]:inset-y-auto data-[side=right]:right-2 data-[side=right]:bottom-2 data-[side=right]:h-[min(680px,calc(100dvh-1rem))] data-[side=right]:w-[calc(100vw-1rem)] data-[side=right]:max-w-[440px] data-[side=right]:rounded-[26px] data-[side=right]:sm:right-5 data-[side=right]:sm:bottom-5 data-[side=right]:sm:h-[min(680px,calc(100dvh-2.5rem))] data-[side=right]:sm:max-w-[440px]"
       >
-        <SheetHeader className="relative flex-row items-center justify-between p-3 pr-12">
+        <SheetHeader className="relative flex-row items-center justify-between gap-1 p-2 pr-10">
           <Button
             size="icon-sm"
             variant="ghost"
-            title="Mở toàn màn hình"
-            aria-label="Mở toàn màn hình"
+            title="Mở trang Trợ lý"
+            aria-label="Mở trang Trợ lý"
             disabled={loading || ask.isPending}
             onClick={expand}
           >
             <Maximize2 />
           </Button>
-          <SheetTitle className="mx-auto flex items-center gap-2 rounded-full bg-card text-card-foreground py-1 pr-4 pl-1 text-sm shadow-md ring-1 ring-foreground/5">
+          <SheetTitle className="mx-auto flex min-w-0 items-center gap-1.5 rounded-full bg-card text-card-foreground py-1 pr-3 pl-1 text-xs shadow-md ring-1 ring-foreground/5 min-[370px]:text-sm">
             <span className="relative">
               <Avatar />
               <span
@@ -155,6 +177,18 @@ export function QuickChat(props: Props) {
           <SheetDescription className="sr-only">
             Tra cứu lịch và công việc trong năm học đang chọn.
           </SheetDescription>
+          {props.config.year && (
+            <ChatHistory
+              base={base}
+              busy={busy}
+              history={history}
+              restore={(turns) => {
+                update(turns);
+                write("");
+                ask.reset();
+              }}
+            />
+          )}
           <Popover open={menu} onOpenChange={more}>
             <PopoverTrigger
               render={
@@ -194,8 +228,9 @@ export function QuickChat(props: Props) {
             <div className="flex gap-2">
               <Avatar />
               <div data-slot="assistant-message" className={bubble}>
-                Thầy cô cần hỗ trợ gì hôm nay? Em có thể tra lịch dạy, kiểm tra
-                bài chưa nộp hoặc giúp tạo báo giảng.
+                Thầy cô cần hỗ trợ gì hôm nay? Em có thể tra học sinh, lớp học,
+                thời khóa biểu, đề thi và giúp tạo báo giảng.
+                {props.config.year && <Upcoming base={base} />}
               </div>
             </div>
           )}
@@ -213,7 +248,7 @@ export function QuickChat(props: Props) {
                 <Avatar />
                 <div className="min-w-0">
                   <div data-slot="assistant-message" className={bubble}>
-                    {answer.message}
+                    <AnswerText answer={answer} />
                     {holidays(answer).map((h) => (
                       <p key={h}>Gợi ý nghỉ · {h}</p>
                     ))}
@@ -244,7 +279,7 @@ export function QuickChat(props: Props) {
               }}
               openFiles={(g, k) => {
                 toggle(false);
-                props.openFiles(g, k);
+                props.openFiles(g, k, current);
               }}
             />
           )}
@@ -271,7 +306,7 @@ export function QuickChat(props: Props) {
               }
               openFiles={(g, k) => {
                 toggle(false);
-                props.openFiles(g, k);
+                props.openFiles(g, k, current);
               }}
               onNavigate={(id) => {
                 toggle(false);

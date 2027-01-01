@@ -25,8 +25,15 @@ type Props = {
   id: number;
   classCode: string;
   classes: string[];
+  label?: string;
 };
-export function ExamCopy({ base, id, classCode, classes }: Props) {
+export function ExamCopy({
+  base,
+  id,
+  classCode,
+  classes,
+  label = "Nhân bản",
+}: Props) {
   const [open, setOpen] = useState(false);
   const [choosing, setChoosing] = useState(false);
   const [target, setTarget] = useState("");
@@ -166,10 +173,14 @@ export function ExamCopy({ base, id, classCode, classes }: Props) {
       >
         <PopoverTrigger render={<Button variant="outline" />}>
           <Copy aria-hidden />
-          Nhân bản
+          {label}
           <ChevronDown aria-hidden />
         </PopoverTrigger>
-        <PopoverContent align="start" aria-label="Chọn loại bản sao">
+        <PopoverContent
+          align="start"
+          className="w-72 max-w-[calc(100vw-2rem)] gap-1 p-1 [&>button]:w-full [&>button]:justify-start"
+          aria-label="Chọn loại bản sao"
+        >
           <Button
             variant="ghost"
             disabled={copy.isPending}

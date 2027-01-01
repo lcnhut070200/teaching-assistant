@@ -14,7 +14,7 @@ from django.views.decorators.http import require_POST
 
 from .accounts import error
 from .models import AcademicYear, StudentRoster, Student, StudentImport, StudentAnswer
-from .sheet import parse_sheet, roster_workbook, template
+from .sheet import ChooseSheet, parse_sheet, roster_workbook, template
 from .views import private
 
 SALT = "classroom.preview.v1"
@@ -43,7 +43,10 @@ def members(roster):
 def payload(roster):
     return JsonResponse(
         dict(
-            students=list(members(roster).values()),
+            students=[
+                dict(id=s.pk, code=s.student_code, name=s.display_name, group=s.group)
+                for s in roster.students.filter(active=True)
+            ] if roster else [],
             version=roster.version if roster else 0,
             canUndo=bool(roster and roster.studentimport_set.exists()),
         )
@@ -55,17 +58,18 @@ def preview(request, key, roster):
     mode = request.POST.get("mode", "merge") if upload else "merge"
     if mode not in ("merge", "replace"):
         raise ValueError("Kiểm tra cách nhập danh sách.")
-    rows = (
-        parse_sheet(upload)
-        if upload
-        else [
-            dict(
-                row=1,
-                issues=[],
-                **{k: request.POST.get(k, "") for k in ("name", "code", "group")},
-            )
-        ]
-    )
+    metadata = {}
+    if upload:
+        try:
+            rows = parse_sheet(upload, metadata, sheet_name=request.POST.get("sheet"))
+        except ChooseSheet as choice:
+            # Do not generate a replace preview or a confirmation token yet.
+            return JsonResponse({"sheets": choice.names})
+    else:
+        rows = [dict(
+            row=1, issues=[],
+            **{k: request.POST.get(k, "") for k in ("name", "code", "group")},
+        )]
     current = members(roster)
     for r in rows:
         for field in ("name", "code", "group"):
@@ -106,6 +110,8 @@ def preview(request, key, roster):
             if len(r[field]) > limit or not r[field].isprintable():
                 issues.append(f"{label} chỉ nhận ký tự hiển thị, tối đa {limit}.")
         old = current.get(code)
+        if old and upload and "group" not in metadata["columns"]:
+            r["group"] = old["group"]
         if old and not upload and request.POST.get("edit") != "1":
             issues.append("Mã đã tồn tại. Chọn sửa học sinh.")
         if old and old["name"] != r["name"]:
@@ -139,6 +145,7 @@ def preview(request, key, roster):
             dict(
                 year=key["year"].pk,
                 cls=key["class_code"],
+                roster_id=roster.pk if roster else None,
                 version=roster.version if roster else 0,
                 mode=mode,
                 items=list(incoming.values()),
@@ -148,7 +155,7 @@ def preview(request, key, roster):
             salt=SALT,
             compress=True,
         )
-    return JsonResponse(dict(rows=rows, token=token))
+    return JsonResponse(dict(rows=rows, token=token, **metadata))
 
 
 def discard_previous(roster):
@@ -215,7 +222,8 @@ def students(request, year, start):
             digest = sha256(token.encode()).hexdigest()
             if roster and roster.studentimport_set.filter(token=digest).exists():
                 return payload(roster)
-            if data["version"] != (roster.version if roster else 0):
+            if (data.get("roster_id") != (roster.pk if roster else None)
+                    or data["version"] != (roster.version if roster else 0)):
                 raise ValueError("Danh sách đã đổi. Hãy xem trước lại.")
             if not roster:
                 roster = StudentRoster.objects.create(
@@ -404,6 +412,7 @@ def work(request):
     return JsonResponse(
         dict(
             classCode=roster.class_code,
+            **({"studentName": pupil.display_name} if pupil else {}),
             assignments=[
                 dict(
                     id=a.pk,

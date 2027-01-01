@@ -180,6 +180,9 @@ class CalendarTest(TestCase):
                 if mode == "template":
                     self.assertEqual(doc.tables[-1].rows[-1].cells[-1].text, "Teacher")
                 labels = [" ".join(c.text for c in r.cells[4:]) for r in table.rows[1:]]
+                if mode == "default":
+                    self.assertEqual(len(labels), 35)
+                    labels = [label for label in labels if label.strip()]
                 self.assertEqual(len(labels), 4)
                 for label in labels[::2]:
                     self.assertIn("Nghỉ", label)
@@ -224,6 +227,17 @@ class CalendarTest(TestCase):
                 self.assertEqual(len(titles), 1)
                 self.assertNotIn("1A", titles[0])
                 self.assertIn("1B", titles[0])
+
+    def test_old_default_layout_only_appears_in_history(self):
+        for unit in [7, 8]:
+            Material.objects.create(year=self.year, grade=1, key=f"unit-{unit}", source=f"{unit}.pdf")
+        self.save([])
+        job = Export.objects.get(pk=self.client.post(self.exports, {"mode": "default"}).json()["id"])
+        job.snapshot.pop("layout")
+        job.result.save("old.docx", ContentFile(b"old"))
+        item = self.client.get(self.exports).json()["items"][0]
+        self.assertTrue(item["ready"])
+        self.assertFalse(item["current"])
 
     def test_old_snapshot_remains_current_until_holiday_change(self):
         for unit in [7, 8]:

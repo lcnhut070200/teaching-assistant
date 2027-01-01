@@ -12,8 +12,7 @@ import { createContext, useContext } from "react";
 
 export const PageNavigation = createContext<(id: string) => void>(() => {});
 export const pageTitle = "text-2xl font-semibold tracking-tight wrap-anywhere";
-export const pageTabs =
-  "grid w-full auto-rows-[2.5rem] gap-1 border border-input bg-card group-data-horizontal/tabs:h-auto [&>button]:whitespace-normal [&>button]:text-foreground [&>button[data-active]]:bg-primary [&>button[data-active]]:text-primary-foreground [&>button]:max-sm:text-xs";
+export const pageTabs = "page-tabs grid w-full min-w-0";
 export const filterGrid = "grid min-w-0 items-end gap-3 sm:grid-cols-2";
 export function SearchField({
   className,

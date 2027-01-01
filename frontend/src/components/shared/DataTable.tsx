@@ -1,3 +1,4 @@
+import { EmptyState } from "./EmptyState";
 import { useMemo, type Key, type ReactNode } from "react";
 import {
   flexRender,
@@ -200,9 +201,26 @@ export function DataTable<T>({
                   colSpan={visibleCount + Number(tools)}
                   className="h-24 whitespace-normal text-center text-muted-foreground"
                 >
-                  {table.getState().globalFilter
-                    ? "Không tìm thấy kết quả."
-                    : emptyMessage}
+                  <EmptyState
+                    compact
+                    kind={table.getState().globalFilter ? "filter" : "other"}
+                    title={
+                      table.getState().globalFilter
+                        ? "Không tìm thấy kết quả."
+                        : emptyMessage
+                    }
+                  >
+                    {table.getState().globalFilter && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => table.setGlobalFilter("")}
+                      >
+                        Xóa tìm kiếm
+                      </Button>
+                    )}
+                  </EmptyState>
                 </TableCell>
               </TableRow>
             )}

@@ -1,3 +1,5 @@
+import { Section } from "./components/shared/Section";
+import { CalendarClock } from "lucide-react";
 import { useId, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { Button } from "./components/ui/button";
@@ -20,12 +22,12 @@ export function ReservePeriods({
   );
   if (!grades.length) return null;
   return (
-    <section
-      className="grid min-w-0 gap-3 rounded-lg border p-3 text-sm"
-      aria-label="Tiết dự phòng"
+    <Section
+      title="Tiết dự phòng"
+      icon={CalendarClock}
+      summary="Thiết lập nâng cao"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-semibold">Tiết dự phòng · Thiết lập nâng cao</h3>
         <Button
           type="button"
           variant="outline"
@@ -88,6 +90,6 @@ export function ReservePeriods({
           );
         })}
       </div>
-    </section>
+    </Section>
   );
 }

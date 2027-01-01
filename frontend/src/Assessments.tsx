@@ -1,3 +1,12 @@
+import { usePageTitle } from "./usePageTitle";
+import { Section } from "./components/shared/Section";
+import {
+  ListChecks,
+  ClipboardList,
+  SlidersHorizontal,
+  ChartNoAxesColumn,
+} from "lucide-react";
+import { EmptyState } from "./components/shared/EmptyState";
 import { Disclosure } from "./components/shared/Disclosure";
 import {
   PublicationSettings,
@@ -14,9 +23,9 @@ import {
 } from "./components/layout/PageChrome";
 import { focusClassSettings } from "./routes";
 import { examRoute } from "./routes";
-import { ExamShare } from "./ExamShare";
+import { TaskShare } from "./TaskShare";
 import { ExamCopy } from "./ExamCopy";
-import { ClassAccess } from "./ClassAccess";
+
 import {
   Clock3,
   CalendarDays,
@@ -37,8 +46,7 @@ import {
   QuestionEditor,
   type Question,
   blank,
-  questionTypeLabel,
-  AnswerGrid,
+  QuestionCard,
   questionError,
   startedQuestion,
   focusQuestion,
@@ -57,7 +65,6 @@ import {
   Upload,
   Save,
   Eye,
-  Link2,
   Share2,
 } from "lucide-react";
 import { api } from "./lib/api";
@@ -69,7 +76,6 @@ import { Label } from "./components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "./components/ui/card";
 import { Notice } from "./Notice";
 import { AssessmentReport } from "./AssessmentReport";
-import { PaperResults } from "./PaperResults";
 import { ExamDownloads } from "./ExamDownloads";
 import { ExamManagement } from "./ExamManagement";
 import { FileUploader } from "./components/shared/FileUploader";
@@ -130,14 +136,12 @@ type Props = {
   base?: string;
   classCode: string;
   initialExam?: number;
-  paper?: boolean;
   initialEditor?: "manual" | "import";
   initialView?: "settings" | "detail" | "manage" | "edit" | "copy" | "delete";
   onBack?: () => void;
   classes: string[];
   onPublished: (target: string, id: number) => void;
   students?: readonly { code: string; name: string }[];
-  onShare?: () => void;
 };
 
 /** Teacher assessment authoring. The API accepts GET /assessments/?class=CODE and FormData actions create, publish, close. */
@@ -145,14 +149,12 @@ export function Assessments({
   base = "",
   classCode: sourceClass,
   initialExam,
-  paper,
   initialEditor,
   initialView = "detail",
   onBack,
   classes,
   onPublished,
   students = [],
-  onShare,
 }: Props) {
   const [confirm, setConfirm] = useState<
     "delete" | "close" | "discard" | undefined
@@ -170,16 +172,19 @@ export function Assessments({
     initialView === "manage" ? "manage" : "detail",
   );
   const [reportId, setReportId] = useState<number>();
-  const [paperId, setPaperId] = useState<number | undefined>(
-    paper ? initialExam : undefined,
-  );
+  useEffect(() => {
+    if (!reportId) return;
+    const panel = document.getElementById("report-" + reportId);
+    if (panel && panel.getBoundingClientRect().top > window.innerHeight - 160)
+      panel.scrollIntoView({ block: "start" });
+  }, [reportId]);
   const path = `${base}assessments/?class=${encodeURIComponent(classCode)}`;
   const client = useQueryClient();
   const [editor, setEditor] = useState(initialEditor);
   const query = useQuery({
     queryKey: [path],
     refetchInterval:
-      detailMode === "manage" && classCode && !paper && !editor ? 5000 : false,
+      detailMode === "manage" && classCode && !editor ? 5000 : false,
     queryFn: () =>
       api<{ assessments: Assessment[]; students: Props["students"] }>(path),
   });
@@ -476,6 +481,13 @@ export function Assessments({
   const focused = (query.data?.assessments ?? []).find(
     (item) => item.id === focusId,
   );
+  usePageTitle(
+    focused && !editor
+      ? (detailMode === "manage" ? "Quản lý thi" : "Đề thi") +
+          " · " +
+          focused.title
+      : undefined,
+  );
   function editFocused(item: Assessment, copy = false) {
     editorDirty.current = false;
     setReleaseMessage("");
@@ -565,14 +577,13 @@ export function Assessments({
       : "";
   useEffect(() => {
     if (
-      paper ||
-      (!entered.current &&
-        initialExam &&
-        (initialView === "edit" || initialView === "settings"))
+      !entered.current &&
+      initialExam &&
+      (initialView === "edit" || initialView === "settings")
     )
       return;
     examRoute(screen, classCode, base.split("/")[1]);
-  }, [screen, classCode, paper, base]);
+  }, [screen, classCode, base]);
   function exitEditor(list: boolean) {
     setDiscardToList(list);
     if (editorDirty.current || imported.length) setConfirm("discard");
@@ -586,7 +597,7 @@ export function Assessments({
     expired: "Hết hạn",
     draft: "Bản nháp",
   };
-  if (focused && detailMode === "manage" && !paper && !editor) {
+  if (focused && detailMode === "manage" && !editor) {
     const item = focused;
     return (
       <>
@@ -629,7 +640,7 @@ export function Assessments({
       className={
         editor
           ? "overflow-visible bg-transparent py-0 ring-0"
-          : focusId && !paper
+          : focusId
             ? "w-full min-w-0 bg-transparent py-0 ring-0"
             : undefined
       }
@@ -697,7 +708,7 @@ export function Assessments({
         </DialogContent>
       </Dialog>
       {!editor &&
-        (focused && !paper ? (
+        (focused ? (
           <div className="flex flex-wrap items-center justify-between gap-2">
             <PageBreadcrumb
               items={[
@@ -718,16 +729,16 @@ export function Assessments({
         ) : (
           <CardHeader className="border-b">
             <Button variant="link" className="w-fit px-0" onClick={onBack}>
-              {paper ? "Chọn đề khác" : "Quay lại thư viện đề thi"}
+              Quay lại thư viện đề thi
             </Button>
-            <CardTitle>{paper ? "Chấm bài giấy" : "Đề thi của lớp"}</CardTitle>
+            <CardTitle>Đề thi của lớp</CardTitle>
           </CardHeader>
         ))}
       <CardContent
         className={
           editor
             ? "grid w-full min-w-0 gap-4 px-0"
-            : focusId && !paper
+            : focusId
               ? "grid min-w-0 gap-5 rounded-xl border bg-card p-4 sm:p-6"
               : "grid gap-5"
         }
@@ -757,11 +768,6 @@ export function Assessments({
         {feedback && (
           <Notice tone="success" title="Đã lưu">
             {feedback}{" "}
-            {feedback.startsWith("Đã mở") && onShare && (
-              <Button variant="link" onClick={onShare}>
-                Chia sẻ liên kết lớp {classCode}
-              </Button>
-            )}
           </Notice>
         )}
         {mutation.error && (
@@ -875,16 +881,19 @@ export function Assessments({
                   className="flex flex-wrap gap-2"
                 >
                   {editing ? (
-                    <ExamShare path={path} id={editing} title={title} draft />
+                    <TaskShare
+                      kind="assessments"
+                      base={base}
+                      code={classCode}
+                      id={editing}
+                      title={title}
+                      draft
+                    />
                   ) : (
                     <>
                       <p className="w-full text-sm text-muted-foreground">
                         Lưu đề lần đầu để lấy liên kết và chia sẻ.
                       </p>
-                      <Button type="button" variant="outline" disabled>
-                        <Link2 />
-                        Copy link thi
-                      </Button>
                       <Button type="button" variant="outline" disabled>
                         <Share2 />
                         Chia sẻ
@@ -913,7 +922,10 @@ export function Assessments({
               )}
             </PageToolbar>
             <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
-              <DialogContent className="max-h-[85dvh] overflow-auto sm:max-w-2xl wrap-anywhere">
+              <DialogContent
+                mobileFull
+                className="max-h-[85dvh] overflow-auto sm:max-w-2xl wrap-anywhere"
+              >
                 <DialogHeader>
                   <DialogTitle>{title || "Đề chưa đặt tên"}</DialogTitle>
                   <DialogDescription>
@@ -925,7 +937,7 @@ export function Assessments({
                 </DialogHeader>
                 <p className="whitespace-pre-wrap">{instructions}</p>
                 {!count && !questions.some(startedQuestion) && (
-                  <p>Chưa có câu hỏi.</p>
+                  <EmptyState compact kind="exams" title="Chưa có câu hỏi." />
                 )}
                 {questions
                   .filter((q, i) => i < count || startedQuestion(q))
@@ -959,10 +971,7 @@ export function Assessments({
               </div>
             )}
             {upload && (
-              <div className="grid gap-2 rounded border bg-muted/30 p-3">
-                <p className="text-sm font-medium">
-                  Bắt đầu nhanh từ file Word/PDF
-                </p>
+              <Section title="Tải đề lên" summary="Word hoặc PDF" icon={Upload}>
                 <FileUploader
                   label="Chọn file đề"
                   extension=".docx,.pdf"
@@ -1000,7 +1009,7 @@ export function Assessments({
                     {importError}
                   </Notice>
                 )}
-              </div>
+              </Section>
             )}
             {!upload && (
               <>
@@ -1018,174 +1027,157 @@ export function Assessments({
                     {importError}
                   </Notice>
                 )}
-                <Card>
-                  <CardHeader className="border-b">
-                    <CardTitle>
-                      <FileDown className="mr-2 inline size-5 text-primary" />
-                      Thông tin đề thi
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="grid gap-4">
-                    <div className="grid gap-2">
-                      <Label htmlFor="assessment-title">
-                        Tên bài kiểm tra *
-                      </Label>
-                      <Input
-                        id="assessment-title"
-                        placeholder="Ví dụ: Kiểm tra 15 phút – Phân số"
-                        value={title}
-                        maxLength={200}
-                        required
-                        onChange={(e) => setTitle(e.target.value)}
-                      />
-                    </div>
-                    <div className="grid gap-2 sm:max-w-sm">
-                      <p className="font-medium">Lớp giao đề</p>
-                      <Choice
-                        label="Lớp giao đề"
-                        className="w-full"
-                        options={[
-                          "Chọn khi mở đề",
-                          ...classes.map((c) => "Lớp " + c),
-                        ]}
-                        value={classes.indexOf(targetClass) + 1}
-                        change={(i) => {
-                          editorDirty.current = true;
-                          setTargetClass(classes[i - 1] ?? "");
-                        }}
-                        disabled={!classes.length}
-                      />
-                    </div>
-                    {!classes.length && (
-                      <p className="text-muted-foreground">
-                        Bạn có thể soạn trước và chọn một lớp khi mở đề.
-                      </p>
-                    )}
-                    {(metadataOnly || editor === "import") && (
-                      <div className="grid gap-2">
-                        <Label htmlFor="duration">
-                          Thời gian làm bài (phút)
-                        </Label>
-                        <div className="flex flex-wrap gap-2">
-                          <Input
-                            className="w-24"
-                            id="duration"
-                            type="number"
-                            min={1}
-                            max={1440}
-                            value={durationMinutes || ""}
-                            onChange={(e) =>
-                              setDurationMinutes(Number(e.target.value))
-                            }
-                            placeholder="Tự chọn"
-                          />
-                          {[15, 45, 60, 90].map((n) => (
-                            <Button
-                              type="button"
-                              key={n}
-                              variant={
-                                durationMinutes === n ? "default" : "outline"
-                              }
-                              aria-pressed={durationMinutes === n}
-                              onClick={() => {
-                                editorDirty.current = true;
-                                setDurationMinutes(n);
-                              }}
-                            >
-                              {n} phút
-                            </Button>
-                          ))}
-                        </div>
-                        {!durationMinutes && <p>Không giới hạn thời lượng.</p>}
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-                {(metadataOnly || editor === "import") && (
-                  <Card>
-                    <CardHeader className="border-b">
-                      <CardTitle>Thời gian mở đề và hạn nộp</CardTitle>
-                    </CardHeader>
-                    <CardContent className="grid gap-4">
-                      <div className="grid gap-3 sm:grid-cols-2">
-                        <DateTimeField
-                          name="startAt"
-                          label="Bắt đầu cho phép làm bài"
-                          initial={startAt}
-                          onValueChange={setStartAt}
-                        />
-                        <DateTimeField
-                          name="dueAt"
-                          label="Hạn chót đóng đề"
-                          initial={dueAt}
-                          onValueChange={setDueAt}
-                        />
-                      </div>
-                      <p className="text-sm text-muted-foreground">
-                        Giờ Việt Nam. Có thể lưu nháp khi chưa có lớp. Để trống
-                        ngày bắt đầu để cho phép làm bài ngay khi mở đề.
-                      </p>
-                    </CardContent>
-                  </Card>
-                )}
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-base">Công bố kết quả</CardTitle>
-                    <p className="text-sm text-muted-foreground">
-                      {editing
-                        ? "Lưu riêng các tùy chọn này mà không thay đổi câu hỏi đang soạn."
-                        : metadataOnly
-                          ? "Nhập tên đề trước. Lưu cài đặt lần đầu sẽ tạo bản nháp."
-                          : "Quyền xem kết quả được lưu cùng bản nháp."}
-                    </p>
-                  </CardHeader>
-                  <CardContent className="grid gap-3 sm:grid-cols-2">
-                    <PublicationSettings
-                      value={publication}
-                      disabled={busy}
-                      onChange={(next) => {
-                        setPublication(next);
-                        setReleaseMessage("");
-                      }}
+                <Section title="Thông tin đề thi" icon={ClipboardList}>
+                  <div className="grid gap-2">
+                    <Label htmlFor="assessment-title">Tên bài kiểm tra *</Label>
+                    <Input
+                      id="assessment-title"
+                      placeholder="Ví dụ: Kiểm tra 15 phút – Phân số"
+                      value={title}
+                      maxLength={200}
+                      required
+                      onChange={(e) => setTitle(e.target.value)}
                     />
-                    {(editing || metadataOnly) && (
-                      <div className="col-span-full flex flex-wrap items-center gap-2">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          disabled={busy || (!editing && !title.trim())}
-                          onClick={() => {
-                            setReleaseMessage("");
-                            if (editing) release.mutate();
-                            else {
-                              const body = new FormData();
-                              body.set("action", "create");
-                              body.set("releaseOnly", "1");
-                              body.set("title", title.trim());
-                              body.set("targetClass", targetClass);
-                              body.set("startAt", startAt);
-                              body.set("dueAt", dueAt);
-                              body.set(
-                                "durationMinutes",
-                                String(durationMinutes || ""),
-                              );
-                              appendPublication(body, publication);
-                              mutation.mutate(body);
+                  </div>
+                  <div className="grid gap-2 sm:max-w-sm">
+                    <p className="font-medium">Lớp giao đề</p>
+                    <Choice
+                      label="Lớp giao đề"
+                      className="w-full"
+                      options={[
+                        "Chọn khi mở đề",
+                        ...classes.map((c) => "Lớp " + c),
+                      ]}
+                      value={classes.indexOf(targetClass) + 1}
+                      change={(i) => {
+                        editorDirty.current = true;
+                        setTargetClass(classes[i - 1] ?? "");
+                      }}
+                      disabled={!classes.length}
+                    />
+                  </div>
+                  {!classes.length && (
+                    <p className="text-muted-foreground">
+                      Bạn có thể soạn trước và chọn một lớp khi mở đề.
+                    </p>
+                  )}
+                  {(metadataOnly || editor === "import") && (
+                    <div className="grid gap-2">
+                      <Label htmlFor="duration">Thời gian làm bài (phút)</Label>
+                      <div className="flex flex-wrap gap-2">
+                        <Input
+                          className="w-24"
+                          id="duration"
+                          type="number"
+                          min={1}
+                          max={1440}
+                          value={durationMinutes || ""}
+                          onChange={(e) =>
+                            setDurationMinutes(Number(e.target.value))
+                          }
+                          placeholder="Tự chọn"
+                        />
+                        {[15, 45, 60, 90].map((n) => (
+                          <Button
+                            type="button"
+                            key={n}
+                            variant={
+                              durationMinutes === n ? "default" : "outline"
                             }
-                          }}
-                        >
-                          Lưu cài đặt công bố kết quả
-                        </Button>
-                        {releaseMessage && (
-                          <p role="status">{releaseMessage}</p>
-                        )}
-                        {release.error && (
-                          <p role="alert">{release.error.message}</p>
-                        )}
+                            aria-pressed={durationMinutes === n}
+                            onClick={() => {
+                              editorDirty.current = true;
+                              setDurationMinutes(n);
+                            }}
+                          >
+                            {n} phút
+                          </Button>
+                        ))}
                       </div>
-                    )}
-                  </CardContent>
-                </Card>
+                      {!durationMinutes && <p>Không giới hạn thời lượng.</p>}
+                    </div>
+                  )}
+                </Section>
+                {(metadataOnly || editor === "import") && (
+                  <Section
+                    title="Thời gian mở đề và hạn nộp"
+                    icon={CalendarClock}
+                  >
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <DateTimeField
+                        name="startAt"
+                        label="Bắt đầu cho phép làm bài"
+                        initial={startAt}
+                        onValueChange={setStartAt}
+                      />
+                      <DateTimeField
+                        name="dueAt"
+                        label="Hạn chót đóng đề"
+                        initial={dueAt}
+                        onValueChange={setDueAt}
+                      />
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                      Giờ Việt Nam. Có thể lưu nháp khi chưa có lớp. Để trống
+                      ngày bắt đầu để cho phép làm bài ngay khi mở đề.
+                    </p>
+                  </Section>
+                )}
+                <Section
+                  title="Công bố kết quả"
+                  icon={SlidersHorizontal}
+                  className="sm:grid-cols-2 [&>p]:col-span-full"
+                >
+                  <p className="text-sm text-muted-foreground">
+                    {editing
+                      ? "Lưu riêng các tùy chọn này mà không thay đổi câu hỏi đang soạn."
+                      : metadataOnly
+                        ? "Nhập tên đề trước. Lưu cài đặt lần đầu sẽ tạo bản nháp."
+                        : "Quyền xem kết quả được lưu cùng bản nháp."}
+                  </p>
+                  <PublicationSettings
+                    value={publication}
+                    disabled={busy}
+                    onChange={(next) => {
+                      setPublication(next);
+                      setReleaseMessage("");
+                    }}
+                  />
+                  {(editing || metadataOnly) && (
+                    <div className="col-span-full flex flex-wrap items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={busy || (!editing && !title.trim())}
+                        onClick={() => {
+                          setReleaseMessage("");
+                          if (editing) release.mutate();
+                          else {
+                            const body = new FormData();
+                            body.set("action", "create");
+                            body.set("releaseOnly", "1");
+                            body.set("title", title.trim());
+                            body.set("targetClass", targetClass);
+                            body.set("startAt", startAt);
+                            body.set("dueAt", dueAt);
+                            body.set(
+                              "durationMinutes",
+                              String(durationMinutes || ""),
+                            );
+                            appendPublication(body, publication);
+                            mutation.mutate(body);
+                          }
+                        }}
+                      >
+                        Lưu cài đặt công bố kết quả
+                      </Button>
+                      {releaseMessage && <p role="status">{releaseMessage}</p>}
+                      {release.error && (
+                        <p role="alert">{release.error.message}</p>
+                      )}
+                    </div>
+                  )}
+                </Section>
                 {metadataOnly && (
                   <div className="grid gap-2">
                     <Button
@@ -1254,7 +1246,7 @@ export function Assessments({
         )}
         {!editor && (
           <div className="grid min-w-0 gap-4">
-            {!focusId && (
+            {!focusId && !!query.data?.assessments.length && (
               <div className="flex flex-wrap gap-2">
                 <SearchField
                   aria-label="Tìm bài kiểm tra"
@@ -1279,19 +1271,30 @@ export function Assessments({
               </div>
             )}
             {query.data && !visible.length && (
-              <p>
-                {query.data.assessments.length
-                  ? "Không tìm thấy bài phù hợp. Hãy thay đổi bộ lọc."
-                  : "Chưa có đề thi. Chọn soạn thủ công hoặc nhập đề từ tệp."}
-              </p>
+              <EmptyState
+                kind={query.data.assessments.length ? "filter" : "exams"}
+                title={
+                  query.data.assessments.length
+                    ? "Không tìm thấy bài phù hợp."
+                    : "Chưa có đề thi."
+                }
+                description={
+                  query.data.assessments.length
+                    ? "Hãy thay đổi bộ lọc."
+                    : "Chọn soạn thủ công hoặc nhập đề từ tệp."
+                }
+              />
             )}
             {visible.map((item) => (
               <article
                 key={item.id}
                 className="grid min-w-0 gap-4 wrap-anywhere"
               >
-                <div className="grid min-w-0 gap-4 md:grid-cols-[minmax(0,1fr)_12rem]">
-                  <div className="grid min-w-0 content-start gap-4">
+                <div
+                  data-slot="detail-header"
+                  className="flex min-w-0 flex-wrap items-start justify-between gap-3"
+                >
+                  <div className="grid min-w-0 grow basis-64 gap-2">
                     <div className="flex flex-wrap gap-2">
                       <Badge>{labels[item.status]}</Badge>
                       <Badge variant="outline">
@@ -1300,340 +1303,131 @@ export function Assessments({
                           : "Chưa giao"}
                       </Badge>
                     </div>
-                    {focusId && !paper ? (
-                      <h1 className={pageTitle}>{item.title}</h1>
+                    {focusId ? (
+                      <h1 className={pageTitle}>Đề thi · {item.title}</h1>
                     ) : (
                       <h2 className="text-xl font-semibold">{item.title}</h2>
                     )}
-                    <div className="grid gap-3 text-sm text-muted-foreground sm:grid-cols-2 [&>p]:flex [&>p]:items-center [&>p]:gap-2 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-primary">
-                      <p>
-                        <Clock3 />
-                        Thời lượng{" "}
-                        <strong>
-                          {item.durationMinutes
-                            ? item.durationMinutes + " phút"
-                            : "Không giới hạn"}
-                        </strong>
-                      </p>
-                      <p>
-                        <BookOpen />
-                        {item.questions.length} câu hỏi ·{" "}
-                        {item.questions.reduce((sum, q) => sum + q.points, 0)}{" "}
-                        điểm
-                      </p>
-                      <p>
-                        <CalendarDays />
-                        Bắt đầu{" "}
-                        {item.startAt ? timeText(item.startAt) : "khi mở đề"}
-                      </p>
-                      <p>
-                        <CalendarClock />
-                        Hạn đóng {timeText(item.dueAt)}
-                      </p>
-                    </div>
-                    {item.instructions && <p>{item.instructions}</p>}
-                    {item.status === "draft" && (
+                  </div>
+                  <div className="flex min-w-0 flex-wrap gap-2 max-sm:w-full max-sm:[&>button]:grow">
+                    {item.status === "draft" ? (
+                      <Button disabled={busy} onClick={() => editFocused(item)}>
+                        <Pencil />
+                        Soạn câu hỏi
+                      </Button>
+                    ) : (
                       <Button
-                        className="w-fit px-0"
-                        variant="link"
-                        disabled={busy}
                         onClick={() => {
-                          editFocused(item);
-                          setAuthorStep(0);
+                          setFocusId(item.id);
+                          setDetailMode("manage");
+                          window.scrollTo(0, 0);
                         }}
                       >
-                        <Pencil />
-                        Đổi thời gian
+                        Quản lý thi
                       </Button>
                     )}
-                  </div>
-                  <div className="grid content-start gap-2">
-                    {!paper && (
+                    <ExamCopy
+                      base={base}
+                      id={item.id}
+                      classCode={classCode}
+                      classes={classes}
+                    />
+                    <TaskShare
+                      kind="assessments"
+                      base={base}
+                      code={classCode}
+                      id={item.id}
+                      title={item.title}
+                      draft={item.status === "draft"}
+                    />
+                    {item.status === "draft" && focusId && !classCode && (
+                      <Button
+                        variant="destructive"
+                        onClick={() => setConfirm("delete")}
+                      >
+                        Xóa
+                      </Button>
+                    )}
+                    {item.status !== "draft" && (
                       <>
-                        {item.status === "draft" ? (
+                        {" "}
+                        <Button
+                          variant={
+                            reportId === item.id ? "secondary" : "outline"
+                          }
+                          aria-expanded={reportId === item.id}
+                          aria-controls={
+                            reportId === item.id
+                              ? "report-" + item.id
+                              : undefined
+                          }
+                          onClick={() =>
+                            setReportId(
+                              reportId === item.id ? undefined : item.id,
+                            )
+                          }
+                        >
+                          {reportId === item.id ? "Ẩn báo cáo" : "Báo cáo"}
+                        </Button>
+                        {(item.status === "published" ||
+                          item.status === "scheduled") && (
                           <Button
+                            variant="destructive"
                             disabled={busy}
-                            onClick={() => editFocused(item)}
-                          >
-                            <Pencil />
-                            Soạn câu hỏi
-                          </Button>
-                        ) : (
-                          <Button
                             onClick={() => {
                               setFocusId(item.id);
-                              setDetailMode("manage");
-                              window.scrollTo(0, 0);
+                              setConfirm("close");
                             }}
                           >
-                            Quản lý thi
+                            Đóng đề
                           </Button>
                         )}
-                        <ExamCopy
-                          base={base}
-                          id={item.id}
-                          classCode={classCode}
-                          classes={classes}
-                        />
-                        <ExamShare
-                          path={path}
-                          id={item.id}
-                          title={item.title}
-                          draft={item.status === "draft"}
-                        />
                       </>
                     )}
                   </div>
                 </div>
-                {focusId && !paper && (
-                  <Card>
-                    <CardContent>
-                      <ExamDownloads
-                        base={base}
-                        classCode={classCode}
-                        id={item.id}
-                        mode="original"
-                      />
-                    </CardContent>
-                  </Card>
-                )}
-                {!paper && item.status === "draft" && (
-                  <Card className="bg-primary/5 ring-primary/25">
-                    <CardHeader>
-                      <CardTitle>Giao bài cho học sinh</CardTitle>
-                      <p className="text-muted-foreground">
-                        Đề đã lưu nháp. Khi mở đề, học sinh có thể làm bài theo
-                        lịch đã đặt.
-                      </p>
-                    </CardHeader>
-                    <CardContent className="grid gap-3">
-                      {publishing === item.id ? (
-                        <>
-                          {" "}
-                          {classes.length ? (
-                            <>
-                              <p className="text-sm font-medium">
-                                Chọn lớp nhận đề
-                              </p>
-                              <Choice
-                                label="Lớp nhận đề"
-                                options={[
-                                  "Chọn lớp",
-                                  ...classes.map((c) => "Lớp " + c),
-                                ]}
-                                value={classes.indexOf(target) + 1}
-                                change={(i) => setTarget(classes[i - 1] ?? "")}
-                                disabled={busy}
-                              />
-                              <Button
-                                disabled={!target || busy}
-                                onClick={() => submit("publish", item.id)}
-                              >
-                                {target ? "Mở đề cho lớp " + target : "Mở đề"}
-                              </Button>
-                            </>
-                          ) : (
-                            <Notice tone="info" title="Đề đã được lưu riêng">
-                              Mở Lớp học để tạo lớp và thêm học sinh, sau đó
-                              quay lại Đề thi để giao bản nháp này.
-                            </Notice>
-                          )}
-                          <Button
-                            variant="outline"
-                            disabled={busy}
-                            onClick={() => setPublishing(undefined)}
-                          >
-                            Hủy
-                          </Button>
-                        </>
-                      ) : (
-                        <Button
-                          disabled={busy}
-                          onClick={() => {
-                            if (classCode) return submit("publish", item.id);
-                            mutation.reset();
-                            setTarget(
-                              classes.includes(item.targetClass ?? "")
-                                ? item.targetClass!
-                                : sourceClass ||
-                                    (classes.length === 1 ? classes[0] : ""),
-                            );
-                            setPublishing(item.id);
-                          }}
-                        >
-                          Mở cho học sinh
-                        </Button>
-                      )}
-                    </CardContent>
-                  </Card>
-                )}
-                {!paper &&
-                  (item.status === "published" ||
-                    item.status === "scheduled") && (
-                    <Card className="bg-primary/5 ring-primary/25">
-                      <CardHeader>
-                        <CardTitle>Giao bài cho học sinh</CardTitle>
-                        <p className="text-muted-foreground">
-                          Liên kết chung chỉ dùng để xem thông tin. Gửi riêng
-                          liên kết làm bài cho từng học sinh.
-                        </p>
-                      </CardHeader>
-                      <CardContent className="grid gap-3">
-                        <ClassAccess
-                          code={classCode}
-                          year={Number(base.split("/")[1])}
-                        />
-                        <Button id={"share-" + item.id} onClick={onShare}>
-                          Lấy liên kết riêng cho học sinh
-                        </Button>
-                      </CardContent>
-                    </Card>
-                  )}
-                <div className="flex flex-wrap gap-2">
-                  {item.status === "draft" && focusId && !classCode && (
-                    <Button
-                      variant="destructive"
-                      onClick={() => setConfirm("delete")}
-                    >
-                      Xóa
-                    </Button>
-                  )}
-                  {item.status !== "draft" && (
-                    <>
-                      {" "}
-                      <Button
-                        variant="outline"
-                        onClick={() =>
-                          setReportId(
-                            reportId === item.id ? undefined : item.id,
-                          )
-                        }
-                      >
-                        Báo cáo
-                      </Button>
-                      <Button
-                        variant="outline"
-                        onClick={() =>
-                          setPaperId(paperId === item.id ? undefined : item.id)
-                        }
-                      >
-                        {paperId === item.id
-                          ? "Đóng bài giấy"
-                          : "Mở nhập bài giấy"}
-                      </Button>
-                      {(item.status === "published" ||
-                        item.status === "scheduled") && (
-                        <Button
-                          variant="destructive"
-                          disabled={busy}
-                          onClick={() => {
-                            setFocusId(item.id);
-                            setConfirm("close");
-                          }}
-                        >
-                          Đóng đề
-                        </Button>
-                      )}
-                    </>
-                  )}
+                <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground [&>p]:flex [&>p]:items-center [&>p]:gap-2 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-primary">
+                  <p>
+                    <Clock3 />
+                    Thời lượng{" "}
+                    <strong>
+                      {item.durationMinutes
+                        ? item.durationMinutes + " phút"
+                        : "Không giới hạn"}
+                    </strong>
+                  </p>
+                  <p>
+                    <BookOpen />
+                    {item.questions.length} câu hỏi ·{" "}
+                    {item.questions.reduce((sum, q) => sum + q.points, 0)} điểm
+                  </p>
+                  <p>
+                    <CalendarDays />
+                    Bắt đầu{" "}
+                    {item.startAt ? timeText(item.startAt) : "khi mở đề"}
+                  </p>
+                  <p>
+                    <CalendarClock />
+                    Hạn đóng {timeText(item.dueAt)}
+                  </p>
                 </div>
-                {focusId && !paper && (
-                  <Card tabIndex={-1} ref={focusClassSettings}>
-                    <CardHeader>
-                      <CardTitle>Công bố kết quả</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      <PublishedSettings
-                        key={JSON.stringify([item.id, publicationFrom(item)])}
-                        item={item}
-                        busy={busy}
-                        save={(body) => mutation.mutate(body)}
-                      />
-                    </CardContent>
-                  </Card>
-                )}
-                {focusId && !paper && (
-                  <section
-                    aria-label="Nội dung câu hỏi đề thi"
-                    className="grid min-w-0 gap-3"
+                {item.instructions && <p>{item.instructions}</p>}
+                {item.status === "draft" && (
+                  <Button
+                    className="w-fit px-0"
+                    variant="link"
+                    disabled={busy}
+                    onClick={() => {
+                      editFocused(item);
+                      setAuthorStep(0);
+                    }}
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h2 className="text-lg font-semibold">
-                        Nội dung câu hỏi đề thi ({item.questions.length} câu)
-                      </h2>
-                      {item.status === "draft" && (
-                        <Button
-                          type="button"
-                          variant="link"
-                          onClick={() => {
-                            editFocused(item);
-                            requestAnimationFrame(() =>
-                              document
-                                .querySelector('[aria-label="Soạn câu hỏi"]')
-                                ?.scrollIntoView(),
-                            );
-                          }}
-                        >
-                          <Plus />
-                          Thêm và sửa câu hỏi
-                        </Button>
-                      )}
-                    </div>
-                    {item.questions.map((q, i) => (
-                      <Card key={q.id} className="min-w-0">
-                        <CardHeader className="flex flex-wrap items-center gap-2 border-b pb-3">
-                          <Badge>Câu {i + 1}</Badge>
-                          <Badge variant="outline">
-                            {questionTypeLabel(q.kind, q.options)}
-                          </Badge>
-                          <span className="ml-auto text-sm text-muted-foreground">
-                            {q.points} điểm
-                          </span>
-                        </CardHeader>
-                        <CardContent className="grid min-w-0 gap-3 [overflow-wrap:anywhere]">
-                          <p className="whitespace-pre-wrap font-semibold">
-                            {q.prompt || "Chưa nhập nội dung"}
-                          </p>
-                          <AnswerGrid options={q.options} />
-                          {q.kind !== "short_text" &&
-                            !q.options.some((o) => o.correct) && (
-                              <p className="text-sm text-muted-foreground">
-                                Chưa chọn đáp án đúng
-                              </p>
-                            )}
-                          {q.explanation && (
-                            <p className="whitespace-pre-wrap text-sm">
-                              Lời giải: {q.explanation}
-                            </p>
-                          )}
-                        </CardContent>
-                      </Card>
-                    ))}
-                  </section>
-                )}
-                {
-                  <AttemptList
-                    filter="all"
-                    item={item}
-                    students={query.data?.students ?? students}
-                    busy={busy}
-                    grant={grantRetake}
-                  />
-                }
-                {paperId === item.id && (
-                  <div className="mt-4 border-t pt-4">
-                    <PaperResults
-                      base={base}
-                      classCode={classCode}
-                      assessmentId={item.id}
-                      title={item.title}
-                      questions={item.questions}
-                      students={query.data?.students ?? students}
-                    />
-                  </div>
+                    <Pencil />
+                    Đổi thời gian
+                  </Button>
                 )}
                 {reportId === item.id && (
-                  <div className="mt-4 border-t pt-4">
+                  <div id={"report-" + item.id} className="border-t pt-4">
                     <AssessmentReport
                       base={base}
                       assessmentId={item.id}
@@ -1641,6 +1435,126 @@ export function Assessments({
                     />
                   </div>
                 )}
+                {focusId && (
+                  <ExamDownloads
+                    base={base}
+                    classCode={classCode}
+                    id={item.id}
+                    mode="original"
+                  />
+                )}
+                {item.status === "draft" && (
+                  <Section title="Giao bài cho học sinh" icon={Send}>
+                    <p className="text-muted-foreground">
+                      Đề đã lưu nháp. Khi mở đề, học sinh có thể làm bài theo
+                      lịch đã đặt.
+                    </p>
+                    {publishing === item.id ? (
+                      <>
+                        {" "}
+                        {classes.length ? (
+                          <>
+                            <p className="text-sm font-medium">
+                              Chọn lớp nhận đề
+                            </p>
+                            <Choice
+                              label="Lớp nhận đề"
+                              options={[
+                                "Chọn lớp",
+                                ...classes.map((c) => "Lớp " + c),
+                              ]}
+                              value={classes.indexOf(target) + 1}
+                              change={(i) => setTarget(classes[i - 1] ?? "")}
+                              disabled={busy}
+                            />
+                            <Button
+                              disabled={!target || busy}
+                              onClick={() => submit("publish", item.id)}
+                            >
+                              {target ? "Mở đề cho lớp " + target : "Mở đề"}
+                            </Button>
+                          </>
+                        ) : (
+                          <Notice tone="info" title="Đề đã được lưu riêng">
+                            Mở Lớp học để tạo lớp và thêm học sinh, sau đó quay
+                            lại Đề thi để giao bản nháp này.
+                          </Notice>
+                        )}
+                        <Button
+                          variant="outline"
+                          disabled={busy}
+                          onClick={() => setPublishing(undefined)}
+                        >
+                          Hủy
+                        </Button>
+                      </>
+                    ) : (
+                      <Button
+                        disabled={busy}
+                        onClick={() => {
+                          if (classCode) return submit("publish", item.id);
+                          mutation.reset();
+                          setTarget(
+                            classes.includes(item.targetClass ?? "")
+                              ? item.targetClass!
+                              : sourceClass ||
+                                  (classes.length === 1 ? classes[0] : ""),
+                          );
+                          setPublishing(item.id);
+                        }}
+                      >
+                        Mở cho học sinh
+                      </Button>
+                    )}
+                  </Section>
+                )}
+                {focusId && (
+                  <div tabIndex={-1} ref={focusClassSettings}>
+                    <Section title="Công bố kết quả" icon={SlidersHorizontal}>
+                      <PublishedSettings
+                        key={JSON.stringify([item.id, publicationFrom(item)])}
+                        item={item}
+                        busy={busy}
+                        save={(body) => mutation.mutate(body)}
+                      />
+                    </Section>
+                  </div>
+                )}
+                {focusId && (
+                  <Section
+                    title="Nội dung câu hỏi đề thi"
+                    icon={ListChecks}
+                    summary={item.questions.length + " câu"}
+                  >
+                    {item.status === "draft" && (
+                      <Button
+                        type="button"
+                        variant="link"
+                        onClick={() => {
+                          editFocused(item);
+                          requestAnimationFrame(() =>
+                            document
+                              .querySelector('[aria-label="Soạn câu hỏi"]')
+                              ?.scrollIntoView(),
+                          );
+                        }}
+                      >
+                        <Plus />
+                        Thêm và sửa câu hỏi
+                      </Button>
+                    )}
+                    {item.questions.map((q, i) => (
+                      <QuestionCard key={q.id} index={i} {...q} />
+                    ))}
+                  </Section>
+                )}
+                <AttemptList
+                  filter="all"
+                  item={item}
+                  students={query.data?.students ?? students}
+                  busy={busy}
+                  grant={grantRetake}
+                />
               </article>
             ))}
           </div>
@@ -1810,24 +1724,23 @@ function AttemptList({
       {rows}
     </ul>
   ) : (
-    <p className="text-sm text-muted-foreground">
-      {filter === "live" ? "Không có học sinh đang thi." : "Chưa có bài nộp."}
-    </p>
+    <EmptyState
+      compact
+      kind="results"
+      title={
+        filter === "live" ? "Không có học sinh đang thi." : "Chưa có bài nộp."
+      }
+    />
   );
   if (filter !== "all") return list;
   return (
-    <section
-      aria-label="Tiến độ nộp bài"
-      className="mt-6 grid min-w-0 gap-3 border-t pt-5"
+    <Section
+      title="Tiến độ nộp bài"
+      icon={ChartNoAxesColumn}
+      summary={`Đã nộp: ${submitted.size}/${students.length}`}
     >
-      <header className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-lg font-semibold">Tiến độ nộp bài</h3>
-        <Badge variant="secondary">
-          Đã nộp: {submitted.size}/{students.length}
-        </Badge>
-      </header>
       {!students.length ? (
-        <p>Lớp chưa có học sinh.</p>
+        <EmptyState compact kind="classes" title="Lớp chưa có học sinh." />
       ) : missing.length ? (
         <Disclosure
           title={
@@ -1870,7 +1783,7 @@ function AttemptList({
           {list}
         </Disclosure>
       )}
-    </section>
+    </Section>
   );
 }
 
@@ -1899,7 +1812,7 @@ function PublishedSettings({
       <PublicationSettings value={value} disabled={busy} onChange={setValue} />
       <Button
         type="submit"
-        className="w-fit max-w-full min-h-8 h-auto whitespace-normal"
+        className="w-full sm:w-fit max-w-full min-h-10 h-auto whitespace-normal"
         disabled={busy}
       >
         Lưu cài đặt công bố kết quả

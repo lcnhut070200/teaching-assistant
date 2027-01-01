@@ -86,6 +86,57 @@ class ClassroomTest(TestCase):
         self.assertEqual(load_workbook(BytesIO(response.content)).active.max_row, 1)
         self.assertFalse(StudentRoster.objects.exists())
 
+    def test_extra_columns_never_enter_preview_or_saved_roster(self):
+        roster = StudentRoster.objects.create(
+            year=AcademicYear.objects.get(teacher__username="teacher"), class_code="4A"
+        )
+        roster.students.create(student_code="001", display_name="An", group="C")
+        book = Workbook()
+        book.active.append(["Danh sách lớp 4A"])
+        book.active.append(["STT", "Ghi chú", "Tên trường", "Ngày sinh", "Họ tên", "Mã HS"])
+        book.active.append(["=ROW()", "PRIVATE", "PRIVATE", "PRIVATE", "Anh", "001"])
+        stream = BytesIO()
+        book.save(stream)
+        response = self.client.post(self.path, dict(
+            action="preview", mode="replace",
+            file=SimpleUploadedFile("roster.xlsx", stream.getvalue()),
+        ))
+        self.assertNotIn(b"PRIVATE", response.content)
+        data = response.json()
+        self.assertEqual(data["header"], 2)
+        self.assertEqual(data["columns"], {"name": "E", "code": "F"})
+        self.assertEqual(data["rows"][0]["status"], "changed")
+        saved = self.confirm(data).json()["students"]
+        self.assertEqual([(r["name"], r["group"]) for r in saved], [("Anh", "C")])
+
+    def test_choose_one_visible_sheet_before_replacing_students(self):
+        book = Workbook()
+        book.active.title = "Tổng hợp"
+        book.active.append(["Không phải danh sách"])
+        for title in ["4B", "Lớp 4A", "Ẩn"]:
+            sheet = book.create_sheet(title)
+            sheet.append(["Họ tên", "Mã HS"])
+            sheet.append(["An" if title == "Lớp 4A" else "Other", "001"])
+        book["Ẩn"].sheet_state = "hidden"
+        stream = BytesIO()
+        book.save(stream)
+
+        def preview(**params):
+            return self.client.post(self.path, dict(
+                action="preview", mode="replace",
+                file=SimpleUploadedFile("classes.xlsx", stream.getvalue()), **params,
+            ))
+
+        self.assertEqual(preview().json(), {"sheets": ["Tổng hợp", "4B", "Lớp 4A"]})
+        for title in ["Ẩn", "Không có", "Tổng hợp"]:
+            self.assertEqual(preview(sheet=title).status_code, 400)
+        self.assertFalse(StudentRoster.objects.exists())
+        data = preview(sheet="Lớp 4A").json()
+        self.assertEqual(data["sheet"], "Lớp 4A")
+        self.assertEqual([r["name"] for r in data["rows"]], ["An"])
+        self.assertFalse(StudentRoster.objects.exists())
+        self.assertEqual([s["name"] for s in self.confirm(data).json()["students"]], ["An"])
+
     def test_import(self):
         for rows in [(["a", "An"], ["A", "Nam"]), (["001", "An"], ["002", "=1+1"])]:
             self.assertFalse(self.preview(*rows)["token"])
@@ -134,10 +185,17 @@ class ClassroomTest(TestCase):
             )
 
         self.assertEqual(call().json()["classCode"], "4A")
+        self.assertNotIn("studentName", call().json())
         self.assertNotIn("answer", call().json()["assignments"][0])
         answer = dict(action="submit", id=data["assignments"][0]["id"], answer="Hello")
         self.assertEqual(call(**answer).status_code, 403)
         first, second = [s["token"] for s in data["credentials"]]
+        names = {row["code"]: row["name"] for row in self.client.get(self.path).json()["students"]}
+        for entry in data["credentials"]:
+            self.assertEqual(call(token=entry["token"]).json()["studentName"], names[entry["code"]])
+        invalid = call(token="invalid")
+        self.assertEqual(invalid.status_code, 403)
+        self.assertNotIn("studentName", invalid.json())
         self.assertEqual(call(token=first, **answer).status_code, 200)
         self.assertEqual(call(token=second).json()["assignments"][0]["answer"], "")
         self.assertEqual(call(token=first).json()["assignments"][0]["answer"], "Hello")

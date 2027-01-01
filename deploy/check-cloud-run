@@ -16,10 +16,12 @@ request() {
   curl --retry 8 --retry-delay 1 --retry-all-errors -fsS -H 'X-Forwarded-Proto: https' "$url$1"
 }
 html=$(request /)
-for route in assistant terms privacy licenses home classes students assessments assessments/1/edit \
-  practice results paper homeroom timetable utilities settings files week export goals; do
+for route in assistant help help/classes terms privacy licenses home classes students assessments assessments/1/edit \
+  practice results homeroom timetable utilities settings files week export goals; do
   test "$(request "/$route")" = "$html"
 done
+test "$(curl -s -H 'X-Forwarded-Proto: https' -o /dev/null -w '%{http_code}' "$url/paper")" = 404
+request /favicon.svg | grep -q '<svg'
 asset=$(printf '%s' "$html" | grep -Eo '/assets/index-[^"]+\.js' | head -1)
 for path in / '/assistant?week=8' "$asset" /api/session/; do
   headers=$(curl -fsS -D - -o /dev/null -H 'X-Forwarded-Proto: https' "$url$path" | tr -d '\r')
@@ -38,6 +40,8 @@ docker exec "$container" python manage.py shell -c '
 from django.conf import settings
 from django.core.files.storage import default_storage
 from pathlib import Path
+from plans.help_center import GUIDES, IMAGES
+assert all((IMAGES / (guide["image"] + ".png")).is_file() for guide in GUIDES.values())
 assert settings.EXPORT_INLINE and not settings.DEBUG
 assert settings.DATABASES["default"]["OPTIONS"]["sslmode"] == "verify-full"
 assert Path(settings.DATABASES["default"]["OPTIONS"]["sslrootcert"]).is_file()

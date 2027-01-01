@@ -1,3 +1,6 @@
+import { Section } from "./components/shared/Section";
+import { ChartNoAxesColumn, ListChecks } from "lucide-react";
+import { EmptyState } from "./components/shared/EmptyState";
 import { pageTitle } from "./components/layout/PageChrome";
 import { useState } from "react";
 import { Choice } from "./Schedule";
@@ -68,7 +71,7 @@ export function PracticeStats({ base, id, back }: Props) {
           <p className="text-sm text-muted-foreground">
             Đề ôn tập · Lớp {s.classCode}
           </p>
-          <h1 className={pageTitle}>{s.title}</h1>
+          <h1 className={pageTitle}>Thống kê ôn tập · {s.title}</h1>
         </div>
         <div className="flex flex-wrap gap-2">
           {back && (
@@ -117,117 +120,111 @@ export function PracticeStats({ base, id, back }: Props) {
         completed={s.students.filter((x) => x.completed).map((x) => x.code)}
         disabled={!s.open}
       />
-      <Card className="min-w-0">
-        <CardHeader>
-          <CardTitle>Kết quả và tiến bộ</CardTitle>
-          <p className="text-sm text-muted-foreground">
-            Ưu tiên điểm gần nhất thấp ·{" "}
-            {s.students.filter((x) => x.change !== null && x.change > 0).length}{" "}
-            học sinh tiến bộ
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <Choice
-              label="Nhóm cần xem"
-              value={group}
-              change={setGroup}
-              options={[
-                "Tất cả học sinh",
-                "Cần hỗ trợ (dưới 5/10)",
-                "Chưa hoàn thành lượt nào",
-              ]}
-            />
-            <Button
-              variant="outline"
-              disabled={!group}
-              onClick={() => setGroup(0)}
-            >
-              Xóa bộ lọc
-            </Button>
-          </div>
-          <p className="text-sm text-muted-foreground">
-            Bộ lọc chỉ áp dụng cho bảng này. Tệp Excel gồm toàn bộ lớp và thống
-            kê câu hỏi.
-          </p>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
+      <Section title="Kết quả và tiến bộ" icon={ChartNoAxesColumn}>
+        <p className="text-sm text-muted-foreground">
+          Ưu tiên điểm gần nhất thấp ·{" "}
+          {s.students.filter((x) => x.change !== null && x.change > 0).length}{" "}
+          học sinh tiến bộ
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Choice
+            label="Nhóm cần xem"
+            value={group}
+            change={setGroup}
+            options={[
+              "Tất cả học sinh",
+              "Cần hỗ trợ (dưới 5/10)",
+              "Chưa hoàn thành lượt nào",
+            ]}
+          />
+          <Button
+            variant="outline"
+            disabled={!group}
+            onClick={() => setGroup(0)}
+          >
+            Xóa bộ lọc
+          </Button>
+        </div>
+        <p className="text-sm text-muted-foreground">
+          Bộ lọc chỉ áp dụng cho bảng này. Tệp Excel gồm toàn bộ lớp và thống kê
+          câu hỏi.
+        </p>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Học sinh</TableHead>
+              <TableHead>Lần đầu → Gần nhất</TableHead>
+              <TableHead>Tốt nhất</TableHead>
+              <TableHead>Tiến bộ</TableHead>
+              <TableHead>Lượt ôn</TableHead>
+              <TableHead>Trạng thái</TableHead>
+              <TableHead>Gần đây</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {!rows.length && (
               <TableRow>
-                <TableHead>Học sinh</TableHead>
-                <TableHead>Lần đầu → Gần nhất</TableHead>
-                <TableHead>Tốt nhất</TableHead>
-                <TableHead>Tiến bộ</TableHead>
-                <TableHead>Lượt ôn</TableHead>
-                <TableHead>Trạng thái</TableHead>
-                <TableHead>Gần đây</TableHead>
+                <TableCell colSpan={7}>
+                  <EmptyState
+                    compact
+                    kind="filter"
+                    title="Không có học sinh trong nhóm này."
+                  />
+                </TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {!rows.length && (
-                <TableRow>
-                  <TableCell colSpan={7}>
-                    Không có học sinh trong nhóm này.
-                  </TableCell>
-                </TableRow>
-              )}
-              {rows.map((x) => (
-                <TableRow key={x.code}>
-                  <TableCell>
-                    <strong>{x.name}</strong>
-                    <p className="text-xs text-muted-foreground">{x.code}</p>
-                  </TableCell>
-                  <TableCell>
-                    {x.first == null
+            )}
+            {rows.map((x) => (
+              <TableRow key={x.code}>
+                <TableCell>
+                  <strong>{x.name}</strong>
+                  <p className="text-xs text-muted-foreground">{x.code}</p>
+                </TableCell>
+                <TableCell>
+                  {x.first == null
+                    ? "Chưa hoàn thành"
+                    : `${x.first} → ${x.latest}`}
+                </TableCell>
+                <TableCell>{x.best ?? "—"}</TableCell>
+                <TableCell>
+                  {x.attempts < 2
+                    ? "—"
+                    : x.change === 0
+                      ? "Không đổi"
+                      : (x.change! > 0 ? "+" : "") + x.change}
+                </TableCell>
+                <TableCell>{x.attempts}</TableCell>
+                <TableCell>
+                  <Badge variant={x.completed ? "secondary" : "outline"}>
+                    {x.latest === null
                       ? "Chưa hoàn thành"
-                      : `${x.first} → ${x.latest}`}
-                  </TableCell>
-                  <TableCell>{x.best ?? "—"}</TableCell>
-                  <TableCell>
-                    {x.attempts < 2
-                      ? "—"
-                      : x.change === 0
-                        ? "Không đổi"
-                        : (x.change! > 0 ? "+" : "") + x.change}
-                  </TableCell>
-                  <TableCell>{x.attempts}</TableCell>
-                  <TableCell>
-                    <Badge variant={x.completed ? "secondary" : "outline"}>
-                      {x.latest === null
-                        ? "Chưa hoàn thành"
-                        : x.latest < 5
-                          ? "Cần hỗ trợ"
-                          : "Đã hoàn thành"}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>{x.last ?? "—"}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
-      <Card>
-        <CardHeader>
-          <CardTitle>Câu cần ôn lại</CardTitle>
-          <p className="text-sm text-muted-foreground">
-            Chỉ tính câu đã trả lời trong lượt hoàn thành đầu tiên của từng học
-            sinh.
-          </p>
-        </CardHeader>
-        <CardContent className="grid gap-3">
-          {s.questions.map((x) => (
-            <div key={x.position} className="grid gap-1 border-b pb-3">
-              <strong>
-                Câu {x.position}. {x.prompt}
-              </strong>
-              <span className="text-sm text-muted-foreground">
-                {x.correct}/{x.answered} người đúng lần đầu ·{" "}
-                {x.accuracy == null ? "Chưa có dữ liệu" : x.accuracy + "%"}
-              </span>
-            </div>
-          ))}
-        </CardContent>
-      </Card>
+                      : x.latest < 5
+                        ? "Cần hỗ trợ"
+                        : "Đã hoàn thành"}
+                  </Badge>
+                </TableCell>
+                <TableCell>{x.last ?? "—"}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </Section>
+      <Section title="Câu cần ôn lại" icon={ListChecks}>
+        <p className="text-sm text-muted-foreground">
+          Chỉ tính câu đã trả lời trong lượt hoàn thành đầu tiên của từng học
+          sinh.
+        </p>
+        {s.questions.map((x) => (
+          <div key={x.position} className="grid gap-1 border-b pb-3">
+            <strong>
+              Câu {x.position}. {x.prompt}
+            </strong>
+            <span className="text-sm text-muted-foreground">
+              {x.correct}/{x.answered} người đúng lần đầu ·{" "}
+              {x.accuracy == null ? "Chưa có dữ liệu" : x.accuracy + "%"}
+            </span>
+          </div>
+        ))}
+      </Section>
     </section>
   );
 }

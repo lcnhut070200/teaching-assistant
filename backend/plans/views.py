@@ -23,6 +23,7 @@ from .calendar_rules import (
     validate_reserves,
     week_lessons,
 )
+from .class_archives import archive_class, archive_list
 from .curriculum import CurriculumGradeError
 from .models import AcademicYear, Export, Homeroom, Material, StudentRoster, Submission, WeeklyDraft
 from .report import identify
@@ -39,8 +40,18 @@ def private(view):
         if not 2000 <= start <= 2100 or not 1 <= kwargs.get("week", 1) <= 52:
             return error("Kiểm tra năm học và tuần.")
         year = AcademicYear.objects.filter(teacher=request.user, start=start).first()
-        if "week" in kwargs and (not year or not year.schedule):
-            return error("Hãy thiết lập năm học trước.", 404)
+        if "week" in kwargs:
+            week = kwargs["week"]
+            if not year or not (year.targets or year.first_monday or year.schedule):
+                return error("Chưa thiết lập năm học. Hãy chọn ngày bắt đầu tuần 1 và tạo lớp.", 404, field="year")
+            if not year.schedule and not year.weeklydraft_set.filter(
+                week=week, archived_empty=False
+            ).exclude(schedule=[]).exists():
+                return error(
+                    f"Tuần {week} chưa có lịch riêng và năm học chưa có lịch dạy chung. "
+                    "Hãy xếp và lưu các tiết dạy trong Thời khóa biểu.",
+                    404, field="schedule",
+                )
         try:
             return view(request, year, start=start, **kwargs)
         except ValueError as exc:
@@ -49,9 +60,11 @@ def private(view):
     return wrapped
 
 
-def report_labels(year):
+def report_labels(year, *, use_profile=True):
+    profile = getattr(year.teacher, "schoolprofile", None) if use_profile else None
     return {
-        "school": django_settings.SCHOOL_NAME or year.school,
+        **({"locality": profile.locality} if profile and profile.locality else {}),
+        "school": (profile and profile.school) or django_settings.SCHOOL_NAME or year.school,
         "name": year.teacher.get_full_name().strip() or year.name or year.teacher.get_username(),
     }
 
@@ -70,38 +83,26 @@ def settings(request, year, start):
                 read_json(request.POST["reserves"], "Kiểm tra tiết dự phòng.")
             )
         class_mode = request.POST.get("mode") == "classes"
+        current = AcademicYear.objects.select_for_update().filter(teacher=request.user, start=start).first()
         if class_mode:
             # Only names are edited here. Keep any existing timetable for retained classes.
             names = read_json(request.POST.get("targets", ""), "Kiểm tra danh sách lớp.")
             if not isinstance(names, dict):
                 return error("Kiểm tra danh sách lớp.")
-            current = AcademicYear.objects.select_for_update().filter(
-                teacher=request.user, start=start
-            ).first()
             if request.POST.get("newYear") == "1" and current and (current.targets or current.first_monday):
                 return error("Năm học đã được thiết lập. Hãy tải lại để xem danh sách lớp.", 409)
             prior = current.targets if current else {}
             added = names.keys() - prior.keys()
             removed = prior.keys() - names.keys()
             if "removedClasses" in request.POST:
-                confirmed = read_json(request.POST["removedClasses"], "Kiểm tra các lớp cần xóa.")
+                confirmed = read_json(request.POST["removedClasses"], "Kiểm tra các lớp cần lưu trữ.")
                 if not isinstance(confirmed, list) or not all(isinstance(c, str) for c in confirmed):
-                    return error("Kiểm tra các lớp cần xóa.")
+                    return error("Kiểm tra các lớp cần lưu trữ.")
                 if set(confirmed) != removed:
                     return error("Danh sách lớp đã thay đổi. Hãy tải lại trước khi lưu.", 409)
             elif removed and added:
                 # Older bulk editors represented a rename as a deletion and an addition.
                 return error("Để đổi tên, chọn biểu tượng bút chì trên thẻ lớp.", 409)
-            if current and added:
-                # Only the directory can confirm restoring a roster and its student links.
-                new_codes = {code.casefold() for code in added}
-                existing = StudentRoster.objects.filter(year=current).values_list("class_code", flat=True)
-                for code in existing:
-                    if code.casefold() in new_codes:
-                        return error(
-                            f"Lớp {code} đã có dữ liệu. Để khôi phục, mở Lớp học "
-                            "rồi tạo lớp cùng tên và xác nhận khôi phục.", 409,
-                        )
             targets = {code: prior.get(code, 0) for code in names}
             rows = [r for r in (current.schedule if current else []) if r[3] in names]
             if targets:
@@ -120,6 +121,22 @@ def settings(request, year, start):
             if first and first.isoformat() != raw_first:
                 return error("Nhập ngày đầu năm học theo định dạng YYYY-MM-DD.")
             fields["first_monday"] = first
+        if current:
+            added = {c.casefold() for c in targets.keys() - current.targets.keys()}
+            if added:
+                for code, previous in StudentRoster.objects.filter(year=current).values_list(
+                    "class_code", "archived_code"
+                ):
+                    if (code or previous).casefold() in added:
+                        return error(
+                            f"Lớp {code or previous} đã có dữ liệu. Vào Lớp học để chọn "
+                            "Khôi phục lớp hoặc Tạo lớp mới.", 409,
+                        )
+            for code in current.targets.keys() - targets.keys():
+                # Legacy timetable-only clients can change quotas without ever
+                # creating a roster. Preserve their historical weekly reports.
+                if class_mode or StudentRoster.objects.filter(year=current, class_code=code).exists():
+                    archive_class(current, code)
         year, _ = AcademicYear.objects.update_or_create(
             teacher=request.user,
             start=start,
@@ -144,18 +161,23 @@ def settings(request, year, start):
                     room.save(update_fields=["enabled"])
         else:
             rooms.exclude(roster__class_code__in=targets.keys()).update(enabled=False)
+        from .teacher_schedule import validate_calendar
+        validate_calendar(year)
+    sources = {}
     other_years = AcademicYear.objects.filter(teacher=request.user).exclude(start=start)
+    for source, classes in other_years.order_by("-start").values_list("start", "targets"):
+        for name in classes:
+            sources.setdefault(name, []).append(source)
     result = {
         "year": None,
         "savedYears": list(AcademicYear.objects.filter(teacher=request.user)
-                           .exclude(targets={}, first_monday=None).order_by("-start")
+                           .filter(~Q(targets={}, first_monday=None) | Q(studentroster__archived_code__gt=""))
+                           .distinct().order_by("-start")
                            .values_list("start", flat=True)),
         "homeroomClass": "",
         "studentCounts": {},
-        "availableClasses": sorted({
-            code for targets in other_years.values_list("targets", flat=True)
-            for code in targets
-        }),
+        "availableClasses": sorted(sources),
+        **({"classYears": sources} if sources else {}),
         "files": {},
         "filesByGrade": {},
         "draftGrades": {},
@@ -171,7 +193,10 @@ def settings(request, year, start):
                 result["files"][key] = name  # Older clients read Grade 4 here.
         if year.reserves:
             result["reserves"] = year.reserves
-        if year.targets or year.schedule or year.first_monday:
+        archives = archive_list(year)
+        if archives:
+            result["archives"] = archives
+        if year.targets or year.schedule or year.first_monday or archives:
             result["homeroomClass"] = Homeroom.objects.filter(
                 roster__year=year, roster__class_code__in=year.targets.keys(),
                 teacher=request.user, enabled=True,
@@ -187,7 +212,7 @@ def settings(request, year, start):
                 schedule=year.schedule,
                 targets=year.targets,
             )
-            for week, grade in year.weeklydraft_set.filter(grade__in={int(c[0]) for c in year.targets}).order_by("grade").values_list(
+            for week, grade in year.weeklydraft_set.filter(archived_empty=False).filter(grade__in={int(c[0]) for c in year.targets}).order_by("grade").values_list(
                 "week", "grade"
             ):
                 result["draftGrades"].setdefault(str(week), []).append(grade)
@@ -205,7 +230,7 @@ def grade_slots(slots, grade):
 
 
 def week_drafts(year, week):
-    return {d.grade: d for d in year.weeklydraft_set.filter(week=week)}
+    return {d.grade: d for d in year.weeklydraft_set.filter(week=week).filter(archived_empty=False)}
 
 
 def scheduled_targets(source):
@@ -447,6 +472,7 @@ def overview(request, year, start, week):
                 week=week,
                 grade=grade,
                 defaults=dict(
+                    archived_empty=False,
                     schedule=grade_slots(rows, grade),
                     holidays=grade_slots(holidays, grade),
                     reserves=(
@@ -459,6 +485,8 @@ def overview(request, year, start, week):
                     monday=monday,
                 ),
             )
+        from .teacher_schedule import validate_calendar
+        validate_calendar(year)
     library = week_materials(year)
     plans = {
         grade: state(year, week, grade, drafts=drafts, materials_by_grade=library)
@@ -517,6 +545,7 @@ def weekly(request, year, start, week):
             week=week,
             grade=grade,
             defaults=dict(
+                archived_empty=False,
                 schedule=rows,
                 targets=targets,
                 notes=notes,
@@ -529,6 +558,8 @@ def weekly(request, year, start, week):
                 else opening_break(year, week, rows) if not previous else [],
             ),
         )
+        from .teacher_schedule import validate_calendar
+        validate_calendar(year)
     plan = state(year, week, grade, legacy)
     if plan["saved"] and not legacy:
         plan["resetChanges"] = reset_changes(plan, state(year, week, grade, drafts={}))
@@ -582,7 +613,7 @@ def materials(request, year, start):
     return JsonResponse({"key": key, "original": original})
 
 
-def snapshot(year, data, mode, grade=4, *, paths=None):
+def snapshot(year, data, mode, grade=4, *, paths=None, activities=False):
     if paths is None:
         sources = year.material_set.filter(Q(grade=grade) | Q(grade__isnull=True))
         paths = dict(sources.values_list("key", "source"))
@@ -597,6 +628,12 @@ def snapshot(year, data, mode, grade=4, *, paths=None):
         targets={c: n for c, n in data["targets"].items() if c.startswith(str(grade))},
         monday=data["monday"].isoformat(),
     )
+    if activities:
+        from .teacher_schedule import describe, occurrences
+        first = data["monday"]
+        selected["activities"] = [
+            describe(row) for row in occurrences(year, first, first + timedelta(days=6), grade=grade)
+        ]
     selected.pop("blocked", None)
     selected.pop(
         "customized", None
@@ -607,9 +644,10 @@ def snapshot(year, data, mode, grade=4, *, paths=None):
         grade=grade,
         data=selected,
         mode=mode,
+        **({"layout": "full-week-school-header-v3"} if mode == "default" else {}),
         paths={k: paths[k] for k in keys if k in paths},
         start=year.start,
-        **report_labels(year),
+        **report_labels(year, use_profile=mode == "default"),
     )
 
 
@@ -627,12 +665,15 @@ def is_current(saved, current):
 
 
 def export_history(year, week, grade, data):
-    current = {m: snapshot(year, data, m, grade) for m in ("default", "template")}
+    current = {}
     jobs = Export.objects.annotate(marked_at=Max("submission__marked_at")).filter(
         draft__year=year, draft__week=week, draft__grade=grade
     ).order_by("-pk")[:20]
     for job in jobs:
-        yield job, is_current(job.snapshot, current[job.snapshot["mode"]])
+        key = job.snapshot["mode"], "activities" in job.snapshot["data"]
+        if key not in current:
+            current[key] = snapshot(year, data, key[0], grade, activities=key[1])
+        yield job, is_current(job.snapshot, current[key])
 
 
 def submission_payload(submission, current=False):
@@ -681,7 +722,7 @@ def submission(request, year, start, week):
     if not job:
         return error("Chỉ có thể đánh dấu tệp Word đã hoàn tất.")
     data = state(year, week, grade, drafts=drafts)
-    if not is_current(job.snapshot, snapshot(year, data, job.snapshot["mode"], grade)):
+    if not is_current(job.snapshot, snapshot(year, data, job.snapshot["mode"], grade, activities="activities" in job.snapshot["data"])):
         return error("Bản xuất đã cũ. Hãy xuất lại trước khi đánh dấu.", 409)
     active.exclude(export=job).update(ended_at=timezone.now())
     marked, _ = active.get_or_create(draft=draft, export=job, ended_at=None)
@@ -715,10 +756,10 @@ def submissions(request, year, start):
         if grades.get(str(grade)) == "exported":
             continue
         mode = saved["mode"]
-        key = (draft_id, mode)
+        key = (draft_id, mode, "activities" in saved["data"])
         if key not in current:
             data = state(year, week, grade, drafts=drafts[week], materials_by_grade=library)
-            current[key] = snapshot(year, data, mode, grade,
+            current[key] = snapshot(year, data, mode, grade, activities=key[2],
                                     paths=paths.get(None, {}) | paths.get(grade, {}))
         matches = is_current(saved, current[key])
         if draft_id in active:
@@ -757,7 +798,7 @@ def exports(request, year, start, week):
                             year,
                             data,
                             active.export.snapshot.get("mode", "default"),
-                            grade,
+                            grade, activities="activities" in active.export.snapshot["data"],
                         ),
                     )
                 )
@@ -769,6 +810,7 @@ def exports(request, year, start, week):
                 "url": f"/api/exports/{item.pk}/",
                 "created": item.created,
                 "mode": item.snapshot["mode"],
+                "activities": "activities" in item.snapshot["data"],
                 "error": item.error,
                 "ready": bool(item.result),
                 "current": current,
@@ -788,7 +830,8 @@ def exports(request, year, start, week):
     if not data["lessons"] or data["missing"]:
         return error("Kiểm tra lịch và bổ sung đủ tài liệu trước khi xuất.")
     check_conflicts(data["schedule"], data["blocked"])
-    frozen = snapshot(year, dict(data, saved=True), mode, grade)
+    frozen = snapshot(year, dict(data, saved=True), mode, grade,
+                      activities=request.POST.get("activities") == "1")
     if mode == "template" and "template" not in frozen["paths"]:
         return error("Chưa có mẫu Word.")
     if grade not in drafts:
@@ -796,18 +839,23 @@ def exports(request, year, start, week):
         # no PDFs yet. A legacy partial week only needs the requested grade.
         grades = {grade} if drafts else {int(cls[0]) for cls in scheduled_targets(year)}
         for g in sorted(grades):
-            drafts[g] = WeeklyDraft.objects.create(
+            drafts[g], _ = WeeklyDraft.objects.update_or_create(
                 year=year,
                 week=week,
                 grade=g,
-                schedule=grade_slots(year.schedule, g),
-                holidays=opening_break(year, week, grade_slots(year.schedule, g)),
-                targets=grade_targets(year, g),
-                monday=data["monday"],
-                reserves=year.reserves.get(str(g), []),
+                defaults=dict(
+                    archived_empty=False,
+                    schedule=grade_slots(year.schedule, g),
+                    holidays=opening_break(year, week, grade_slots(year.schedule, g)),
+                    targets=grade_targets(year, g),
+                    monday=data["monday"],
+                    reserves=year.reserves.get(str(g), []),
+                ),
             )
     job = Export.objects.create(draft=drafts[grade], snapshot=frozen)
-    if django_settings.EXPORT_INLINE:
+    # Render before commit in development so a worker from an older ./dev
+    # session cannot claim the job with a stale version of the Word layout.
+    if django_settings.DEBUG or django_settings.EXPORT_INLINE:
         from .management.commands.process_exports import process_one
 
         # Keep the new job and its outcome atomic if the request is interrupted.

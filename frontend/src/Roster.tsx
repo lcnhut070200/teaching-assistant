@@ -1,3 +1,5 @@
+import { Section } from "./components/shared/Section";
+import { School } from "lucide-react";
 import { Badge } from "./components/ui/badge";
 import {
   Select,
@@ -30,6 +32,7 @@ import { Input } from "./components/ui/input";
 
 type Props = {
   available?: string[];
+  classYears?: Record<string, number[]>;
   savedTargets?: Record<string, number>;
   homeroom: string;
   setRoom: (code: string) => void;
@@ -46,6 +49,7 @@ export function Roster({
   change,
   classesOnly = false,
   available = [],
+  classYears,
   savedTargets,
   homeroom,
   setRoom,
@@ -62,11 +66,8 @@ export function Roster({
   const counts = new Map<string, number>();
   for (const row of rows) counts.set(row[3], (counts.get(row[3]) ?? 0) + 1);
   return (
-    <section className="grid gap-2" aria-labelledby="roster-title">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="roster-title" className="text-base font-semibold">
-          Lớp học · {classes.length}
-        </h2>
+    <Section title="Lớp học" summary={classes.length + " lớp"} icon={School}>
+      <div>
         {classesOnly && (
           <Button
             type="button"
@@ -187,6 +188,7 @@ export function Roster({
             rows={rows}
             change={change}
             available={reusable}
+            classYears={classYears}
             homeroom={homeroom}
             setRoom={setRoom}
             original={editing}
@@ -194,17 +196,16 @@ export function Roster({
           />
         )}
       </Dialog>
-    </section>
+    </Section>
   );
 }
 
 type Direct = {
-  save: (name: string, primary: boolean, restore: boolean) => void;
+  save: (name: string, primary: boolean) => void;
   remove: () => void;
   deleting: boolean;
   busy: boolean;
   error?: string;
-  restoreName?: string;
   reset: () => void;
 };
 
@@ -227,6 +228,7 @@ export function ClassForm({
   homeroom,
   setRoom,
   available = [],
+  classYears,
   close,
 }: ClassFormProps) {
   const [primary, setPrimary] = useState(!!original && original === homeroom);
@@ -277,7 +279,7 @@ export function ClassForm({
     onSubmit: ({ value }) => {
       const name = savedName ? original : value.name.trim();
       if (direct) {
-        if (!busy) direct.save(name, primary, direct.restoreName === name);
+        if (!busy) direct.save(name, primary);
         return;
       }
       const next = { ...targets };
@@ -311,11 +313,12 @@ export function ClassForm({
     return (
       <DialogContent showCloseButton={!busy}>
         <DialogHeader>
-          <DialogTitle>Xóa lớp {original}?</DialogTitle>
+          <DialogTitle>Lưu trữ lớp {original}?</DialogTitle>
           <DialogDescription>
             {direct
               ? "Lớp sẽ được gỡ khỏi năm học. Học sinh không thể dùng liên kết cũ. Danh sách học sinh và kết quả vẫn được lưu. "
-              : "Lớp sẽ được gỡ khỏi năm học sau khi bạn lưu thay đổi. "}
+              : "Khi lưu thay đổi, lớp đã lưu sẽ chuyển vào kho lưu trữ. Liên kết học sinh cũ sẽ ngừng hoạt động. "}
+            Các tiết của lớp trong báo giảng tuần sẽ được gỡ.{" "}
             {count > 0 && `Lịch năm học sẽ bỏ ${count} tiết của lớp này.`}
           </DialogDescription>
         </DialogHeader>
@@ -343,13 +346,14 @@ export function ClassForm({
             disabled={busy}
             onClick={remove}
           >
-            Xác nhận xóa
+            Xác nhận lưu trữ
           </Button>
         </DialogFooter>
       </DialogContent>
     );
   return (
     <DialogContent
+      mobileFull
       showCloseButton={!busy}
       className="max-h-[90dvh] overflow-y-auto"
     >
@@ -374,7 +378,9 @@ export function ClassForm({
       >
         {classesOnly && !original && available.length > 0 && (
           <Field>
-            <FieldLabel htmlFor="reuse">Chọn lớp có sẵn</FieldLabel>
+            <FieldLabel htmlFor="reuse">
+              Dùng lại tên lớp từ năm học khác
+            </FieldLabel>
             <Select
               disabled={busy}
               onValueChange={(v) => {
@@ -383,12 +389,16 @@ export function ClassForm({
               }}
             >
               <SelectTrigger id="reuse">
-                <SelectValue placeholder="Dùng tên lớp từ năm học khác" />
+                <SelectValue placeholder="Chọn tên lớp (tùy chọn)" />
               </SelectTrigger>
               <SelectContent>
                 {available.map((c) => (
                   <SelectItem key={c} value={c}>
                     {c}
+                    {classYears?.[c]?.length
+                      ? " · " +
+                        classYears[c].map((y) => y + "–" + (y + 1)).join(", ")
+                      : ""}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -527,7 +537,7 @@ export function ClassForm({
                 setDeleting(true);
               }}
             >
-              Xóa lớp
+              Lưu trữ lớp
             </Button>
           )}
           <Button
@@ -543,13 +553,7 @@ export function ClassForm({
             disabled={busy}
             onClick={() => void form.handleSubmit()}
           >
-            {busy
-              ? "Đang lưu…"
-              : direct?.restoreName
-                ? "Khôi phục lớp"
-                : direct
-                  ? "Lưu lớp học"
-                  : "Áp dụng"}
+            {busy ? "Đang lưu…" : direct ? "Lưu lớp học" : "Áp dụng"}
           </Button>
         </DialogFooter>
       </form>

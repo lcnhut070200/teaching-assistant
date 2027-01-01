@@ -1,7 +1,6 @@
 """Vietnamese teacher queries. Writes use explicit form actions, never free text."""
 
 import re
-import unicodedata
 from datetime import date, timedelta
 from difflib import unified_diff
 
@@ -11,7 +10,10 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from .calendar_rules import assigned_slots
+from .chat_lookup import detail, exams, fold, roster_link, students
+from .help_center import GUIDES, help_reply, help_topic
 from .models import (
+    Homeroom,
     Assessment,
     CalendarEvent,
     Export,
@@ -30,24 +32,61 @@ from .views import (
     week_drafts,
     week_materials,
 )
+from .teacher_schedule import describe, occurrences, teaching_weeks
 from .word_materials import open_word
-
-
-def fold(s):
-    return "".join(
-        c
-        for c in unicodedata.normalize("NFD", s.lower().replace("đ", "d"))
-        if not unicodedata.combining(c)
-    )
 
 
 REPORT_REQUEST = re.compile(
     r"\b(?:bao giang|bao cao (?:ve )?(?:bai giang|giang day|tiet day|bai day|lich day|day hoc))\b"
 )
-REPORT_FOLLOWUP = re.compile(
-    r"(?:con |the )?(?:tuan\s*(?:\d+|sau|toi|nay|truoc)|khoi\s*\d+|lop\s*\d[\w.-]*)"
+FOLLOWUP_PREFIX = {
+    "exam_calendar": "lich thi",
+    "students": "danh sach hoc sinh",
+    "exams": "de thi",
+    "classes": "danh sach lop",
+    "report": "bao giang",
+    "compare": "so sanh bao giang",
+    "schedule": "lich",
+    "missing": "chua nop",
+    "results": "ket qua",
+}
+CONTEXT_FOLLOWUP = re.compile(
+    r"(?:(?:the |vay )?con |the |vay )?(?:tuan\s*(?:\d+|sau|toi|nay|truoc)|khoi\s*\d+|lop\s*\d[\w.-]*)"
     r"(?: thi sao| nua| nhe)?[?!.]*"
 )
+
+
+def class_query(q):
+    """Distinguish the yearly class list from classes taught on specific dates."""
+    if re.search(
+        r"\b(?:bao giang|bao cao bai giang|giao an|unit|ppct|ket qua|chua nop|diem|thong bao|nhac|them|xoa|huy|hoc sinh|si so|chu nhiem|bai tap|lich thi)\b",
+        q,
+    ):
+        return ""
+    if not re.search(
+        r"\b(?:(?:may|bao nhieu|so luong|tong so|danh sach|liet ke|nhung|cac) (?:cac )?lop|lop (?:hoc )?(?:nao|gi)|lop (?:toi|minh) (?:dang )?(?:quan ly|phu trach))\b",
+        q,
+    ):
+        return ""
+    if re.search(
+        r"\b(?:tuan\s*\d*|hom nay|ngay mai|thu (?:hai|ba|tu|nam|sau|bay|[2-7])|chu nhat|tkb|lich day|\d{1,2}/\d{1,2})\b",
+        q,
+    ):
+        return "scheduled_classes"
+    return "classes"
+
+
+def schedule_link(start, code, day):
+    params = {"scheduleDate": day.isoformat()} if day else {}
+    if code:
+        return detail(start, "students", f"Thời khóa biểu lớp {code}", code, section="schedule", **params)
+    return detail(start, "home", "Thời khóa biểu của tôi", **params)
+
+
+def class_names(codes):
+    return ", ".join(
+        sorted(codes, key=lambda c: re.sub(r"\d+", lambda n: n[0].zfill(10), c))
+    )
 
 
 class UnmappedWeek(ValueError):
@@ -81,17 +120,7 @@ def resolve_week(year, q, selected, requested=None):
         )
         monday = requested or today + timedelta(days=offset)
         monday -= timedelta(days=monday.weekday())
-        saved = dict(
-            year.weeklydraft_set.order_by("-grade").values_list("week", "monday")
-        )
-        matches = [
-            w
-            for w in range(1, 36)
-            if saved.get(w, annual_monday(year.start, w, year.first_monday)) == monday
-        ]
-        saved_matches = [w for w in matches if w in saved]
-        if len(saved_matches) == 1:
-            return saved_matches[0]
+        matches = [n for n, _ in teaching_weeks(year).get(monday, [])]
         if len(matches) != 1:
             raise UnmappedWeek(
                 "Chưa xác định được tuần dạy theo ngày này. Hãy nhập số tuần và kiểm tra năm học."
@@ -108,6 +137,7 @@ def resolve_week(year, q, selected, requested=None):
 
 def progress(year, codes, names):
     lines = []
+    links = {}
     for model in (Assessment, PracticeSet, StudentAssignment):
         assignment = model is StudentAssignment
         filters = (
@@ -152,7 +182,16 @@ def progress(year, codes, names):
             if missing and names:
                 line += " · Chưa nộp: " + ", ".join(missing)
             lines.append(line)
-    return lines
+            c = item.roster.class_code
+            label = f"{c} · {item.title}"
+            if model is Assessment:
+                link = detail(year.start, f"assessments/{item.pk}", label, c)
+            elif model is PracticeSet:
+                link = detail(year.start, "practice", label, c, open=f"item-{item.pk}")
+            else:
+                link = detail(year.start, "students", f"Bài tập lớp {c}", c, section="assign")
+            links[link["url"]] = link
+    return lines, list(links.values())
 
 
 def compare(year, week, g):
@@ -243,7 +282,14 @@ def chat(request, year, start):
     if not 0 < len(text) <= 2000:
         raise ValueError("Nhập câu hỏi dài tối đa 2.000 ký tự.")
     q = " ".join(fold(text).split())
+    if not any(mark in q for mark in ('"', "“")):
+        q = re.sub(
+            r"\b(?:sang|chieu) mai\b", lambda m: m[0].split()[0] + " ngay mai", q
+        )
+        q = re.sub(r"^mai\b", "ngay mai", q)
+        q = re.sub(r"\btuan (?:ke tiep|ke|tiep theo)\b", "tuan sau", q)
     fixes = []
+    intent = ""
 
     def fix(page, reason, **kwargs):
         item = {"page": page, "reason": reason, **kwargs}
@@ -254,7 +300,28 @@ def chat(request, year, start):
     g = None
     code = ""
 
-    def reply(message, tool="", **extra):
+    def reply(message, tool="", details=None, **extra):
+        if not details:
+            if tool in ("files", "review"):
+                details = [detail(start, "files", "Thư viện", grade=g)]
+            elif tool == "notice":
+                details = [roster_link(start, code)]
+            elif tool == "calendar":
+                details = [detail(start, "assistant", "Lịch và nhắc việc", open="calendar")]
+        if not details and fixes:
+            item = fixes[0]
+            page = item["page"]
+            params = {"week": week} if page in ("week", "export", "timetable", "files") else {}
+            if item.get("grade"):
+                params["grade"] = item["grade"]
+            details = [detail(start, page, "Mở trang chi tiết", item.get("code", ""), **params)]
+        if not details:
+            details = [detail(start, "classes", "Danh sách lớp"),
+                       detail(start, "assessments", "Đề thi"),
+                       detail(start, "timetable", "Thời khóa biểu")]
+        for page in dict.fromkeys(f["page"] for f in fixes):
+            if page in GUIDES:
+                details.append(detail(start, "help/" + page, "Hướng dẫn · " + GUIDES[page]["title"]))
         return JsonResponse(
             dict(
                 message=message,
@@ -263,17 +330,53 @@ def chat(request, year, start):
                 code=code,
                 tool=tool,
                 fixes=fixes,
+                intent=intent,
+                details=details,
                 **extra,
             )
         )
 
+    topic = help_topic(q)
+    if topic:
+        message, details = help_reply(topic, start, year, week, q)
+        return reply(message, "help", details)
     if not year:
         fix("settings", "Chưa có năm học. Hãy chọn ngày bắt đầu và thêm lớp.")
         return reply("Cần thiết lập năm học trước khi tra cứu.")
-    followup = request.POST.get(
-        "previousTool"
-    ) == "report" and REPORT_FOLLOWUP.fullmatch(q)
-    report_request = bool(followup or REPORT_REQUEST.search(q))
+    previous = request.POST.get("previousTool", "")
+    previous = {"week": "schedule"}.get(previous, previous)
+    q = q.replace("thoi khoat bieu", "tkb").replace("thoi khoa bieu", "tkb")
+    q = q.replace("lop hoc ", "lop ").replace("tuan hien tai", "tuan nay")
+    q = re.sub(r"\b(?:s[iy] so|so hoc sinh)\b", "si so", q)
+    q = re.sub(r"\b(sang|chieu) mai\b", r"\1 ngay mai", q)
+    q = re.sub(r"\b(sang|chieu) nay\b", r"\1 hom nay", q)
+    q = re.sub(r"\b(?:chua gui bai|con no bai|no bai)\b", "chua nop", q)
+    if re.match(r"^(?:hay |giup toi )?(?:xoa|them|sua|huy) (?:cac )?(?:hoc sinh|lop|bai thi|de thi)\b", q):
+        return reply("Trợ lý chỉ tra cứu. Hãy mở trang chi tiết để chỉnh sửa.")
+    lookup = re.sub(r'["“].+?["”]', '""', q)
+    selection = class_query(lookup)
+    if not REPORT_REQUEST.search(lookup) and not re.search(
+        r"\b(?:chua nop|ket qua|diem|tien do|can cham|thong bao|nhac|lich thi|tkb)\b", lookup
+    ):
+        if re.search(r"\b(?:bai thi|de thi|bai kiem tra|de kiem tra|ky thi)\b", q):
+            selection = "exams"
+        elif re.search(r"\b(?:hoc sinh|hs|si so|danh sach lop \d\w+|em .+ (?:hoc |thuoc )?lop nao)\b", q):
+            selection = "students"
+        elif "chu nhiem" in q:
+            selection = "homeroom"
+        elif re.fullmatch(r"(?:(?:xem|tra cuu|thong tin|chi tiet) )?lop(?: hoc)?(?: (?:\d[\w.-]*|(?:cua|thuoc) (?:toi|minh|giao vien)))?[?!.]*", q):
+            selection = "classes"
+    followup = previous in FOLLOWUP_PREFIX and CONTEXT_FOLLOWUP.fullmatch(q)
+    if followup and previous in ("students", "classes") and "tuan" in q:
+        followup = False
+    if selection and not followup:
+        intent = selection
+    elif followup:
+        intent = previous
+        if previous in ("students", "exams"):
+            q = re.sub(r"(?: thi sao| nua| nhe)[?!.]*$", "", q)
+        q = FOLLOWUP_PREFIX[previous] + " " + q
+    report_request = bool(REPORT_REQUEST.search(q))
     if followup and "tuan" in q:
         previous_code = request.POST.get("previousCode")
         previous_grade = request.POST.get("previousGrade")
@@ -284,12 +387,13 @@ def chat(request, year, start):
             q += " lop " + fold(previous_code)
         elif previous_grade:
             q += f" khoi {parse_grade(previous_grade)}"
-    grade = re.search(r"\bkhoi\s*(\d+)", q)
+    scope_text = lookup if intent in ("students", "exams") and not followup else q
+    grade = re.search(r"\bkhoi\s*(\d+)", scope_text)
     g = parse_grade(grade[1]) if grade else None
-    explicit = re.findall(r"\blop\s*([0-9][\w.-]*)", q)
+    explicit = re.findall(r"\blop\s*([0-9][\w.-]*)", scope_text)
     tokens = [
         t.rstrip(".")
-        for t in explicit + re.findall(r"(?<![\w.-])([0-9][a-z][\w.-]*)", q)
+        for t in explicit + re.findall(r"(?<![\w.-])([0-9][a-z][\w.-]*)", scope_text)
     ]
     matches = [c for c in year.targets if fold(c) in tokens] if tokens else []
     if tokens and (len(matches) != 1 or len(set(tokens)) != 1):
@@ -306,6 +410,34 @@ def chat(request, year, start):
         for c in year.targets
         if (not code or c == code) and (not g or c.startswith(str(g)))
     ]
+    if intent in ("students", "classes", "homeroom", "exams") and not codes and (g or intent != "exams"):
+        fix("settings", "Kiểm tra danh sách lớp và thêm lớp trong năm học.")
+        return reply("Chưa có lớp phù hợp trong năm học này.")
+    if intent == "homeroom":
+        room = Homeroom.objects.filter(
+            teacher=request.user, enabled=True, roster__year=year, roster__class_code__in=codes
+        ).values_list("roster__class_code", flat=True).first()
+        if not room:
+            fix("settings", "Kiểm tra lớp chủ nhiệm trong thiết lập năm học.")
+            return reply("Chưa có lớp chủ nhiệm phù hợp.")
+        return reply(f"Thầy cô chủ nhiệm lớp {room}.", "classes",
+                     details=[detail(start, "homeroom", f"Chủ nhiệm {room}", room)])
+    if intent == "students":
+        message, details = students(year, codes, q, fix)
+        return reply(message, "students", details)
+    if intent == "classes":
+        if code:
+            return reply(
+                f"Lớp {code} · Khối {g} · Năm học {start}–{start + 1}",
+                "classes",
+                [roster_link(start, code), detail(start, "assessments", f"Đề thi lớp {code}", code)],
+            )
+        scope = f" khối {g}" if g else ""
+        return reply(
+            f"Thầy cô đang quản lý {len(codes)} lớp{scope} trong năm học {start}–{start + 1}.\n{class_names(codes)}",
+            "classes",
+            details=[detail(start, "classes", "Danh sách lớp")] + [roster_link(start, c) for c in sorted(codes)[:12]],
+        )
     requested = None
     day_match = re.search(r"(?<![\d/])(\d{1,2})/(\d{1,2})(?:/(\d{4}))?(?![\d/])", q)
     if day_match:
@@ -314,9 +446,118 @@ def chat(request, year, start):
             requested = date(int(day_match[3] or (start + int(m < 8))), m, d)
         except ValueError:
             raise ValueError("Ngày không hợp lệ. Hãy nhập ngày/tháng/năm.") from None
+    if any(
+        k in q
+        for k in (
+            "nhac viec",
+            "nhac toi",
+            "nhac minh",
+            "dat lich",
+            "them lich",
+            "them su kien",
+            "tao lich",
+            "them ngay nghi",
+        )
+    ):
+        title = re.sub(
+            r"^(?:hãy |vui lòng )?(?:nhắc (?:tôi|mình|việc)|đặt lịch)\s*",
+            "",
+            text,
+            flags=re.I,
+        )
+        when = requested
+        if not when and ("hom nay" in q or "ngay mai" in q):
+            when = timezone.localdate() + timedelta(days=int("ngay mai" in q))
+        return reply(
+            "Chọn ngày và xác nhận sự kiện.",
+            "calendar",
+            draft={
+                "title": title[:200] if title != text else "",
+                "starts": when.isoformat() if when else "",
+                "code": code,
+            },
+        )
+    if intent == "exams" and not requested and not re.search(
+        r"\b(?:tuan\s*\d*|hom nay|ngay mai|thu (?:hai|ba|tu|nam|sau|bay|[2-7])|chu nhat)\b", scope_text
+    ):
+        message, details = exams(request.user, year, codes, bool(g), q, fix)
+        return reply(message, "exams", details)
+    activity_words = re.search(r"\b(?:hoat dong|ngoai khoa|tap huan|ken trong|lao dong|(?<!tong )(?<!phu )(?<!truong )hop|van nghe|the thao|training)\b", q)
+    free = bool(re.search(r"\b(?:tiet trong|tiet nao trong|ranh|tiet nao ranh)\b", q))
+    activity_lookup = activity_words and not report_request and "unit" not in q and not free
+
+    def matches_activity(row):
+        if not activity_lookup:
+            return True
+        keyword = activity_words[0]
+        kind = {"training": "training", "tap huan": "training", "hop": "meeting",
+                "lao dong": "work", "ngoai khoa": "club"}.get(keyword)
+        title = fold(row["title"])
+        if keyword in ("van nghe", "the thao"):
+            return keyword in title
+        return keyword == "hoat dong" or row["kind"] == kind or keyword in title
+
+    selected_session = None
+    sessions = set(re.findall(r"\b(?:sang|chieu)\b", q))
+    if (
+        len(sessions) == 1
+        and not report_request
+        and "unit" not in q
+        and not re.search(r"\b(?:san sang|chuyen sang|doi sang)\b", q)
+    ):
+        selected_session = int("chieu" in sessions)
+    day = re.search(r"\bthu\s*(hai|bay|ba|tu|nam|sau|[2-7])\b", q)
+    offset = None
+    if day:
+        offset = (
+            int(day[1]) - 2
+            if day[1].isdigit()
+            else "hai ba tu nam sau bay".split().index(day[1])
+        )
+    if "hom nay" in q or "ngay mai" in q:
+        offset = (timezone.localdate().weekday() + int("ngay mai" in q)) % 7
+    if "chu nhat" in q:
+        offset = 6
+    if requested:
+        offset = requested.weekday()
+
+    def activity_in_session(row):
+        return matches_activity(row) and (selected_session is None or row["session"] == selected_session)
+
+    if activity_lookup:
+        if offset is None and not re.search(r"\btuan\b", q) and re.search(r"\b(?:khi nao|bao gio|ngay nao)\b", q):
+            upcoming = occurrences(year, max(timezone.localdate(), date(start, 8, 1)),
+                                   date(start + 1, 7, 31), code=code, grade=g)
+            hits = [x for x in upcoming if activity_in_session(x)]
+            when = hits[0]["date"] if hits else None
+            intent = "schedule"
+            return reply("\n".join(describe(x) for x in hits[:7]) or "Chưa có hoạt động phù hợp sắp tới.",
+                         "week", [schedule_link(start, code, when)])
+        q += " tkb"
     try:
         week = resolve_week(year, q, week, requested)
     except UnmappedWeek as exc:
+        day = requested or timezone.localdate() + timedelta(days=int("ngay mai" in q))
+        if "tuan sau" in q or "tuan toi" in q:
+            day += timedelta(days=7)
+        elif "tuan truoc" in q:
+            day -= timedelta(days=7)
+        if not (requested or "hom nay" in q or "ngay mai" in q):
+            day -= timedelta(days=day.weekday())
+            if offset is not None:
+                day += timedelta(days=offset)
+            end = day if offset is not None else day + timedelta(days=6)
+        else:
+            end = day
+        extras = [x for x in occurrences(year, day, end, code=code, grade=g) if activity_in_session(x)]
+        if activity_lookup and date(start, 8, 1) <= day < date(start + 1, 8, 1):
+            intent = "schedule"
+            return reply("\n".join(describe(x) for x in extras) or "Chưa có hoạt động ngoài PPCT phù hợp.",
+                         "week", [schedule_link(start, code, day)])
+        if extras and not report_request:
+            intent = "schedule"
+            return reply(str(exc) + "\n" + "\n".join(describe(x) for x in extras),
+                         "week", [schedule_link(start, code, extras[0]["date"])])
         fix("settings", "Kiểm tra năm học và ngày bắt đầu tuần 1.")
         return reply(str(exc))
     if "thong bao" in q or (
@@ -326,6 +567,13 @@ def chat(request, year, start):
         )
         and not report_request
     ):
+        intent = (
+            "notice"
+            if "thong bao" in q
+            else "missing"
+            if "chua nop" in q
+            else "results"
+        )
         if not codes:
             fix("settings", "Chưa có lớp phù hợp. Hãy tạo lớp trong năm học.")
             return reply("Chưa có lớp để tra cứu.")
@@ -351,7 +599,7 @@ def chat(request, year, start):
                 )
             code = code or sorted(populated)[0]
             return reply("Kiểm tra lớp và nội dung trước khi đăng.", "notice")
-        result = progress(year, populated, "chua nop" in q)
+        result, related = progress(year, populated, "chua nop" in q)
         if not result:
             fix(
                 "assessments",
@@ -359,18 +607,7 @@ def chat(request, year, start):
                 code=code,
             )
             return reply("Chưa có dữ liệu nộp bài.")
-        return reply("\n".join(result), "results")
-    if any(
-        k in q
-        for k in (
-            "nhac viec",
-            "them lich",
-            "them su kien",
-            "tao lich",
-            "them ngay nghi",
-        )
-    ):
-        return reply("Chọn ngày và xác nhận sự kiện.", "calendar")
+        return reply("\n".join(result), "results", [detail(start, "results", "Kết quả", code), *related])
     unit = re.search(r"unit\s*(\d+)", q)
     review = "on tap" in q and "han" not in q
     if unit and not codes:
@@ -394,8 +631,17 @@ def chat(request, year, start):
                 category=1,
             )
         return reply(excerpt, "review" if review and "\n" in excerpt else "files")
+    if intent != "exams" and not report_request and not requested and (
+        re.search(r"\b(?:thoi tiet|lich su|o day|day la|bai hat)\b", q)
+        or not re.search(r"\b(?:tuan\s*\d*|lich|tkb|nghi|thi|viec|han|day|tiet|hom nay|ngay mai|thu\s*[2-7]|thu|chu nhat|bao cao|word|xuat|ppct|giao an|so sanh|tai tep)\b", q)
+    ):
+        fixes.clear()
+        return reply("Thầy cô có thể hỏi “Học sinh lớp 4A”, “Tôi quản lý mấy lớp?”, “TKB hôm nay” hoặc “Đề thi lớp 4A”.")
+    report = report_request or re.search(r"\b(?:word|xuat|ppct|giao an|so sanh|tai tep)\b", q)
+    exam_calendar = "lich thi" in q and not report and not re.search(
+        r"\b(?:tkb|lich day|ngay nghi|lich tuan)\b", q
+    )
     drafts = week_drafts(year, week)
-    library = week_materials(year)
     grades = sorted({int(c[0]) for c in scheduled_targets(year)} | drafts.keys())
     monday = (
         drafts[min(drafts)].monday
@@ -410,8 +656,9 @@ def chat(request, year, start):
         return reply("Chưa xác định được ngày dạy.")
     if not codes:
         fix("settings", "Chưa có lớp phù hợp. Hãy thêm lớp trước khi xếp lịch.")
-    elif not any((not g or grade == g) for grade in grades) or (
-        code and not year.targets.get(code) and g not in drafts
+    elif not exam_calendar and intent != "exams" and (
+        not any(not g or grade == g for grade in grades)
+        or (code and not year.targets.get(code) and g not in drafts)
     ):
         fix("timetable", "Chưa xếp tiết dạy cho lớp hoặc khối được hỏi.")
     if len({d.monday for d in drafts.values()}) > 1:
@@ -423,27 +670,17 @@ def chat(request, year, start):
     if requested and not monday <= requested <= monday + timedelta(days=6):
         fix("week", "Ngày và tuần không khớp. Kiểm tra lịch tuần đã lưu.")
         return reply("Hãy kiểm tra ngày dạy.")
-    day = re.search(r"\bthu\s*(hai|bay|ba|tu|nam|sau|[2-7])\b", q)
-    offset = None
-    if day:
-        offset = (
-            int(day[1]) - 2
-            if day[1].isdigit()
-            else "hai ba tu nam sau bay".split().index(day[1])
-        )
-    if "hom nay" in q or "ngay mai" in q:
-        offset = (timezone.localdate().weekday() + int("ngay mai" in q)) % 7
-    if "chu nhat" in q:
-        offset = 6
-    if requested:
-        offset = requested.weekday()
     first = monday + timedelta(days=offset or 0)
     last = first if offset is not None else monday + timedelta(days=6)
+    if intent == "exams":
+        message, details = exams(request.user, year, codes, bool(g), q, fix, (first, last))
+        return reply(message, "exams", details)
     lines = [f"Tuần {week} · {first:%d/%m/%Y} – {last:%d/%m/%Y}"]
+    library = {} if exam_calendar else week_materials(year)
     slots = []
     reports = []
     links = []
-    for grade in grades:
+    for grade in ([] if exam_calendar else grades):
         if g and grade != g:
             continue
         plan = state(year, week, grade, drafts=drafts, materials_by_grade=library)
@@ -457,7 +694,7 @@ def chat(request, year, start):
         for row, lesson in pairs:
             d, s, p, c = row
             when = plan["monday"] + timedelta(days=d)
-            if (not code or code == c) and first <= when <= last:
+            if c in codes and first <= when <= last:
                 label = (
                     "Nghỉ"
                     if row in off
@@ -475,6 +712,8 @@ def chat(request, year, start):
                         label=label,
                     )
                 )
+        if not report:
+            continue
         reason = (
             "Thiếu PPCT"
             if "ppct" not in library.get(grade, {})
@@ -497,10 +736,14 @@ def chat(request, year, start):
                 category=0,
             )
         elif not plan["lessons"]:
-            fix(
-                "week" if plan["saved"] else "timetable",
-                f"Khối {grade} chưa khớp số tiết với PPCT tuần {week}.",
-            )
+            expected = 2 if grade <= 2 else 4
+            annual = [n for c, n in year.targets.items() if c.startswith(str(grade)) and n]
+            if any(n != expected for n in annual):
+                fix("timetable", f"Khối {grade} cần {expected} tiết mỗi lớp mỗi tuần. Điều chỉnh lịch dạy.")
+            elif plan["saved"] and any(n != expected for n in plan["targets"].values()):
+                fix("week", f"Áp dụng lịch năm học cho khối {grade} trong tuần {week}.")
+            else:
+                fix("files", f"Kiểm tra PPCT khối {grade} cho tuần {week}.", grade=grade, category=0)
         elif plan["missing"]:
             fix("files", f"Khối {grade} · {reason}.", grade=grade, category=1)
         if "mau" in q and not year.material_set.filter(key="template").exists():
@@ -537,11 +780,21 @@ def chat(request, year, start):
                 fix("export", f"Khối {grade} cần hai bản Word đã tạo để so sánh.")
     slots.sort(key=lambda x: (x["date"], x["session"], x["period"]))
     events = []
-    for e in year.calendar_events.filter(starts__lte=last).filter(
+    days_off = set()
+    event_details = {}
+    for e in year.calendar_events.filter(archived_roster=None).filter(starts__lte=last).filter(
         Q(ends__gte=first) | Q(ends=None, starts__gte=first)
     ):
+        if exam_calendar and e.kind != "exam":
+            continue
         if (code or g) and e.class_code and e.class_code not in [*codes, str(g)]:
             continue
+        if e.kind == "holiday" and e.confirmed and not e.class_code:
+            day_off = max(first, e.starts)
+            while day_off <= min(last, e.ends or e.starts):
+                days_off.add(day_off)
+                day_off += timedelta(days=1)
+        event_details["calendar"] = detail(start, "assistant", "Lịch và nhắc việc", open="calendar")
         events.append(
             f"{e.starts:%d/%m} · {e.get_kind_display()} · {e.title} {e.class_code}"
             + (" (chờ xác nhận)" if not e.confirmed else "")
@@ -551,6 +804,8 @@ def chat(request, year, start):
         (Assessment, "due_at", "Hạn thi"),
         (PracticeSet, "due_at", "Hạn ôn tập"),
     ):
+        if exam_calendar and model != Assessment:
+            continue
         for item in model.objects.filter(
             roster__year=year,
             roster__class_code__in=codes,
@@ -558,9 +813,69 @@ def chat(request, year, start):
             **{field + "__date__range": (first, last)},
         ).select_related("roster"):
             stamp = timezone.localtime(getattr(item, field))
+            c = item.roster.class_code
+            event_details[model, item.pk] = (
+                detail(start, f"assessments/{item.pk}", f"{item.title} · {c}", c)
+                if model == Assessment
+                else detail(start, "practice", f"{item.title} · {c}", c, open=f"item-{item.pk}")
+            )
             events.append(
                 f"{stamp:%d/%m %H:%M} · {label} · {item.roster.class_code} · {item.title}"
             )
+    if exam_calendar:
+        intent = "exam_calendar"
+        lines.extend(events or ["Chưa ghi nhận lịch thi trong khoảng này."])
+        event_details.setdefault("calendar", detail(start, "assistant", "Lịch và nhắc việc", open="calendar"))
+        event_details["library"] = detail(start, "assessments", "Thư viện đề thi", code)
+        return reply("\n".join(lines), "exam_calendar", list(event_details.values()))
+    extra = occurrences(year, first, last, code=code, grade=g)
+    if selected_session is not None:
+        session = selected_session
+        extra = [row for row in extra if row["session"] == session]
+        slots = [slot for slot in slots if slot["session"] == session]
+        lines[0] += " · " + ("Chiều" if session else "Sáng")
+    if extra and not codes and not report:
+        fixes[:] = [f for f in fixes if f["page"] != "settings"]
+    if activity_lookup and not report:
+        matches = [x for x in extra if matches_activity(x)]
+        lines.extend([describe(x) for x in matches] or ["Chưa có hoạt động ngoài PPCT phù hợp."])
+        lines.extend(events)
+        return reply("\n".join(lines), "week", [schedule_link(start, code, first), *event_details.values()])
+    selected_grades = [g] if g else grades
+    week_links = [
+        detail(start, "week", f"Lịch tuần {week} · Khối {grade}", week=week, grade=grade)
+        for grade in selected_grades
+    ]
+    if any(f["page"] in ("settings", "timetable") for f in fixes) and not slots:
+        week_links.clear()
+    if intent == "scheduled_classes":
+        taught = {slot["classCode"] for slot in slots if not slot["off"]}
+        fixes[:] = [f for f in fixes if f["page"] in ("settings", "timetable", "week")]
+        message = f"{lines[0]} · {len(taught)} lớp có tiết dạy."
+        if taught:
+            message += "\n" + class_names(taught)
+        return reply(message, "classes", week_links)
+    if extra or code or free or activity_words:
+        week_links.append(schedule_link(start, code, first))
+    if free and not report and not code and not g:
+        busy = {(s["date"], s["session"], s["period"]) for s in slots if not s["off"]}
+        busy.update((x["date"].isoformat(), x["session"], p) for x in extra
+                    for p in range(x["first"], x["last"] + 1))
+        lines.append("Tiết chưa xếp theo lịch đã lưu:")
+        for i in range((last-first).days + 1):
+            day = first + timedelta(days=i)
+            if day in days_off:
+                lines.append(f"{day:%d/%m} · Ngày nghỉ")
+                continue
+            if day.weekday() == 6 and first != last:
+                continue
+            for part in ([selected_session] if selected_session is not None else [0, 1]):
+                empty = [str(p) for p in range(1, 6) if (day.isoformat(), part, p) not in busy]
+                lines.append(f"{day:%d/%m} · {'Chiều' if part else 'Sáng'} · " +
+                             ("Tiết " + ", ".join(empty) if empty else "Kín lịch"))
+    if extra or activity_words:
+        lines.append(f"{sum(not s['off'] for s in slots)} tiết dạy · {len(extra)} hoạt động ngoài PPCT")
+        lines.extend(describe(x) for x in extra)
     for slot in slots:
         d = date.fromisoformat(slot["date"])
         lines.append(
@@ -568,13 +883,11 @@ def chat(request, year, start):
                 " ·"
             )
         )
-    if not slots:
+    if not slots and not extra and not free:
         lines.append("Chưa có tiết trong khoảng này.")
     lines.extend(events or ["Chưa ghi nhận sự kiện hoặc hạn bài."])
-    lines.extend(reports)
-    report = report_request or re.search(
-        r"\b(?:word|xuat|ppct|giao an|so sanh|tai tep)\b", q
-    )
+    if report:
+        lines.extend(reports)
     if (
         not report
         and re.search(r"\bbao cao\b", q)
@@ -598,9 +911,11 @@ def chat(request, year, start):
         return reply(
             "Mình chưa hiểu yêu cầu này. Bạn có thể hỏi “Tuần sau tôi dạy lớp nào?”, “Làm giúp tôi báo giảng” hoặc “Ai chưa nộp bài?”."
         )
+    intent = "compare" if "so sanh" in q else "report" if report else "schedule"
     return reply(
         "\n".join(lines),
         "report" if report and codes else "week",
+        details=week_links + list(event_details.values()),
         summary=dict(slots=slots, events=events, first=first, last=last),
         links=links if report else [],
     )
@@ -616,7 +931,7 @@ def calendar(request, year, start):
         if action in ("delete", "confirm"):
             if not re.fullmatch(r"[1-9][0-9]{0,17}", data.get("id", "")):
                 raise ValueError("Mã sự kiện không hợp lệ.")
-            item = year.calendar_events.filter(pk=int(data["id"])).first()
+            item = year.calendar_events.filter(archived_roster=None).filter(pk=int(data["id"])).first()
             if not item:
                 raise ValueError("Không tìm thấy sự kiện.")
             if action == "delete":
@@ -668,7 +983,7 @@ def calendar(request, year, start):
                     classCode=e.class_code,
                     confirmed=e.confirmed,
                 )
-                for e in year.calendar_events.all()
+                for e in year.calendar_events.filter(archived_roster=None)
             ]
         }
     )

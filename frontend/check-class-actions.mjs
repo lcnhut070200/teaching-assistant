@@ -76,13 +76,9 @@ try {
   assert.equal(await page.getByText(/học sinh đã nộp/).count(), 0);
   await page.screenshot({ path: "/tmp/class-assigned.png", fullPage: true });
   await page.getByRole("tab", { name: "Học sinh" }).click();
-  assert.equal(
-    await page
-      .getByRole("tabpanel", { name: "Học sinh" })
-      .getByRole("textbox", { name: "Liên kết chung của lớp", exact: true })
-      .inputValue(),
-    "http://127.0.0.1:5188/#join=demo",
-  );
+  await click("Chia sẻ lớp");
+  assert.equal(await page.getByLabel("Liên kết lớp trong mã QR").inputValue(), "http://127.0.0.1:5188/#join=demo");
+  await page.keyboard.press("Escape");
   await page.getByRole("tab", { name: "Bài tập" }).click();
   console.log("Class sharing passed");
   for (const [i, part] of ["practice/1", "assessments/2"].entries()) {

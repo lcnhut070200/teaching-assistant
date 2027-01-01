@@ -183,7 +183,7 @@ try {
   await button(form, "Lưu bản nháp").click();
   await teacher.getByText(/Đã lưu bản nháp. Bạn có thể/).waitFor();
   await teacher.reload();
-  await button(teacher, "Chỉnh sửa bản nháp").click();
+  await teacher.getByRole("button",{name:/^Chỉnh sửa bản nháp ·/}).click();
   assert.equal(
     await form.locator("#practice-title").inputValue(),
     "Bản nháp chưa có lớp",
@@ -261,7 +261,7 @@ try {
   assert.equal(edited[0].questions[0].explanation, explanation);
   await teacher.getByLabel("Lọc trạng thái ôn tập").click();
   await teacher.getByRole("option", { name: "Bản nháp" }).click();
-  await button(teacher, "Chỉnh sửa bản nháp").waitFor();
+  await teacher.getByRole("button",{name:/^Chỉnh sửa bản nháp ·/}).waitFor();
   const draftScreen = await capture(teacher, teacher.locator("main"));
   await button(teacher, "Tạo đề ôn tập").click();
   assert.equal(await form.locator("#practice-title").inputValue(), "");
@@ -305,7 +305,7 @@ with transaction.atomic():
         roster.students.create(student_code="001", display_name="An")
 `);
   await teacher.reload();
-  await button(teacher, "Chỉnh sửa bản nháp").click();
+  await teacher.getByRole("button",{name:/^Chỉnh sửa bản nháp ·/}).click();
   await form.locator("#practice-title").waitFor();
   assert.equal(await form.locator("#practice-title").inputValue(), title);
   await button(form, "Sửa câu 1").click();
@@ -374,9 +374,14 @@ with transaction.atomic():
   await student.getByText(title, { exact: true }).waitFor();
   assert.equal(await student.getByText(prompt).count(), 0);
   const row = teacher.locator("article").filter({ hasText: "Lớp 4A" });
-  await button(row, "Mã QR").click();
+  await button(row, "Chia sẻ").click();
+  await teacher.getByRole("button",{name:/Lấy liên kết riêng cho học sinh/}).click();
+  await teacher.getByRole("button",{name:/Sao chép liên kết riêng cho/}).first().waitFor();
+  await button(teacher, "Mã QR").click();
   const qr = teacher.getByLabel("Liên kết ôn tập", { exact: true });
   const url = await qr.inputValue();
+  assert(!url.includes("token="));
+  assert(url.includes("practice="));
   const png = teacher.waitForEvent("download");
   await button(teacher, "Tải QR").click();
   assert.match((await png).suggestedFilename(), /png$/);
@@ -427,8 +432,8 @@ with transaction.atomic():
     .getByText("2", { exact: true })
     .waitFor();
   await shot("library");
-  await button(row, "Chi tiết & quản lý").click();
-  await teacher.getByText("Danh sách câu hỏi (1 câu)").waitFor();
+  await row.getByRole("button",{name:/^Mở chi tiết ·/}).click();
+  await teacher.getByRole("region",{name:"Nội dung câu hỏi ôn tập"}).getByText("1 câu",{exact:true}).waitFor();
   await shot("detail");
   await button(teacher, "Thống kê (2)").click();
   await teacher.getByText("Kết quả và tiến bộ").waitFor();
@@ -446,7 +451,7 @@ with transaction.atomic():
     "mobile stats",
   );
   await teacher.goBack();
-  await button(teacher, "Đóng bộ đề").waitFor();
+  await button(teacher, "Đóng đề").waitFor();
   assert(
     await teacher.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
@@ -454,13 +459,13 @@ with transaction.atomic():
     "mobile detail",
   );
   await teacher.setViewportSize({ width: 1150, height: 1024 });
-  await button(teacher, "Đóng bộ đề").click();
+  await button(teacher, "Đóng đề").click();
   await button(teacher, "Hủy").click();
-  for (const name of ["Đóng bộ đề", "Mở lại bộ đề"]) {
+  for (const name of ["Đóng đề", "Mở lại bộ đề"]) {
     await button(teacher, name).click();
     await button(teacher, "Xác nhận").click();
   }
-  await button(teacher, "Đóng bộ đề").waitFor();
+  await button(teacher, "Đóng đề").waitFor();
   assert.equal(await button(teacher, "Xóa").count(), 0);
   await button(teacher, "Danh sách đề ôn").click();
   await button(row, "Soạn bản sao").click();
@@ -476,7 +481,9 @@ with transaction.atomic():
   const search = teacher.getByLabel("Tìm đề ôn");
   await search.fill("unknown");
   await teacher.getByText("Không tìm thấy đề phù hợp.").waitFor();
-  await search.clear();
+  await teacher.locator('[data-slot="empty"][data-kind="filter"]')
+    .getByRole("button", { name: "Xóa bộ lọc" }).click();
+  assert.equal(await search.inputValue(), "");
   await teacher.getByLabel("Lọc lớp ôn tập").click();
   await teacher.getByRole("option", { name: "Lớp 4A" }).click();
   await teacher

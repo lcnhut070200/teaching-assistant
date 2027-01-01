@@ -4,7 +4,7 @@ Run from the repository root with a local PostgreSQL server, a Python virtual en
 
 ## Verify the candidate
 
-1. Check the candidate diff, including new files. Confirm that the tag includes all Django migrations, frontend imports, tests and guide images. For this release, review migrations 0029 and 0030.
+1. Check the candidate diff, including new files. Confirm that the tag includes all Django migrations, frontend imports, tests and guide images. Review migrations through 0036 and rehearse the upgrade on a disposable PostgreSQL copy. Before 0032, verify a restorable backup. This migration archives rosters missing from the active class list and revokes their links. Its data changes have no automatic reverse operation. Apply 0034 for timetable activities, 0035 for school profiles and 0036 for answer visibility. Verify that the old revision can still create exams and drafts before switching traffic. Both new answer visibility columns must default to false at the database level. Verify class filtering, weekly conflicts, mobile day selection, print preview and Word exports with and without the activity appendix.
 2. Run the following checks. The image test uses placeholder services and checks route handling, static assets, the anonymous session and production settings. It does not verify live database or object storage access.
 
 ```sh

@@ -30,7 +30,7 @@ Before publication, follow the [release checks](RELEASE-CHECKS.md) and verify th
 
 ## Refresh all screenshots
 
-The PDF generator embeds existing PNGs. The application uses the same Disclosure component for expandable sections, so capture the open and closed states when a section changes. Run the browser fixtures first against the disposable pilot database served on port 5188. The reporting fixture needs the local grade 4 teaching materials. Run from the repository root.
+The PDF generator embeds existing PNGs. The application uses Section for collapsible headings and Disclosure for smaller details. Capture the open and closed states when a section changes. For synthetic screenshots and responsive checks, run `node check-ui-sections.mjs` from `frontend/`. See [UI review](ui-review/README.md) for the groups and their coverage. Run the browser fixtures first against the disposable pilot database served on port 5188. The reporting fixture needs the local grade 4 teaching materials. Run from the repository root.
 
 ```sh
 (
@@ -38,7 +38,7 @@ The PDF generator embeds existing PNGs. The application uses the same Disclosure
   export POSTGRES_DB=ta_pilot_1798604284
   (cd frontend && GUIDE=1 node check-onboarding.mjs && GUIDE=1 node check-workflow.mjs)
   GUIDE=1 node frontend/check-page-layout.mjs
-  for task in auth homeroom paper paper-csv retakes assessments practice student-entry student-sections reminders assessment-reports
+  for task in auth homeroom retakes assessments practice student-entry student-sections reminders assessment-reports
   do
     node "frontend/check-$task.mjs" --screenshots
   done

@@ -83,19 +83,6 @@
 }
 
 /* Bright, high-contrast palettes for primary-school classrooms. */
-:root[data-theme="teal"] {
-  --color-background: oklch(0.985 0.006 184);
-  --color-foreground: oklch(0.2 0.03 184);
-  --color-card: oklch(1 0 0);
-  --color-card-foreground: oklch(0.2 0.03 184);
-  --color-primary: oklch(0.46 0.08 184);
-  --color-primary-foreground: oklch(1 0 0);
-  --color-secondary: oklch(0.95 0.06 184);
-  --color-secondary-foreground: oklch(0.2 0.03 184);
-  --color-accent: oklch(0.94 0.06 184);
-  --color-accent-foreground: oklch(0.2 0.03 184);
-  --color-ring: oklch(0.46 0.08 184);
-}
 :root[data-theme="gold"] {
   --color-background: oklch(0.985 0.006 92);
   --color-foreground: oklch(0.2 0.03 92);
@@ -109,20 +96,6 @@
   --color-accent-foreground: oklch(0.2 0.03 92);
   --color-ring: oklch(0.44 0.09 71);
 }
-:root[data-theme="violet"] {
-  --color-background: oklch(0.985 0.008 300);
-  --color-foreground: oklch(0.2 0.03 300);
-  --color-card: oklch(1 0 0);
-  --color-card-foreground: oklch(0.2 0.03 300);
-  --color-primary: oklch(0.5 0.16 300);
-  --color-primary-foreground: oklch(1 0 0);
-  --color-secondary: oklch(0.95 0.06 300);
-  --color-secondary-foreground: oklch(0.2 0.03 300);
-  --color-accent: oklch(0.94 0.06 300);
-  --color-accent-foreground: oklch(0.2 0.03 300);
-  --color-ring: oklch(0.5 0.16 300);
-}
-
 @theme inline {
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--color-foreground);
@@ -329,55 +302,7 @@
   }
 }
 
-#paper-print {
-  display: none;
-}
-@media print {
-  body:has(#paper-print) > :not(#paper-print) {
-    display: none !important;
-  }
-  #paper-print {
-    display: block;
-    color: black;
-    background: white;
-    font:
-      12pt/1.45 Arial,
-      sans-serif;
-    overflow-wrap: anywhere;
-  }
-  #paper-print header {
-    break-after: avoid;
-    border-bottom: 2pt solid;
-    padding-bottom: 3mm;
-  }
-  #paper-print article {
-    break-inside: avoid;
-    padding: 4mm 0;
-    border-bottom: 0.5pt solid #aaa;
-  }
-  #paper-print .paper-option {
-    display: flex;
-    gap: 3mm;
-    margin: 2mm 0;
-    break-inside: avoid;
-  }
-  #paper-print .paper-box {
-    flex: none;
-    height: 4mm;
-    width: 4mm;
-    margin-top: 1mm;
-    border: 1pt solid;
-  }
-  #paper-print .paper-lines {
-    height: 10mm;
-    margin-top: 10mm;
-    border-block: 0.5pt dotted;
-  }
-}
-
-:root[data-theme="teal"],
-:root[data-theme="gold"],
-:root[data-theme="violet"] {
+:root[data-theme="gold"] {
   --sidebar: var(--color-background);
   --sidebar-primary: var(--color-primary);
   --color-border: color-mix(in srgb, var(--color-primary) 23%, white);
@@ -398,11 +323,54 @@
   --classroom: #ccf7ed;
   --classroom-ink: #095b51;
 }
-:root[data-theme="violet"] {
-  --art: #c3f5ec;
-  --art-ink: #07534f;
-  --classroom: #ffe5d9;
-  --classroom-ink: #922c15;
+:root[data-theme="gold"] .home-welcome {
+  background-color: #ffedaa;
+  background-image: linear-gradient(110deg, #fff5d2, #ffe28a);
+  color: #382607;
+  border: 1px solid #edce76;
+}
+:root[data-theme="gold"] .home-welcome .home-shortcut {
+  border-color: #e8c96f;
+  color: #493008;
+}
+:root[data-theme="gold"] .home-welcome :is(.home-shortcut svg, div > svg) {
+  color: var(--color-primary);
+}
+
+/* Route switches and tab panels share the same visual hierarchy. */
+.page-tabs {
+  display: grid;
+  height: auto;
+  grid-auto-rows: minmax(2.75rem, 1fr);
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-card);
+}
+.page-tabs > button {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  white-space: normal;
+  border: 0;
+  border-radius: var(--radius-md);
+  color: var(--color-foreground);
+  background: transparent;
+  box-shadow: none;
+  font-size: 0.875rem;
+  line-height: 1.2;
+  transition: none;
+}
+.page-tabs > button:hover { background: var(--color-muted); }
+.page-tabs > button:is([data-active], [aria-current="page"]) {
+  background: var(--color-primary);
+  color: var(--color-primary-foreground);
+}
+@media (max-width: 40rem) {
+  .page-tabs > button { font-size: 0.8125rem; }
 }
 .school-symbol,
 .class-symbol {
@@ -417,4 +385,43 @@
 .class-symbol {
   background: var(--classroom, var(--color-accent));
   color: var(--classroom-ink, var(--color-accent-foreground));
+}
+
+#weekly-print { display: none; }
+@media print {
+  body:has(#weekly-print) > :not(#weekly-print) { display: none !important; }
+  #weekly-print { display: block; color: black; background: white; }
+  #weekly-print h1 { text-align: center; font-weight: bold; margin-bottom: 12pt; }
+  #weekly-print :is(td, th) { color: black; border: 1px solid #999; font-size: 9pt; padding: 4pt; }
+  #weekly-print tr { break-inside: avoid; }
+  #weekly-print [data-slot="table-container"] { overflow: visible; }
+}
+
+@media (width < 48rem) {
+  [data-mobile-full] {
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    translate: none;
+    border: 0;
+    border-radius: 0;
+    overscroll-behavior: contain;
+    padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+  }
+  [data-mobile-full][data-slot="dialog-content"] {
+    align-content: start;
+    padding-block: calc(1rem + env(safe-area-inset-top)) calc(1rem + env(safe-area-inset-bottom));
+    overflow-y: auto;
+  }
+  [data-mobile-full] [data-slot="dialog-title"] {
+    padding-inline-end: 2.5rem;
+  }
+  [data-mobile-full] > :is([data-slot="dialog-close"], [data-slot="sheet-close"]) {
+    top: calc(.25rem + env(safe-area-inset-top));
+    right: .25rem;
+    width: 2.75rem;
+    height: 2.75rem;
+  }
 }

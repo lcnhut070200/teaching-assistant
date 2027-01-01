@@ -70,14 +70,20 @@ try {
     return route.fulfill({ json: { items: [] } });
   });
   const button = (name) => page.getByRole("button", { name, exact: true });
-  const next = button("Tiếp tục xuất Word");
+  const tabs = page.getByRole("navigation", { name: "Các bước lập báo giảng" });
+  const next = tabs.getByRole("button", { name: "Xuất Word", exact: true });
+  const preview = tabs.getByRole("button", { name: "Xem trước", exact: true });
   const notes = page.locator("#notes");
   await page.goto("http://127.0.0.1:5188/?year=2026&week=14&step=week");
   await next.click();
   await button("Xuất Word mặc định").waitFor();
   assert(await button("Xuất Word mặc định").isEnabled());
   assert.deepEqual(saves, []);
-  await button("Quay lại xem trước").click();
+  assert.deepEqual(await tabs.getByRole("button").allTextContents(), [
+    "Xem trước",
+    "Xuất Word",
+  ]);
+  await preview.click();
   await notes.fill("Một");
   await page.getByText("Đang lưu…", { exact: true }).waitFor();
   await notes.fill("Hai");
@@ -98,7 +104,7 @@ try {
   await page.getByText(/Đã lưu lúc/).waitFor();
   await page.locator("#monday").fill("2026-12-14");
   await next.click();
-  await button("Quay lại xem trước").click();
+  await preview.click();
   assert.equal(plan.monday, "2026-12-14");
   await restore.click();
   const dialog = page.getByRole("dialog");

@@ -22,6 +22,41 @@ try {
           files: {},
           draftGrades: {},
         },
+        schedule: {
+          today: "2026-09-07",
+          monday: "2026-09-07",
+          week: 1,
+          holidays: [],
+          slots: [
+            {
+              date: "2026-09-07",
+              session: 0,
+              first: 1,
+              last: 1,
+              off: false,
+              code: "4A",
+              title: "UNIT 9 Lesson 1 – Activity 1 - 3",
+              lesson: [1, 9, 1, 1, 3, 0],
+            },
+          ],
+          activities: [
+            {
+              id: 1,
+              revision: 1,
+              date: "2026-09-08",
+              starts: "2026-09-08",
+              until: "2026-09-08",
+              classes: [],
+              kind: "meeting",
+              title: "Họp chuyên môn đầu năm",
+              session: 1,
+              first: 1,
+              last: 1,
+              place: "",
+              notes: "",
+            },
+          ],
+        },
         dashboard: {
           exams: collection,
           practice: {
@@ -80,6 +115,30 @@ try {
       );
     };
     await home();
+    const timetable = page.getByRole("table", {
+      name: "Thời khóa biểu của tôi",
+    });
+    await timetable.getByText("U9 · L1", { exact: true }).waitFor();
+    assert.equal(await timetable.locator("th[scope=rowgroup]").count(), 2);
+    assert.equal(await timetable.locator("th[scope=row]").count(), 10);
+    await timetable.getByText("U9 · L1", { exact: true }).click();
+    await page
+      .getByRole("dialog")
+      .getByText(/UNIT 9 Lesson 1 – Activity 1 - 3/)
+      .waitFor();
+    await page.keyboard.press("Escape");
+    if (width < 960)
+      await page.getByRole("button", { name: "T3", exact: true }).click();
+    await page.getByText("Họp chuyên môn đầu năm").first().waitFor();
+    if (width < 960)
+      await page.getByRole("button", { name: "T2", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Thêm hoạt động", exact: true })
+      .click();
+    await page
+      .getByRole("dialog", { name: "Thêm hoạt động ngoài PPCT" })
+      .waitFor();
+    await page.keyboard.press("Escape");
     const tasks = page.getByRole("group", {
       name: "Tác vụ giảng dạy thường dùng",
     });
@@ -105,9 +164,9 @@ try {
         };
       }),
     );
-    assert.equal(positions.length, 6);
+    assert.equal(positions.length, 5);
     assert(positions.every((p) => p.aligned));
-    assert.deepEqual(positions, Array(6).fill(positions[0]));
+    assert.deepEqual(positions, Array(5).fill(positions[0]));
     await tasks.screenshot({ path: "/tmp/home-tasks-" + width + ".png" });
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({
@@ -144,9 +203,9 @@ try {
     assert.deepEqual(await issues(), []);
     const colors = new Set();
     for (const [theme, label] of [
-      ["teal", "Xanh ngọc tươi"],
+      ["light", "Sáng"],
       ["gold", "Vàng năng động"],
-      ["violet", "Tím sáng tạo"],
+      ["dark", "Tối"],
       ["system", "Theo hệ thống"],
     ]) {
       await page.getByRole("combobox", { name: "Giao diện" }).click();
@@ -166,8 +225,8 @@ try {
       if (width > 768) {
         const selected = page.locator('nav [aria-current="page"]');
         assert.equal(
-          await selected.evaluate((el) => getComputedStyle(el).backgroundColor),
-          hero,
+          await selected.evaluate(el => getComputedStyle(el).backgroundColor),
+          await page.locator("[data-slot=sidebar-header] .bg-primary").first().evaluate(el => getComputedStyle(el).backgroundColor),
         );
       }
       await page.screenshot({
@@ -176,7 +235,7 @@ try {
       });
       assert.deepEqual(await issues(), [], theme);
     }
-    assert.equal(colors.size, 4);
+    assert.equal(colors.size, 3);
     await page.emulateMedia({ colorScheme: "dark" });
     await home();
     await page.locator("html.dark").waitFor();
@@ -195,10 +254,9 @@ try {
     assert.equal(new URL(page.url()).searchParams.has("class"), false);
     await home();
     for (const [name, text] of [
-      [/^Tải đề thi lên/, "Bắt đầu nhanh từ file Word/PDF"],
-      [/^Tạo bài kiểm tra$/, "Bắt đầu nhanh từ file Word/PDF"],
+      [/^Tải đề thi lên/, "Tải đề lên"],
+      [/^Tạo bài kiểm tra$/, "Tải đề lên"],
       [/^Tải đề ôn tập$/, "Nhập đề ôn tập từ Word hoặc PDF"],
-      [/^Chấm bài giấy$/, "Chưa có đề để chấm"],
       [/^Tạo lớp$/, "Ngày bắt đầu tuần 1"],
     ]) {
       await page.locator("main").getByRole("button", { name }).first().click();

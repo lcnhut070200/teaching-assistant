@@ -1,8 +1,9 @@
 import { useEffect, useId, type ReactNode } from "react";
-import { BookOpen, type LucideIcon } from "lucide-react";
+import { BookOpen, X, type LucideIcon } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
+  SidebarFooter,
   SidebarGroup,
   SidebarGroupLabel,
   SidebarHeader,
@@ -23,32 +24,42 @@ export type Navigation = {
 };
 
 function AppSidebar({ items, active, onSelect }: Navigation) {
-  const { setOpenMobile, isMobile } = useSidebar();
+  const { setOpenMobile, isMobile, open } = useSidebar();
   useEffect(() => {
     if (!isMobile) setOpenMobile(false);
   }, [isMobile, setOpenMobile]);
   return (
-    <Sidebar>
-      <SidebarHeader className="flex-row items-center justify-between border-b border-sidebar-border px-4 h-16">
-        <span className="flex items-center gap-2 font-bold">
+    <Sidebar collapsible="icon">
+      <SidebarHeader className="flex-row items-center justify-between border-b border-sidebar-border px-4 h-16 shrink-0 group-data-[collapsible=icon]:justify-center">
+        <span className="flex items-center gap-2 font-bold whitespace-nowrap">
           <BookOpen
             aria-hidden
             className="size-7 rounded-lg bg-primary text-primary-foreground p-1"
           />
-          Sổ dạy học
+          <span className="group-data-[collapsible=icon]:hidden">
+            Sổ dạy học
+          </span>
         </span>
-        {isMobile && <SidebarTrigger aria-label="Đóng menu" />}
+        {isMobile && (
+          <SidebarTrigger aria-label="Đóng menu" className="size-11">
+            <X />
+          </SidebarTrigger>
+        )}
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>THI &amp; ÔN TẬP</SidebarGroupLabel>
+          <SidebarGroupLabel className="group-data-[collapsible=icon]:hidden">
+            ĐIỀU HƯỚNG
+          </SidebarGroupLabel>
           <nav aria-label="Điều hướng chính">
-            <SidebarMenu>
+            <SidebarMenu className="gap-1">
               {items.map(({ id, label, icon: Icon }) => (
-                <SidebarMenuItem key={id}>
+                <SidebarMenuItem key={id} className="flex justify-center">
                   <SidebarMenuButton
                     type="button"
-                    size="default"
+                    aria-label={label}
+                    tooltip={{ role: "tooltip", children: label }}
+                    className="h-11 gap-3 rounded-lg px-3 [&_svg]:size-5 group-data-[collapsible=icon]:justify-center data-active:bg-primary data-active:text-primary-foreground data-active:hover:bg-primary data-active:hover:text-primary-foreground"
                     isActive={active === id}
                     aria-current={active === id ? "page" : undefined}
                     onClick={() => {
@@ -57,7 +68,9 @@ function AppSidebar({ items, active, onSelect }: Navigation) {
                     }}
                   >
                     <Icon aria-hidden />
-                    <span>{label}</span>
+                    <span className="group-data-[collapsible=icon]:hidden">
+                      {label}
+                    </span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}
@@ -65,19 +78,25 @@ function AppSidebar({ items, active, onSelect }: Navigation) {
           </nav>
         </SidebarGroup>
       </SidebarContent>
+      {!isMobile && (
+        <SidebarFooter className="shrink-0 border-t border-sidebar-border group-data-[collapsible=icon]:items-center">
+          <SidebarTrigger
+            className="size-11 [&_svg]:size-5"
+            title={open ? "Thu gọn menu" : "Mở menu"}
+            aria-label={open ? "Thu gọn menu" : "Mở menu"}
+            aria-expanded={open}
+          />
+        </SidebarFooter>
+      )}
     </Sidebar>
   );
 }
 
-function MenuTrigger() {
-  const { isMobile, open, openMobile } = useSidebar();
-  const expanded = isMobile ? openMobile : open;
-  return (
-    <SidebarTrigger
-      aria-label={expanded ? "Thu gọn menu" : "Mở menu"}
-      aria-expanded={expanded}
-    />
-  );
+function MobileMenuTrigger() {
+  const { isMobile, openMobile } = useSidebar();
+  return isMobile ? (
+    <SidebarTrigger aria-label="Mở menu" aria-expanded={openMobile} />
+  ) : null;
 }
 
 type HeaderProps = {
@@ -96,12 +115,12 @@ export function Header({
     <header className="border-b bg-card">
       <div
         className={cn(
-          "mx-auto flex items-center justify-between flex-wrap gap-1 px-2 sm:px-5 py-2",
-          !navigation && "max-w-5xl",
+          "mx-auto flex items-center justify-between flex-wrap gap-1 px-1 sm:px-5 py-2",
+          navigation ? "min-h-16 sm:py-0" : "max-w-5xl",
         )}
       >
         <div className="flex items-center gap-2 text-sm sm:text-base font-bold">
-          {navigation && <MenuTrigger />}
+          {navigation && <MobileMenuTrigger />}
           <span
             className={cn(
               "rounded-xl bg-primary p-2 text-primary-foreground",
@@ -111,7 +130,7 @@ export function Header({
             <BookOpen aria-hidden />
           </span>
           {navigation ? (
-            <span className="hidden sm:inline text-sm font-medium text-muted-foreground">
+            <span className="hidden lg:inline whitespace-nowrap text-sm font-medium text-muted-foreground">
               {navigation.active === "home"
                 ? "Màn hình chính"
                 : navigation.items.find((i) => i.id === navigation.active)
@@ -121,9 +140,9 @@ export function Header({
             title
           )}
         </div>
-        <div className="contents sm:flex sm:min-w-0 sm:flex-1 sm:flex-wrap sm:items-center sm:justify-end sm:gap-4">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-1 sm:gap-3">
           {yearSelector}
-          <div className="ml-auto flex flex-wrap items-center justify-end gap-1 sm:ml-0 sm:gap-3">
+          <div className="flex items-center justify-end gap-0.5 sm:gap-1">
             {actions}
           </div>
         </div>
@@ -162,7 +181,12 @@ export function AppLayout({
     );
   return (
     <SidebarProvider
-      style={{ "--sidebar-width": "13rem" } as React.CSSProperties}
+      style={
+        {
+          "--sidebar-width": "15rem",
+          "--sidebar-width-icon": "4rem",
+        } as React.CSSProperties
+      }
     >
       {skip}
       <AppSidebar {...header.navigation} />

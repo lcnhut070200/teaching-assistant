@@ -1,4 +1,5 @@
 **
+!docs/user-guide/screenshots/*.png
 !backend/manage.py
 !backend/requirements.txt
 !backend/config/**/*.py
@@ -6,6 +7,7 @@
 backend/plans/test*.py
 !frontend/package*.json
 !frontend/index.html
+!frontend/public/favicon.svg
 !frontend/src/**
 !frontend/.storybook/**
 !frontend/vite.config.ts

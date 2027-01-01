@@ -1,7 +1,14 @@
+import { Section } from "./components/shared/Section";
+import { History } from "lucide-react";
+import { hasSchedule } from "./gradeStatus";
+import { WeeklyCalendar } from "./WeeklyCalendar";
+import { EmptyState } from "./components/shared/EmptyState";
+import { HelpPanel } from "./HelpCenter";
 import { pageTitle } from "./components/layout/PageChrome";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
+  ChevronRight,
   BookOpen,
   CalendarDays,
   ChartColumn,
@@ -9,19 +16,12 @@ import {
   FileUp,
   GraduationCap,
   Plus,
-  ScanLine,
   Users,
   Lightbulb,
   Sparkles,
 } from "lucide-react";
 import { Button } from "./components/ui/button";
-import {
-  Empty,
-  EmptyHeader,
-  EmptyTitle,
-  EmptyContent,
-} from "./components/ui/empty";
-import { Badge } from "./components/ui/badge";
+
 import { Card, CardContent } from "./components/ui/card";
 import { api } from "./lib/api";
 import type { Year } from "./PlanForm";
@@ -57,7 +57,41 @@ const states: Record<string, string> = {
   expired: "Hết hạn",
 };
 const panel = "min-w-0 px-(--card-spacing)";
-const link = "justify-start px-0";
+function CardLinks({
+  actions,
+  go,
+  cover = false,
+}: {
+  actions: readonly (readonly [string, string])[];
+  go: Props["go"];
+  cover?: boolean;
+}) {
+  return (
+    <div
+      data-slot="home-links"
+      className="mt-auto flex flex-wrap items-center gap-x-5 border-t pt-1"
+    >
+      {actions.map(([label, destination]) => (
+        <Button
+          key={destination}
+          type="button"
+          className={
+            "min-h-11 justify-start px-0 whitespace-normal text-left " +
+            (cover ? "after:absolute after:inset-0" : "")
+          }
+          variant="link"
+          onClick={() => go(destination)}
+        >
+          {label}
+          <ArrowRight aria-hidden />
+        </Button>
+      ))}
+    </div>
+  );
+}
+const rowClass =
+  "h-auto min-h-11 w-full min-w-0 justify-between gap-2 whitespace-normal text-left py-2 wrap-anywhere";
+
 export function TeacherHome({
   user,
   classes,
@@ -122,7 +156,6 @@ export function TeacherHome({
       "Quản lý lớp",
       "classes",
       Users,
-      "bg-accent text-accent-foreground",
     ],
     [
       "Đề kiểm tra & thi",
@@ -132,7 +165,6 @@ export function TeacherHome({
       "Xem danh sách",
       "assessments",
       ClipboardCheck,
-      "bg-primary/10 text-primary",
     ],
     [
       "Bộ đề ôn tập",
@@ -145,7 +177,6 @@ export function TeacherHome({
       "Kho ôn tập",
       "practice",
       BookOpen,
-      "bg-[var(--classroom,var(--color-accent))] text-[color:var(--classroom-ink,var(--color-accent-foreground))]",
     ],
     [
       "Lượt nộp & chấm bài",
@@ -154,7 +185,6 @@ export function TeacherHome({
       "Xem bảng điểm",
       "results",
       ChartColumn,
-      "bg-secondary text-secondary-foreground",
     ],
   ] as const;
   const tasks = [
@@ -173,12 +203,6 @@ export function TeacherHome({
       "import",
     ],
     [
-      "Chấm bài giấy",
-      "In phiếu, nhập điểm hoặc tải tệp CSV.",
-      ScanLine,
-      "paper",
-    ],
-    [
       config.homeroomClass ? "Quản lý lớp chủ nhiệm" : "Thiết lập năm học",
       config.homeroomClass
         ? "Điểm danh và theo dõi nề nếp."
@@ -194,7 +218,7 @@ export function TeacherHome({
       CalendarDays,
       !classes.length
         ? "settings"
-        : Object.values(config.targets ?? {}).some(Boolean)
+        : hasSchedule(config, week)
           ? "week"
           : "files",
     ],
@@ -210,47 +234,48 @@ export function TeacherHome({
       className="grid min-w-0 gap-6 text-foreground"
       aria-label="Trang chủ"
     >
-      <Card className="min-w-0 bg-accent text-accent-foreground">
-        <CardContent className="grid gap-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <Badge variant="outline">
-              <CalendarDays aria-hidden />
-              {date}
-            </Badge>
+      <Card className="home-welcome min-w-0 bg-primary text-primary-foreground ring-0">
+        <CardContent className="grid gap-3 sm:px-6 sm:py-2">
+          <div className="flex items-center gap-2 text-sm font-medium">
+            <CalendarDays aria-hidden className="size-4" />
+            {date}
           </div>
           <h1 aria-label="Trang chủ" className={pageTitle}>
             Xin chào, Thầy/Cô {profile.data?.displayName || config.name || user}{" "}
             👋
           </h1>
           <p className="max-w-2xl text-base">
-            Soạn đề thi, giao bài ôn tập và theo dõi kết quả học sinh. Thầy cô
-            có thể chuẩn bị đề ngay cả khi chưa tạo lớp.
+            {classes.length
+              ? "Soạn đề, giao bài và theo dõi kết quả học sinh."
+              : "Thầy cô có thể soạn đề trước khi tạo lớp."}
           </p>
-          <div className="mt-2 grid gap-3 sm:flex sm:flex-wrap">
-            <Button size="lg" variant="outline" onClick={() => go("assistant")}>
-              <Sparkles aria-hidden />
-              Hỏi trợ lý
-            </Button>
-            <Button size="lg" onClick={() => go("assessments", "import")}>
-              <FileUp aria-hidden />
-              Tải đề thi lên <Badge variant="secondary">Word / PDF</Badge>
-            </Button>
-            <Button
-              variant="outline"
-              size="lg"
-              onClick={() => go("practice", "import")}
-            >
-              <BookOpen aria-hidden />
-              Tải đề ôn tập
-            </Button>
-            <Button variant="outline" size="lg" onClick={() => go("paper")}>
-              <ScanLine aria-hidden />
-              Chấm bài giấy
-            </Button>
-            <Button variant="outline" size="lg" onClick={() => go("settings")}>
-              <Plus aria-hidden />
-              Tạo lớp
-            </Button>
+          <div
+            data-slot="home-actions"
+            className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-4"
+          >
+            {(
+              [
+                ["Hỏi trợ lý", Sparkles, "assistant"],
+                ["Tải đề thi lên", FileUp, "assessments", "import"],
+                ["Tải đề ôn tập", BookOpen, "practice", "import"],
+                ["Tạo lớp", Plus, "settings"],
+              ] as const
+            ).map(([label, Icon, dest, shortcut]) => (
+              <Button
+                key={dest}
+                size="lg"
+                variant={dest === "assistant" ? "default" : "outline"}
+                className={
+                  dest === "assistant"
+                    ? "border-primary-foreground/60 hover:bg-primary hover:brightness-95 focus-visible:ring-primary-foreground"
+                    : "home-shortcut border-transparent bg-card text-card-foreground hover:bg-muted dark:bg-card dark:hover:bg-muted focus-visible:outline-card"
+                }
+                onClick={() => go(dest, shortcut)}
+              >
+                <Icon aria-hidden />
+                {label}
+              </Button>
+            ))}
           </div>
         </CardContent>
       </Card>
@@ -317,41 +342,29 @@ export function TeacherHome({
         )
       )}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {metrics.map(([name, value, caption, cta, id, Icon, color]) => (
+        {metrics.map(([name, value, caption, cta, id, Icon]) => (
           <Card key={id} className={panel + " relative gap-1"}>
             <h2 className="flex items-center justify-between gap-1 text-sm font-medium text-muted-foreground">
               {name}
-              <span className={"rounded-xl p-2.5 " + color}>
-                <Icon aria-hidden className="size-4" />
-              </span>
+              <Icon aria-hidden className="size-5 shrink-0 text-primary" />
             </h2>
             <strong className="text-3xl tabular-nums">{value ?? "—"}</strong>
             <p className="grow text-xs text-muted-foreground">{caption}</p>
-            <div className="mt-3 border-t pt-2">
-              <Button
-                className={link + " after:absolute after:inset-0"}
-                variant="link"
-                onClick={() => go(id)}
-              >
-                {cta}
-                <ArrowRight aria-hidden />
-              </Button>
-            </div>
+            <CardLinks go={go} actions={[[cta, id]]} cover />{" "}
           </Card>
         ))}
       </div>
-      <Card className={panel}>
-        <h2
-          id="teaching-tasks"
-          className="flex items-center gap-2 text-lg font-bold"
-        >
-          <Sparkles className="size-5 text-primary" aria-hidden />
-          Tác vụ giảng dạy thường dùng
-        </h2>
+      <WeeklyCalendar
+        key={base}
+        base={base}
+        classes={classes}
+        configured={!!config.year}
+      />
+      <Section title="Tác vụ giảng dạy thường dùng" icon={Sparkles}>
         <div
           role="group"
-          aria-labelledby="teaching-tasks"
-          className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+          aria-label="Tác vụ giảng dạy thường dùng"
+          className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5"
         >
           {tasks.map(([title, detail, Icon, id, action]) => (
             <Button
@@ -371,7 +384,7 @@ export function TeacherHome({
             </Button>
           ))}
         </div>
-      </Card>
+      </Section>
       <div className="grid items-start gap-5 lg:grid-cols-[1.45fr_1fr]">
         <div className="grid min-w-0 gap-5">
           {(
@@ -380,33 +393,29 @@ export function TeacherHome({
               ["Kho ôn tập tự luyện", "practice", data?.practice],
             ] as const
           ).map(([title, id, collection]) => (
-            <Card className={panel} key={id}>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-base font-bold">{title}</h2>
-                <Button variant="link" className={link} onClick={() => go(id)}>
-                  Xem tất cả <ArrowRight aria-hidden />
-                </Button>
-              </div>
+            <Section
+              key={id}
+              title={title}
+              icon={id === "practice" ? BookOpen : ClipboardCheck}
+            >
               {collection && !collection.total && (
-                <Empty className="border">
-                  <EmptyHeader>
-                    <EmptyTitle>
-                      Chưa có {id === "practice" ? "đề ôn tập" : "bài kiểm tra"}
-                      .
-                    </EmptyTitle>
-                  </EmptyHeader>
-                  <EmptyContent>
-                    <Button onClick={() => go(id, "import")}>
-                      Tải đề ngay
-                    </Button>
-                  </EmptyContent>
-                </Empty>
+                <EmptyState
+                  compact
+                  kind={id === "practice" ? "practice" : "exams"}
+                  title={
+                    id === "practice"
+                      ? "Chưa có đề ôn tập."
+                      : "Chưa có bài kiểm tra."
+                  }
+                >
+                  <Button onClick={() => go(id, "import")}>Tải đề ngay</Button>
+                </EmptyState>
               )}
               {collection?.recent.map((item) => (
                 <Button
                   variant="outline"
                   key={item.classCode + ":" + item.id}
-                  className="h-auto min-w-0 py-2 flex-wrap justify-between text-left whitespace-normal"
+                  className={rowClass}
                   onClick={() =>
                     go(
                       id,
@@ -419,18 +428,33 @@ export function TeacherHome({
                     )
                   }
                 >
-                  <span className="wrap-anywhere">{item.title}</span>
-                  <span className="text-xs text-muted-foreground">
-                    {item.classCode && "Lớp " + item.classCode + " · "}
-                    {states[item.status]}
+                  <span className="flex min-w-0 flex-1 flex-wrap justify-between gap-1">
+                    <span className="wrap-anywhere">{item.title}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {item.classCode && "Lớp " + item.classCode + " · "}
+                      {states[item.status]}
+                    </span>
                   </span>
+                  <ChevronRight aria-hidden className="text-muted-foreground" />
                 </Button>
               ))}
-            </Card>
+              {collection && collection.total > 0 && (
+                <CardLinks
+                  go={go}
+                  actions={[
+                    [
+                      id === "practice"
+                        ? "Xem tất cả đề ôn tập"
+                        : "Xem tất cả đề thi",
+                      id,
+                    ],
+                  ]}
+                />
+              )}
+            </Section>
           ))}
           {classes.length > 0 && (
-            <Card className={panel}>
-              <h2 className="font-bold">Hoạt động gần đây</h2>
+            <Section title="Hoạt động gần đây" icon={History}>
               {data && (
                 <p>
                   {data.exams.opened} bài kiểm tra đang mở · {missing} lượt chưa
@@ -439,7 +463,11 @@ export function TeacherHome({
               )}
               {activity.isPending && <p role="status">Đang tải hoạt động…</p>}
               {activity.data?.events.length === 0 && (
-                <p>Chưa có hoạt động trong năm học này.</p>
+                <EmptyState
+                  compact
+                  kind="activity"
+                  title="Chưa có hoạt động trong năm học này."
+                />
               )}
               {activity.isError ? (
                 <Button variant="outline" onClick={() => activity.refetch()}>
@@ -455,66 +483,73 @@ export function TeacherHome({
                   </p>
                 ))
               )}
-              <Button variant="outline" onClick={() => go("assessments")}>
-                Xem tất cả đề thi
-              </Button>
-            </Card>
+            </Section>
           )}
         </div>
         <div className="grid min-w-0 gap-5">
-          <Card className={panel}>
-            <h2 className="text-base font-bold">Lớp học của tôi</h2>
+          <Section title="Lớp học của tôi" icon={Users}>
             {!classes.length && (
-              <p>Chưa có lớp. Thêm lớp khi bạn muốn giao bài.</p>
+              <EmptyState
+                compact
+                kind="classes"
+                title="Chưa có lớp."
+                description="Thêm lớp khi bạn muốn giao bài."
+                help={<HelpPanel inline topic="classes" />}
+              />
             )}
             {classes.map((c) => (
               <Button
                 key={c}
-                className="h-auto py-2 flex-wrap justify-between whitespace-normal wrap-anywhere"
+                className={rowClass}
                 variant="outline"
                 onClick={() => go("students", "", c)}
               >
-                Lớp {c}
-                {config.homeroomClass === c ? " · Chủ nhiệm" : ""}
-                <span>{config.studentCounts?.[c] ?? 0} học sinh →</span>
+                <span>
+                  Lớp {c}
+                  {config.homeroomClass === c ? " · Chủ nhiệm" : ""}
+                </span>
+                <span className="ml-auto text-xs text-muted-foreground">
+                  {config.studentCounts?.[c] ?? 0} học sinh
+                </span>
+                <ChevronRight aria-hidden className="text-muted-foreground" />
               </Button>
             ))}
-            <Button
-              variant="link"
-              className={link}
-              onClick={() => go("settings")}
-            >
-              Năm học và lớp <ArrowRight aria-hidden />
-            </Button>
-          </Card>
+            <CardLinks
+              go={go}
+              actions={[
+                ["Xem tất cả lớp", "classes"],
+                ["Năm học và lớp", "settings"],
+              ]}
+            />{" "}
+          </Section>
           {classes.length > 0 && (
-            <Card className={panel}>
-              <h2 className="font-bold">Báo giảng · Tuần {week}</h2>
+            <Section
+              title="Báo giảng"
+              summary={"Tuần " + week}
+              icon={CalendarDays}
+            >
               <p>
                 {ready === undefined
                   ? "Đang kiểm tra tài liệu…"
                   : ready + "/" + grades.length + " khối đủ tài liệu"}
                 {exported > 0 && " · Đã xuất Word cho " + exported + " khối"}
               </p>
-              <Button variant="outline" onClick={() => go("files")}>
-                Kiểm tra tài liệu
-              </Button>
-              <Button variant="outline" onClick={() => go("timetable")}>
-                Thiết lập thời khóa biểu
-              </Button>
-            </Card>
+              <CardLinks
+                go={go}
+                actions={[
+                  ["Kiểm tra tài liệu", "files"],
+                  ["Thiết lập thời khóa biểu", "timetable"],
+                ]}
+              />{" "}
+            </Section>
           )}
-          <Card className={panel}>
-            <h2 className="flex items-center gap-2 font-bold">
-              <Lightbulb aria-hidden className="size-5 text-primary" />
-              Góc hỗ trợ giảng dạy
-            </h2>
+          <Section title="Góc hỗ trợ giảng dạy" icon={Lightbulb}>
             <p>
               Đánh số câu hỏi và ghi rõ đáp án trong file Word. Với PDF, hãy
               chọn file có thể bôi đen văn bản.
             </p>
             <p>Gửi riêng liên kết làm bài cho từng em để giữ kín kết quả.</p>
-          </Card>
+          </Section>
         </div>
       </div>
     </section>

@@ -17,7 +17,7 @@ def locked_draft(user, mode, raw_id):
 VISIBILITY = {
     "showScore": "show_score", "showAnswers": "show_answers",
     "scoreOnGrade": "score_on_grade", "showExplanations": "show_explanations",
-    "showFeedback": "show_feedback",
+    "answersOnGrade": "answers_on_grade", "showFeedback": "show_feedback",
 }
 
 
@@ -27,6 +27,8 @@ def set_visibility(request, item):
             if request.POST[key] not in ("0", "1"):
                 raise ValueError("Cài đặt công bố kết quả không hợp lệ.")
             setattr(item, field, request.POST[key] == "1")
+    if not item.show_answers:
+        item.answers_on_grade = False
 
 
 def set_schedule(request, item):

@@ -1,3 +1,4 @@
+import { focusInSection } from "./components/shared/Section";
 import { toast } from "./components/ui/toast";
 import { useWeekSave, type Flush } from "./useWeekSave";
 import {
@@ -16,6 +17,7 @@ import { useEffect, useRef, useState } from "react";
 import { useForm, useStore } from "@tanstack/react-form";
 import { z } from "zod";
 import { Schedule, type Slot, type Lesson } from "./Schedule";
+import { TimetableActivityAction } from "./WeeklyCalendar";
 import { Roster } from "./Roster";
 import { DatePicker } from "./components/shared/DatePicker";
 import { Button } from "./components/ui/button";
@@ -37,6 +39,8 @@ export type Year = {
   firstMonday?: string | null;
   homeroomClass?: string;
   availableClasses?: string[];
+  classYears?: Record<string, number[]>;
+  archives?: import("./ClassArchive").ArchiveEntry[];
   savedYears?: number[];
   studentCounts?: Record<string, number>;
 };
@@ -111,6 +115,7 @@ type Props = {
   error?: string;
   flushRef?: React.RefObject<Flush | null>;
   manage?: (code: string) => void;
+  weekPicker?: React.ReactNode;
   classesOnly?: boolean;
   onboarding?: boolean;
   onBack?: () => void;
@@ -124,6 +129,7 @@ export function PlanForm({
   onDirty,
   error,
   flushRef,
+  weekPicker,
   classesOnly = false,
   manage,
   onboarding = false,
@@ -200,9 +206,9 @@ export function PlanForm({
     validators: { onChange: schema },
     onSubmitInvalid: () =>
       requestAnimationFrame(() =>
-        ref.current
-          ?.querySelector<HTMLElement>('[aria-invalid="true"]')
-          ?.focus(),
+        focusInSection(
+          ref.current?.querySelector<HTMLElement>('[aria-invalid="true"]'),
+        ),
       ),
     onSubmit: async ({ value }) => {
       if (schoolStep) return showClasses(true);
@@ -554,6 +560,7 @@ export function PlanForm({
                           savedTargets={config.targets}
                           manage={!dirty ? manage : undefined}
                           available={config.availableClasses}
+                          classYears={config.classYears}
                           homeroom={values.homeroomClass}
                           setRoom={(code) =>
                             form.setFieldValue("homeroomClass", code)
@@ -664,6 +671,20 @@ export function PlanForm({
                       )}
                       {!classesOnly && (
                         <Schedule
+                          weekPicker={weekPicker}
+                          activityAction={
+                            !draft && !onboarding
+                              ? (code) => (
+                                  <TimetableActivityAction
+                                    year={year}
+                                    classes={Object.keys(config.targets ?? {})}
+                                    code={code}
+                                    dirty={dirty}
+                                    firstMonday={config.firstMonday}
+                                  />
+                                )
+                              : undefined
+                          }
                           filesByGrade={config.filesByGrade}
                           holidays={holidays}
                           rows={rows}
@@ -743,9 +764,11 @@ export function PlanForm({
               className="ml-2 text-foreground"
               variant="outline"
               onClick={() =>
-                ref.current
-                  ?.querySelector<HTMLButtonElement>("[data-annual]")
-                  ?.focus()
+                focusInSection(
+                  ref.current?.querySelector<HTMLButtonElement>(
+                    "[data-annual]",
+                  ),
+                )
               }
             >
               Xem thay đổi

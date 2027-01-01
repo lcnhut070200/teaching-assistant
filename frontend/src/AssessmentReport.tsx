@@ -1,3 +1,5 @@
+import { Section } from "./components/shared/Section";
+import { ChartColumn, UsersRound, PenLine } from "lucide-react";
 import { useState } from "react";
 import { Download, RefreshCw, Save } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -5,7 +7,7 @@ import { api } from "./lib/api";
 import { Button } from "./components/ui/button";
 import { Textarea } from "./components/ui/textarea";
 import { Input } from "./components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "./components/ui/card";
+import { Card, CardContent } from "./components/ui/card";
 import { Badge } from "./components/ui/badge";
 import { Notice } from "./Notice";
 import {
@@ -191,124 +193,113 @@ export function AssessmentReport({ base, assessmentId, listPath }: Props) {
             ))}
           </div>
           {!!report.questions?.length && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Độ chính xác theo câu hỏi</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Câu</TableHead>
-                      <TableHead>Nội dung</TableHead>
-                      <TableHead>Độ chính xác</TableHead>
+            <Section
+              title="Độ chính xác theo câu hỏi"
+              icon={ChartColumn}
+              level={3}
+            >
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Câu</TableHead>
+                    <TableHead>Nội dung</TableHead>
+                    <TableHead>Độ chính xác</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {report.questions.map((q, i) => (
+                    <TableRow key={i}>
+                      <TableCell>{q.position ?? i + 1}</TableCell>
+                      <TableCell className="max-w-md">{q.prompt}</TableCell>
+                      <TableCell>
+                        <Badge
+                          variant={
+                            q.accuracy == null
+                              ? "outline"
+                              : q.accuracy < 50
+                                ? "destructive"
+                                : "secondary"
+                          }
+                        >
+                          {q.accuracy == null ? "—" : `${q.accuracy}%`}
+                        </Badge>
+                      </TableCell>
                     </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {report.questions.map((q, i) => (
-                      <TableRow key={i}>
-                        <TableCell>{q.position ?? i + 1}</TableCell>
-                        <TableCell className="max-w-md">{q.prompt}</TableCell>
-                        <TableCell>
-                          <Badge
-                            variant={
-                              q.accuracy == null
-                                ? "outline"
-                                : q.accuracy < 50
-                                  ? "destructive"
-                                  : "secondary"
-                            }
-                          >
-                            {q.accuracy == null ? "—" : `${q.accuracy}%`}
-                          </Badge>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
+                  ))}
+                </TableBody>
+              </Table>
+            </Section>
           )}
           {!!report.students?.length && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Kết quả học sinh</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Học sinh</TableHead>
-                      <TableHead>Trạng thái</TableHead>
-                      <TableHead>Điểm</TableHead>
+            <Section title="Kết quả học sinh" icon={UsersRound} level={3}>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Học sinh</TableHead>
+                    <TableHead>Trạng thái</TableHead>
+                    <TableHead>Điểm</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {report.students.map((s) => (
+                    <TableRow key={s.code}>
+                      <TableCell>{s.name ?? s.code}</TableCell>
+                      <TableCell>
+                        {s.status === "needs_review" ? (
+                          <Badge variant="outline">Chờ chấm</Badge>
+                        ) : s.status === "submitted" ? (
+                          "Đã nộp"
+                        ) : (
+                          "Chưa nộp"
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        {s.score == null ? "—" : s.score}/{s.maxScore}
+                      </TableCell>
                     </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {report.students.map((s) => (
-                      <TableRow key={s.code}>
-                        <TableCell>{s.name ?? s.code}</TableCell>
-                        <TableCell>
-                          {s.status === "needs_review" ? (
-                            <Badge variant="outline">Chờ chấm</Badge>
-                          ) : s.status === "submitted" ? (
-                            "Đã nộp"
-                          ) : (
-                            "Chưa nộp"
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          {s.score == null ? "—" : s.score}/{s.maxScore}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
+                  ))}
+                </TableBody>
+              </Table>
+            </Section>
           )}
           {!!reviews.length && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Câu trả lời cần chấm</CardTitle>
-              </CardHeader>
-              <CardContent className="grid gap-4">
-                {reviews.map((r) => (
-                  <div className="grid gap-2 rounded-lg border p-3" key={r.id}>
-                    <p className="font-medium">
-                      {r.name ?? r.code} · {r.question}
-                    </p>
-                    <p className="whitespace-pre-wrap text-sm">
-                      {r.response || "(Không có câu trả lời)"}
-                    </p>
-                    <Input
-                      type="number"
-                      min={0}
-                      max={r.maxScore}
-                      aria-label="Điểm"
-                      value={scores[r.id] ?? r.score}
-                      onChange={(e) =>
-                        setScores({ ...scores, [r.id]: e.target.value })
-                      }
-                    />
-                    <Textarea
-                      aria-label="Nhận xét"
-                      placeholder="Nhận xét cho học sinh"
-                      value={comments[r.id] ?? r.comment}
-                      onChange={(e) =>
-                        setComments({ ...comments, [r.id]: e.target.value })
-                      }
-                    />
-                    <Button
-                      className="w-fit"
-                      onClick={() => save(r)}
-                      disabled={mutation.isPending}
-                    >
-                      <Save aria-hidden /> Lưu điểm
-                    </Button>
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
+            <Section title="Câu trả lời cần chấm" icon={PenLine} level={3}>
+              {reviews.map((r) => (
+                <div className="grid gap-2 rounded-lg border p-3" key={r.id}>
+                  <p className="font-medium">
+                    {r.name ?? r.code} · {r.question}
+                  </p>
+                  <p className="whitespace-pre-wrap text-sm">
+                    {r.response || "(Không có câu trả lời)"}
+                  </p>
+                  <Input
+                    type="number"
+                    min={0}
+                    max={r.maxScore}
+                    aria-label="Điểm"
+                    value={scores[r.id] ?? r.score}
+                    onChange={(e) =>
+                      setScores({ ...scores, [r.id]: e.target.value })
+                    }
+                  />
+                  <Textarea
+                    aria-label="Nhận xét"
+                    placeholder="Nhận xét cho học sinh"
+                    value={comments[r.id] ?? r.comment}
+                    onChange={(e) =>
+                      setComments({ ...comments, [r.id]: e.target.value })
+                    }
+                  />
+                  <Button
+                    className="w-fit"
+                    onClick={() => save(r)}
+                    disabled={mutation.isPending}
+                  >
+                    <Save aria-hidden /> Lưu điểm
+                  </Button>
+                </div>
+              ))}
+            </Section>
           )}
         </>
       )}

@@ -56,7 +56,7 @@ try {
   await input.press("Enter");
   await dialog.getByText(/4 tiết dạy/).waitFor();
   await input.fill("Tuần sau");
-  for (const mode of ["light", "teal", "gold", "violet", "dark", "system"]) {
+  for (const mode of ["light", "gold", "dark", "system"]) {
     await page.evaluate(async (mode) => {
       const { applyTheme } = await import("/src/styles/themes.ts");
       applyTheme(mode);

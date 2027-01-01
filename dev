@@ -36,8 +36,20 @@ def database():
                     [tools / "pg_ctl", "-D", data, "-l", log, "start"], check=True
                 )
             break
-    if subprocess.call(MANAGE + ["migrate", "--check"]):
-        sys.exit("Check PostgreSQL and pending migrations. See backend/README.md.")
+    check = subprocess.run(
+        MANAGE + ["migrate", "--check", "--plan", "--no-color"],
+        stdout=subprocess.PIPE, text=True,
+    )
+    if check.returncode:
+        if check.stdout:
+            print(check.stdout, end="", flush=True)
+        if check.returncode == 1 and "Planned operations:" in check.stdout:
+            sys.exit(
+                "Pending migrations. Verify the personal development database and "
+                "back it up before applying changes. Then run:\n"
+                "  .venv/bin/python backend/manage.py migrate && ./dev"
+            )
+        sys.exit("Database check failed. See the error above and README.md (Local development).")
 
 
 def stop(children):
@@ -92,7 +104,6 @@ def main():
         return
     services = [
         ("Django", ROOT, 8000, MANAGE + ["runserver", HOST + ":8000"]),
-        ("Word worker", ROOT, None, MANAGE + ["process_exports"]),
         (
             "Vite",
             WEB,

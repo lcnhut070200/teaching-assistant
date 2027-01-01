@@ -1,3 +1,7 @@
+import { Section } from "./components/shared/Section";
+import { ClipboardList } from "lucide-react";
+import { EmptyState } from "./components/shared/EmptyState";
+import { HelpPanel } from "./HelpCenter";
 import { SearchField } from "./components/layout/PageChrome";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -64,87 +68,96 @@ export function AssignSet({
     ) ?? [];
   return (
     <>
-      <Button
-        onClick={() => {
-          select(undefined);
-          setSearch("");
-          assign.reset();
-          notify("");
-          setOpen(true);
-        }}
+      <Section
+        title="Đề đã giao"
+        icon={ClipboardList}
+        summary={assigned.length + " đề"}
       >
-        Chọn từ Kho đề
-      </Button>
-      {message && (
-        <Notice title="Đã giao đề" tone="success">
-          {message}
-        </Notice>
-      )}
-      {query.isPending ? (
-        <p role="status">Đang tải đề đã giao…</p>
-      ) : query.isError ? (
-        <Button variant="outline" onClick={() => void query.refetch()}>
-          Thử tải lại đề đã giao
+        <Button
+          className="sm:w-fit"
+          onClick={() => {
+            select(undefined);
+            setSearch("");
+            assign.reset();
+            notify("");
+            setOpen(true);
+          }}
+        >
+          Chọn từ Kho đề
         </Button>
-      ) : assigned.length ? (
-        <div className="grid gap-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="font-medium">Đề đã giao ({assigned.length})</h3>
-            <Button
-              variant="outline"
-              disabled={query.isFetching}
-              onClick={() => void query.refetch()}
-            >
-              Cập nhật danh sách
-            </Button>
+        {message && (
+          <Notice title="Đã giao đề" tone="success">
+            {message}
+          </Notice>
+        )}
+        {query.isPending ? (
+          <p role="status">Đang tải đề đã giao…</p>
+        ) : query.isError ? (
+          <Button variant="outline" onClick={() => void query.refetch()}>
+            Thử tải lại đề đã giao
+          </Button>
+        ) : assigned.length ? (
+          <div className="grid gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Button
+                variant="outline"
+                disabled={query.isFetching}
+                onClick={() => void query.refetch()}
+              >
+                Cập nhật danh sách
+              </Button>
+            </div>
+            {assigned.map((s) => (
+              <Card key={s.mode + s.id} size="sm">
+                <CardContent className="grid min-w-0 gap-1">
+                  <a
+                    className={buttonVariants({
+                      variant: "link",
+                      className:
+                        "h-auto w-fit max-w-full whitespace-normal px-0 text-left wrap-anywhere",
+                    })}
+                    href={`/${s.mode === "practice" ? "practice" : "assessments"}/${s.id}?${new URLSearchParams({ year: base.split("/")[1], class: classCode })}`}
+                  >
+                    {s.title}
+                  </a>
+                  <p className="text-sm text-muted-foreground">
+                    {s.mode === "practice" ? "Ôn tập" : "Đề thi"} ·{" "}
+                    {s.status === "closed"
+                      ? "Đã đóng"
+                      : s.status === "expired"
+                        ? "Hết hạn"
+                        : "Đang giao"}
+                  </p>
+                  <a
+                    className={buttonVariants({
+                      variant: "link",
+                      className: "h-auto w-fit px-0 text-sm",
+                    })}
+                    href={`/${s.mode === "practice" ? "practice" : "assessments"}/${s.id}?${new URLSearchParams({ year: base.split("/")[1], class: classCode, view: "settings" })}`}
+                  >
+                    Mở thiết lập
+                  </a>
+                </CardContent>
+              </Card>
+            ))}
           </div>
-          {assigned.map((s) => (
-            <Card key={s.mode + s.id} size="sm">
-              <CardContent className="grid min-w-0 gap-1">
-                <a
-                  className={buttonVariants({
-                    variant: "link",
-                    className:
-                      "h-auto w-fit max-w-full whitespace-normal px-0 text-left wrap-anywhere",
-                  })}
-                  href={`/${s.mode === "practice" ? "practice" : "assessments"}/${s.id}?${new URLSearchParams({ year: base.split("/")[1], class: classCode })}`}
-                >
-                  {s.title}
-                </a>
-                <p className="text-sm text-muted-foreground">
-                  {s.mode === "practice" ? "Ôn tập" : "Đề thi"} ·{" "}
-                  {s.status === "closed"
-                    ? "Đã đóng"
-                    : s.status === "expired"
-                      ? "Hết hạn"
-                      : "Đang giao"}
-                </p>
-                <a
-                  className={buttonVariants({
-                    variant: "link",
-                    className: "h-auto w-fit px-0 text-sm",
-                  })}
-                  href={`/${s.mode === "practice" ? "practice" : "assessments"}/${s.id}?${new URLSearchParams({ year: base.split("/")[1], class: classCode, view: "settings" })}`}
-                >
-                  Mở thiết lập
-                </a>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      ) : (
-        <p className="text-sm text-muted-foreground">
-          Chưa có đề nào được giao cho lớp này. Chọn đề thi hoặc đề ôn đã công
-          bố trong Kho đề.
-        </p>
-      )}
+        ) : (
+          <EmptyState
+            compact
+            kind="exams"
+            title="Chưa có đề nào được giao cho lớp này."
+            description="Chọn đề thi hoặc đề ôn đã công bố trong Kho đề."
+            help={<HelpPanel inline topic="assign" />}
+          />
+        )}
+      </Section>
       <Dialog
         open={open}
         onOpenChange={(v) => {
           if (!assign.isPending) setOpen(v);
         }}
       >
-        <DialogContent className="max-h-[90dvh] overflow-y-auto">
+        <DialogContent mobileFull className="max-h-[90dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Giao đề cho lớp {classCode}</DialogTitle>
             <DialogDescription>
@@ -215,12 +228,14 @@ export function AssignSet({
             </form>
           ) : (
             <>
-              <SearchField
-                aria-label="Tìm đề"
-                placeholder="Tìm theo tên đề"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
+              {!!query.data?.sets.length && (
+                <SearchField
+                  aria-label="Tìm đề"
+                  placeholder="Tìm theo tên đề"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              )}
               {query.isFetching ? (
                 <p role="status">Đang tải đề…</p>
               ) : query.error ? (
@@ -228,11 +243,21 @@ export function AssignSet({
                   Thử tải lại
                 </Button>
               ) : !sets.length ? (
-                <p>
-                  {search
-                    ? "Không tìm thấy đề."
-                    : "Kho đề chưa có đề đã công bố."}
-                </p>
+                <EmptyState
+                  compact
+                  kind={search ? "filter" : "exams"}
+                  title={
+                    search
+                      ? "Không tìm thấy đề."
+                      : "Kho đề chưa có đề đã công bố."
+                  }
+                >
+                  {search && (
+                    <Button variant="outline" onClick={() => setSearch("")}>
+                      Xóa tìm kiếm
+                    </Button>
+                  )}
+                </EmptyState>
               ) : (
                 sets.map((s) => {
                   const active =

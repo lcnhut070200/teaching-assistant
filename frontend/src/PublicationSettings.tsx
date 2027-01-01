@@ -5,6 +5,7 @@ export const publicationDefaults = {
   showScore: false,
   scoreOnGrade: false,
   showAnswers: false,
+  answersOnGrade: false,
   showExplanations: true,
   showFeedback: false,
 };
@@ -14,6 +15,7 @@ export function publicationFrom(item: Partial<Publication>): Publication {
     showScore: !!item.showScore,
     scoreOnGrade: !!item.scoreOnGrade,
     showAnswers: !!item.showAnswers,
+    answersOnGrade: !!item.showAnswers && !!item.answersOnGrade,
     showExplanations: item.showExplanations ?? true,
     showFeedback: !!item.showFeedback,
   };
@@ -38,7 +40,13 @@ export function PublicationSettings({
           checked={value[key]}
           disabled={disabled}
           onCheckedChange={(checked) =>
-            onChange({ ...value, [key]: checked === true })
+            onChange({
+              ...value,
+              [key]: checked === true,
+              ...(key === "showAnswers" && !checked
+                ? { answersOnGrade: false }
+                : {}),
+            })
           }
         />
         {label}
@@ -46,35 +54,40 @@ export function PublicationSettings({
     );
   }
   return (
-    <div className="col-span-full grid gap-4">
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="grid content-start gap-3">
-          {option("showScore", "Cho học sinh xem điểm")}
-          {value.showScore && (
-            <div className="grid gap-2 pl-6">
-              {option("scoreOnGrade", "Hiện điểm ngay khi chấm xong")}
-              <p className="text-sm text-muted-foreground">
-                {value.scoreOnGrade
-                  ? "Trắc nghiệm tự chấm ngay khi nộp. Bài có tự luận chờ giáo viên chấm xong."
-                  : "Điểm chỉ hiện sau khi đề đóng và bài đã chấm xong."}
-              </p>
-            </div>
-          )}
-        </div>
-        <div className="grid gap-3">
-          {option("showAnswers", "Cho học sinh xem đáp án đúng")}
-          {value.showAnswers && (
-            <div className="pl-6">
-              {option("showExplanations", "Kèm lời giải")}
-            </div>
-          )}
-          {option("showFeedback", "Chia sẻ nhận xét tự luận")}
-        </div>
+    <div className="col-span-full grid gap-3 lg:grid-cols-3">
+      <div className="grid content-start gap-3 rounded-xl border bg-muted/30 p-4">
+        {option("showScore", "Cho học sinh xem điểm")}
+        {value.showScore && (
+          <div className="grid gap-2 pl-6">
+            {option("scoreOnGrade", "Hiện điểm ngay khi chấm xong")}
+            <p className="text-sm text-muted-foreground">
+              {value.scoreOnGrade
+                ? "Trắc nghiệm tự chấm khi nộp. Bài có tự luận chờ giáo viên chấm xong."
+                : "Điểm chỉ hiện sau khi đề đóng và bài đã chấm xong."}
+            </p>
+          </div>
+        )}
       </div>
-      <p className="text-sm text-muted-foreground">
-        Đáp án, lời giải và nhận xét chỉ hiện sau khi đề đóng và bài được chấm
-        xong. Cài đặt áp dụng cho cả các lần làm lại.
-      </p>
+      <div className="grid content-start gap-3 rounded-xl border bg-muted/30 p-4">
+        {option("showAnswers", "Cho học sinh xem đáp án đúng")}
+        {value.showAnswers && (
+          <div className="grid gap-2 pl-6">
+            {option("answersOnGrade", "Hiện đáp án ngay khi chấm xong")}
+            {option("showExplanations", "Kèm lời giải")}
+            <p className="text-sm text-muted-foreground">
+              {value.answersOnGrade
+                ? "Đáp án hiện khi chấm xong, kể cả khi đề còn mở và học sinh có thể làm lại."
+                : "Đáp án chỉ hiện khi đề đã đóng và bài đã chấm xong."}
+            </p>
+          </div>
+        )}
+      </div>
+      <div className="grid content-start gap-3 rounded-xl border bg-muted/30 p-4">
+        {option("showFeedback", "Chia sẻ nhận xét tự luận")}
+        <p className="pl-6 text-sm text-muted-foreground">
+          Nhận xét chỉ hiện sau khi đề đóng và bài đã chấm xong.
+        </p>
+      </div>
     </div>
   );
 }

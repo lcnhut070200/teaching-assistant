@@ -1,9 +1,19 @@
+import { pageTabs } from "./components/layout/PageChrome";
+import { Section } from "./components/shared/Section";
+import { PageState } from "./PageState";
+import { EmptyState } from "./components/shared/EmptyState";
 import { AttemptHistory, type AttemptSummary } from "./AttemptHistory";
 import { PersonalLinkForm } from "./PersonalLinkForm";
 import { Checkbox } from "./components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "./components/ui/radio-group";
 import { Fragment, useEffect, useRef, useState } from "react";
-import { Send, ClipboardCheck, BookOpen } from "lucide-react";
+import {
+  ChartColumn,
+  ListChecks,
+  Send,
+  ClipboardCheck,
+  BookOpen,
+} from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -46,6 +56,7 @@ async function work({ join, token }: Access, id?: number, answer?: string) {
   }
   return api<{
     classCode: string;
+    studentName?: string;
     assignments: Assignment[];
   }>("work/", body);
 }
@@ -109,6 +120,43 @@ type PracticeItem = {
     }[];
   };
 };
+
+function StudentQuestion({
+  question,
+  index,
+  total,
+  questionRef,
+  children,
+}: {
+  question: AssessmentQuestion;
+  index: number;
+  total: number;
+  questionRef: React.Ref<HTMLDivElement>;
+  children: React.ReactNode;
+}) {
+  return (
+    <div
+      ref={questionRef}
+      tabIndex={-1}
+      role="group"
+      aria-label={`Câu ${index + 1}`}
+      className="grid min-w-0 scroll-mt-32 gap-3 rounded-lg border p-4 wrap-anywhere"
+    >
+      <p className="font-medium">
+        Câu {index + 1} / {total} · {question.points} điểm
+      </p>
+      <p className="whitespace-pre-wrap">{question.prompt}</p>
+      {question.kind !== "short_text" && (
+        <p className="text-sm text-muted-foreground">
+          {question.kind === "single_choice"
+            ? "Chọn một đáp án."
+            : "Chọn tất cả đáp án đúng."}
+        </p>
+      )}
+      {children}
+    </div>
+  );
+}
 
 function Choices({
   question,
@@ -317,10 +365,10 @@ function PracticeCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 wrap-anywhere">
+        <h2 className="flex items-center gap-2 text-base font-semibold wrap-anywhere [&_svg]:size-5 [&_svg]:shrink-0 [&_svg]:text-primary">
           <BookOpen aria-hidden />
           {item.title}
-        </CardTitle>
+        </h2>
         {item.instructions && (
           <p className="text-sm text-muted-foreground wrap-anywhere">
             {item.instructions}
@@ -417,25 +465,24 @@ function PracticeCard({
             <>
               {(() => {
                 const q = questions[current];
-                if (!q) return <p>Đề chưa có câu hỏi.</p>;
+                if (!q)
+                  return (
+                    <EmptyState
+                      compact
+                      kind="exams"
+                      title="Đề chưa có câu hỏi."
+                    />
+                  );
                 const result = checked;
                 const selected = answers[q.id] ?? [];
                 return (
-                  <div
+                  <StudentQuestion
                     key={q.id}
-                    tabIndex={-1}
-                    ref={practiceQuestion}
-                    className="grid min-w-0 gap-3 rounded-lg border p-4 wrap-anywhere"
+                    question={q}
+                    index={current}
+                    total={questions.length}
+                    questionRef={practiceQuestion}
                   >
-                    <p className="font-medium">
-                      Câu {current + 1} / {questions.length} · {q.points} điểm
-                    </p>
-                    <p>{q.prompt}</p>
-                    <p className="text-sm text-muted-foreground">
-                      {q.kind === "single_choice"
-                        ? "Chọn một đáp án."
-                        : "Chọn tất cả đáp án đúng."}
-                    </p>
                     <Choices
                       question={q}
                       selected={selected}
@@ -481,7 +528,7 @@ function PracticeCard({
                         Câu tiếp theo
                       </Button>
                     ) : null}
-                  </div>
+                  </StudentQuestion>
                 );
               })()}
               {checked && current === questions.length - 1 && (
@@ -636,6 +683,35 @@ function AssessmentCard({
   }
   const questions = assessment.questions ?? [];
   const editing = started && !submitted && !closed;
+  const [current, setCurrent] = useState(() =>
+    Math.max(
+      0,
+      questions.findIndex(
+        (q) =>
+          !answers[q.id]?.selected.length && !answers[q.id]?.response.trim(),
+      ),
+    ),
+  );
+  const questionRef = useRef<HTMLDivElement>(null);
+  const hasKey = questions.some(
+    (q) =>
+      q.explanation !== undefined ||
+      q.options.some((o) => o.correct !== undefined),
+  );
+  const canReview =
+    submitted &&
+    questions.length > 0 &&
+    (assessment.attempt?.score != null || hasKey);
+  const q = questions[current];
+  const value = q && (answers[q.id] ?? { selected: [], response: "" });
+  function goToQuestion(index: number) {
+    if (dirty && !saving && !busy && !error) void refresh("save");
+    setCurrent(index);
+    requestAnimationFrame(() => {
+      questionRef.current?.focus({ preventScroll: true });
+      questionRef.current?.scrollIntoView({ block: "nearest" });
+    });
+  }
   const supervision = Boolean(
     assessment.blockTabSwitch || assessment.requireFullscreen,
   );
@@ -720,10 +796,10 @@ function AssessmentCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 wrap-anywhere">
+        <h2 className="flex items-center gap-2 text-base font-semibold wrap-anywhere [&_svg]:size-5 [&_svg]:shrink-0 [&_svg]:text-primary">
           <ClipboardCheck aria-hidden />
           {assessment.title}
-        </CardTitle>
+        </h2>
         {!editing && assessment.startAt && (
           <p>
             Mở đề ·{" "}
@@ -735,8 +811,8 @@ function AssessmentCard({
         )}
         {!editing && assessment.durationMinutes && (
           <p>
-            Thời gian làm bài: {assessment.durationMinutes} phút. Hãy nộp trước
-            khi hết giờ hoặc đến hạn đóng đề.
+            Thời gian làm bài: {assessment.durationMinutes} phút.
+            {!submitted && " Hãy nộp trước khi hết giờ hoặc đến hạn đóng đề."}
           </p>
         )}
         {!editing && assessment.dueAt && (
@@ -858,12 +934,13 @@ function AssessmentCard({
                 <Button
                   type="button"
                   key={q.id}
-                  variant={done ? "secondary" : "outline"}
-                  className="min-h-10 min-w-10"
-                  aria-label={`Đến câu ${i + 1}, ${done ? "đã trả lời" : "chưa trả lời"}`}
-                  onClick={() =>
-                    document.getElementById("question-" + q.id)?.focus()
+                  aria-current={i === current ? "step" : undefined}
+                  variant={
+                    i === current ? "default" : done ? "secondary" : "outline"
                   }
+                  className="min-h-11 min-w-11"
+                  aria-label={`Đến câu ${i + 1}, ${done ? "đã trả lời" : "chưa trả lời"}`}
+                  onClick={() => goToQuestion(i)}
                 >
                   {i + 1}
                   {done ? " ✓" : ""}
@@ -919,22 +996,31 @@ function AssessmentCard({
         {!editing && (
           <AttemptHistory questions={questions} history={assessment.history} />
         )}
-        {submitted &&
-          closed &&
-          questions.some(
-            (q) =>
-              q.explanation !== undefined ||
-              q.options.some((o) => o.correct !== undefined),
-          ) && (
+        {canReview && (
+          <Section
+            level={3}
+            icon={ListChecks}
+            title="Xem lại bài làm"
+            defaultOpen={hasKey}
+          >
             <section
               className="grid gap-3 wrap-anywhere"
-              aria-label="Đáp án và lời giải"
+              aria-label="Bài làm đã nộp"
             >
-              <h3 className="text-lg font-semibold">
-                {questions.some((q) => q.explanation)
-                  ? "Đáp án và lời giải"
-                  : "Đáp án"}
-              </h3>
+              {!hasKey && (
+                <p className="text-sm text-muted-foreground">
+                  {assessment.showAnswers && !closed
+                    ? "Đáp án đúng sẽ hiện sau khi đề đóng."
+                    : "Giáo viên chưa công bố đáp án đúng."}
+                </p>
+              )}
+              {hasKey && (
+                <h4 className="text-base font-semibold">
+                  {questions.some((q) => q.explanation)
+                    ? "Đáp án và lời giải"
+                    : "Đáp án"}
+                </h4>
+              )}
               {questions.map((q, index) => {
                 const answer = assessment.attempt?.answers.find(
                   (a) => a.question === q.id,
@@ -960,11 +1046,17 @@ function AssessmentCard({
                         <span className="whitespace-pre-wrap">
                           {option.text}
                         </span>
-                        {option.correct && <Badge>Đáp án đúng</Badge>}
+                        {option.correct && (
+                          <Badge className="bg-success-surface text-success border-success-border">
+                            Đáp án đúng
+                          </Badge>
+                        )}
                         {answer?.selected.includes(option.id) && (
                           <Badge
                             variant={
-                              option.correct ? "secondary" : "destructive"
+                              option.correct === false
+                                ? "destructive"
+                                : "secondary"
                             }
                           >
                             Em đã chọn
@@ -981,7 +1073,8 @@ function AssessmentCard({
                 );
               })}
             </section>
-          )}
+          </Section>
+        )}
         {access.token &&
           submitted &&
           assessment.attempt?.retakeAvailable &&
@@ -1019,67 +1112,69 @@ function AssessmentCard({
               Lần làm bài {assessment.attempt.attemptNo}
             </p>
           )}
-        {started &&
-          !closed &&
-          !submitted &&
-          !paused &&
-          questions.map((q, i) => {
-            const value = answers[q.id] ?? { selected: [], response: "" };
-            return (
-              <div
-                key={q.id}
-                id={"question-" + q.id}
-                tabIndex={-1}
-                role="group"
-                aria-label={`Câu ${i + 1}`}
-                className="grid min-w-0 scroll-mt-32 gap-3 rounded-lg border p-4 wrap-anywhere"
-              >
-                <p className="font-medium">
-                  Câu {i + 1} · {q.points} điểm
-                </p>
-                <p className="whitespace-pre-wrap">{q.prompt}</p>
-                {q.kind !== "short_text" && (
-                  <p className="text-muted-foreground">
-                    {q.kind === "single_choice"
-                      ? "Chọn một đáp án."
-                      : "Chọn tất cả đáp án đúng."}
-                  </p>
+        {editing && !paused && q && (
+          <StudentQuestion
+            key={q.id}
+            question={q}
+            index={current}
+            total={questions.length}
+            questionRef={questionRef}
+          >
+            {q.kind === "short_text" ? (
+              <Textarea
+                aria-label={`Câu ${current + 1}`}
+                maxLength={10000}
+                value={value.response}
+                disabled={busy}
+                onChange={(e) => {
+                  setError("");
+                  setNotice("");
+                  setAnswers({
+                    ...answers,
+                    [q.id]: { ...value, response: e.target.value },
+                  });
+                }}
+              />
+            ) : (
+              <Choices
+                question={q}
+                selected={value.selected}
+                disabled={busy}
+                onChange={(selected) => {
+                  setError("");
+                  setNotice("");
+                  setAnswers({
+                    ...answers,
+                    [q.id]: { ...value, selected },
+                  });
+                }}
+              />
+            )}
+            {questions.length > 1 && (
+              <div className="flex flex-wrap gap-2">
+                {current > 0 && (
+                  <Button
+                    variant="outline"
+                    className="flex-1"
+                    onClick={() => goToQuestion(current - 1)}
+                  >
+                    Câu trước
+                  </Button>
                 )}
-                {q.kind === "short_text" ? (
-                  <Textarea
-                    aria-label={`Câu ${i + 1}`}
-                    maxLength={10000}
-                    value={value.response}
-                    disabled={busy}
-                    onChange={(e) => {
-                      setError("");
-                      setNotice("");
-                      setAnswers({
-                        ...answers,
-                        [q.id]: { ...value, response: e.target.value },
-                      });
-                    }}
-                  />
-                ) : (
-                  <Choices
-                    question={q}
-                    selected={value.selected}
-                    disabled={busy}
-                    onChange={(selected) => {
-                      setError("");
-                      setNotice("");
-                      setAnswers({
-                        ...answers,
-                        [q.id]: { ...value, selected },
-                      });
-                    }}
-                  />
+                {current < questions.length - 1 && (
+                  <Button
+                    className="flex-1"
+                    onClick={() => goToQuestion(current + 1)}
+                  >
+                    Câu tiếp theo
+                  </Button>
                 )}
               </div>
-            );
-          })}
+            )}
+          </StudentQuestion>
+        )}
         {editing && !paused && (
-          <div className="flex flex-wrap justify-between gap-2">
+          <div className="grid gap-2 border-t pt-4 sm:grid-cols-2">
             <Button
               variant="outline"
               disabled={busy || saving}
@@ -1089,12 +1184,13 @@ function AssessmentCard({
             </Button>
             <Button
               disabled={busy || saving}
+              variant={current < questions.length - 1 ? "outline" : "default"}
               onClick={() => setConfirming(true)}
             >
               Nộp bài kiểm tra
             </Button>
             <Dialog open={confirming} onOpenChange={setConfirming}>
-              <DialogContent>
+              <DialogContent className="[&_[data-slot=button]]:min-h-11">
                 <DialogTitle>Nộp bài kiểm tra?</DialogTitle>
                 <DialogDescription>
                   {unanswered > 0
@@ -1161,6 +1257,7 @@ export default function StudentPage(access: Access) {
   }
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
+  const [studentName, setStudentName] = useState("");
   const [classCode, setClassCode] = useState("");
   useEffect(() => {
     let active = true;
@@ -1174,6 +1271,7 @@ export default function StudentPage(access: Access) {
       )
       .then(([result, assessmentResult, practiceResult]) => {
         if (active) {
+          setStudentName(access.token ? (result.studentName ?? "") : "");
           if (access.practiceFocus) {
             const set = practiceResult.sets.find(
               (x) => x.id === access.practiceFocus,
@@ -1338,7 +1436,7 @@ export default function StudentPage(access: Access) {
         (t.entry.attempt?.retakeAvailable || t.entry.history?.length)),
   ).length;
   return (
-    <main className="mx-auto grid w-full max-w-4xl gap-5 p-4 sm:p-6">
+    <main className="mx-auto grid w-full max-w-4xl gap-4 p-3 sm:gap-5 sm:p-6 [&_[data-slot=button]]:min-h-11 [&_a]:min-h-11">
       <header className="grid gap-2">
         <div className="flex items-center justify-between gap-2">
           <h1 className="text-2xl font-semibold tracking-tight">
@@ -1350,10 +1448,19 @@ export default function StudentPage(access: Access) {
                   ? "Bài tập của em"
                   : "Bài tập của lớp"}
           </h1>
-          <ThemePicker />
+          <div className="[&_[role=combobox]]:size-11">
+            <ThemePicker compact />
+          </div>
         </div>
         {classCode && (
-          <p className="font-medium text-muted-foreground">Lớp {classCode}</p>
+          <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+            {studentName && !error && (
+              <strong className="text-base text-foreground wrap-anywhere">
+                {studentName}
+              </strong>
+            )}
+            <span>Lớp {classCode}</span>
+          </p>
         )}
       </header>
       {error ? (
@@ -1384,7 +1491,7 @@ export default function StudentPage(access: Access) {
           )}
         </>
       ) : !items ? (
-        <p role="status">Đang tải bài tập…</p>
+        <PageState inline loading="Đang tải bài tập…" />
       ) : (
         <>
           {!focused && (
@@ -1400,15 +1507,17 @@ export default function StudentPage(access: Access) {
             </Notice>
           )}
           {access.token && !focused && (
-            <Card aria-label="Tiến độ học tập">
-              <CardHeader>
-                <CardTitle className="text-base">Tiến độ của em</CardTitle>
-                <p className="text-sm text-muted-foreground">
-                  Các bài được chia theo trạng thái để em biết việc cần làm tiếp
-                  theo.
-                </p>
-              </CardHeader>
-              <CardContent className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <Section
+              ariaLabel="Tiến độ học tập"
+              title="Tiến độ của em"
+              icon={ChartColumn}
+              summary={completed + "/" + totalProgress + " bài hoàn thành"}
+            >
+              <p className="text-sm text-muted-foreground">
+                Các bài được chia theo trạng thái để em biết việc cần làm tiếp
+                theo.
+              </p>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {(
                   [
                     ["Tổng bài", totalProgress],
@@ -1427,8 +1536,7 @@ export default function StudentPage(access: Access) {
                 ))}
                 <div className="col-span-full grid gap-2">
                   <p className="text-sm">
-                    Hoàn thành {completed}/{totalProgress} bài · Sắp mở{" "}
-                    {progressCounts[order[4]]} · Đã đóng chưa nộp{" "}
+                    Sắp mở {progressCounts[order[4]]} · Đã đóng chưa nộp{" "}
                     {
                       tasks.filter(
                         (t) =>
@@ -1456,8 +1564,8 @@ export default function StudentPage(access: Access) {
                     />
                   </div>
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+            </Section>
           )}
           {focused ? (
             <div className="flex flex-wrap items-center gap-2 border-b pb-3">
@@ -1476,7 +1584,7 @@ export default function StudentPage(access: Access) {
               }}
             >
               <TabsList
-                className="flex h-auto w-full flex-wrap"
+                className={pageTabs + " grid-flow-col auto-cols-fr"}
                 aria-label="Loại bài tập của em"
               >
                 {folders.map((f) => (
@@ -1488,11 +1596,19 @@ export default function StudentPage(access: Access) {
             </Tabs>
           )}
           {!visibleTasks.length && (
-            <p role="status">
-              {tasks.length
-                ? "Chưa có nội dung trong mục này."
-                : "Hiện chưa có bài tập nào."}
-            </p>
+            <EmptyState
+              kind={tasks.length ? "filter" : "exams"}
+              title={
+                tasks.length
+                  ? "Chưa có nội dung trong mục này."
+                  : "Hiện chưa có bài tập nào."
+              }
+              description={
+                tasks.length
+                  ? "Chọn mục khác để xem các bài còn lại."
+                  : "Bài tập sẽ hiện ở đây khi giáo viên giao bài."
+              }
+            />
           )}
           {visibleTasks.map(({ status, card, category, entry }, index) => (
             <Fragment key={card.key}>

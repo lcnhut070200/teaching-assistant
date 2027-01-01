@@ -6,7 +6,9 @@ from secrets import token_urlsafe
 
 from django.db import transaction
 from django.http import JsonResponse
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
+
+from .class_archives import archive_class, preview
 
 from .accounts import error
 from .models import AcademicYear, Homeroom, StudentRoster
@@ -30,6 +32,7 @@ def rename(year, roster, old, new):
         raise ValueError("Tên lớp này đã có trong báo giảng đã lưu. Hãy chọn tên khác.")
     if old[0] != new[0] and (year.targets[old] or any(old in d.targets for d in drafts)):
         raise ValueError("Lớp đã có lịch dạy. Hãy giữ nguyên khối khi đổi tên.")
+    year.calendar_events.filter(archived_roster=None, class_code=old).update(class_code=new)
     replace_code(year, old, new)
     for draft in drafts:
         if old not in draft.targets:
@@ -67,12 +70,10 @@ def manage_class(request, year, start):
     rosters = StudentRoster.objects.select_for_update().filter(year=year)
     if action == "remove":
         if data.get("confirmed") != old:
-            raise ValueError("Xác nhận tên lớp cần xóa.")
-        # Removing a class hides its links through the normal class scope check.
-        # Keep its roster, previous submissions and weekly drafts for recovery.
+            raise ValueError("Xác nhận tên lớp cần lưu trữ.")
+        archive_class(year, old)
         del year.targets[old]
         year.schedule = [row for row in year.schedule if row[3] != old]
-        rooms.filter(roster__class_code=old).update(enabled=False)
     else:
         if not re.fullmatch(r"[1-5][\w.-]{1,15}", code):
             raise ValueError("Nhập tên lớp bắt đầu bằng khối 1–5, ví dụ 4C1.")
@@ -86,22 +87,32 @@ def manage_class(request, year, start):
 
         roster = rosters.filter(class_code=old).first() if old else None
         if code != old:
-            archived = rosters.exclude(class_code=old).filter(class_code__iexact=code).first()
-            if archived:
-                if old or archived.class_code != code:
-                    return error("Tên lớp này đã có dữ liệu lưu trữ. Hãy chọn tên khác.", 409)
-                if data.get("restore") != code:
-                    return error(
-                        f"Lớp {code} đã được xóa khỏi danh sách. Khôi phục lớp sẽ mở lại "
-                        "danh sách học sinh, bài đã giao và liên kết cũ.",
-                        409, field="restore",
-                    )
-                roster = archived
+            if rosters.exclude(class_code=old).filter(class_code__iexact=code).exists():
+                return error("Tên lớp đã có dữ liệu. Hãy kiểm tra danh sách lớp.", 409)
+            copies = [r for r in rosters.filter(class_code=None)
+                      if r.archived_code.casefold() == code.casefold()]
+            if len(year.targets) >= 60 and not old:
+                raise ValueError("Mỗi năm học có tối đa 60 lớp.")
+            if data.get("restore"):
+                roster = next((r for r in copies if str(r.pk) == data["restore"]), None)
+                if (old or not roster or data.get("version") != str(roster.version)
+                        or code != roster.archived_code):
+                    return error("Bản lưu đã thay đổi. Hãy mở lại kho lưu trữ.", 409)
+                roster.class_code = code
+                roster.archived_code = ""
+                roster.archived_at = None
+                roster.join_code = token_urlsafe(24)
+                roster.version += 1
+                roster.save()
+                year.calendar_events.filter(archived_roster=roster).update(archived_roster=None)
+            elif copies and not old and data.get("fresh") != code:
+                return error(
+                    f"Lớp {code} đã có bản lưu. Hãy xem lại danh sách hoặc tạo lớp trống.",
+                    409, field="restore",
+                )
             if old:
                 rename(year, roster, old, code)
             else:
-                if len(year.targets) >= 60:
-                    raise ValueError("Mỗi năm học có tối đa 60 lớp.")
                 year.targets[code] = 0
         if not roster:
             roster = StudentRoster.objects.create(
@@ -122,4 +133,16 @@ def manage_class(request, year, start):
     if year.targets:
         timetable({"schedule": dumps(year.schedule)}, year.targets, allow_unscheduled=True)
     year.save(update_fields=["targets", "schedule"])
+    if data.get("restore"):
+        from .teacher_schedule import validate_calendar
+        validate_calendar(year)
     return JsonResponse({"classCode": old if action == "remove" else code})
+
+
+@private
+@require_GET
+def archived_detail(request, year, start, roster_id):
+    roster = StudentRoster.objects.filter(year=year, class_code=None, pk=roster_id).first()
+    if not roster:
+        return error("Không tìm thấy lớp trong kho lưu trữ của năm học này.", 404)
+    return preview(roster)

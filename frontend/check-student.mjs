@@ -122,10 +122,8 @@ try {
       .getByRole("heading", { name: "Đề thi" })
       .waitFor();
     await page.getByRole("button", { name: /Đến câu 2/ }).press("Enter");
-    assert.equal(
-      await page.evaluate(() => document.activeElement.id),
-      "question-2",
-    );
+    await page.getByRole("group", { name: "Câu 2", exact: true })
+      .and(page.locator(":focus")).waitFor();
     const response = page.getByRole("textbox", { name: "Câu 2" });
     const warn = () =>
       page.evaluate(
@@ -143,6 +141,8 @@ try {
     assert.equal(saves, 2);
     assert.equal(await warn(), false);
     await page.reload();
+    await page.getByRole("textbox", { name: "Câu 1" }).waitFor();
+    await page.getByRole("button", { name: /Đến câu 2/ }).click();
     await response.waitFor();
     assert.equal(await response.inputValue(), "Draft 2");
     assert(

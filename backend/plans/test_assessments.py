@@ -18,6 +18,24 @@ class AssessmentTest(TestCase):
     def create(self):
         qs=[{'prompt':'2+2?','kind':'single_choice','points':2,'options':[{'text':'3','correct':False},{'text':'4','correct':True},{'text':'5'},{'text':'6'}]}]
         return self.client.post(self.url,{'action':'create','title':'Test','instructions':'Do it','questions':json.dumps(qs)}).json()['assessments'][0]
+    def test_previous_release_can_write_after_answer_visibility_migration(self):
+        # Cloud Run still serves the previous revision while migrations run.
+        from django.db import connection
+        from django.db.migrations.executor import MigrationExecutor
+        from .models import QuestionDraft
+
+        previous = MigrationExecutor(connection).loader.project_state(
+            [("plans", "0035_schoolprofile")]
+        ).apps
+        exam = previous.get_model("plans", "Assessment").objects.create(
+            roster_id=self.roster.pk, title="Test"
+        )
+        draft = previous.get_model("plans", "QuestionDraft").objects.create(
+            teacher_id=self.teacher.pk, mode="assessment", title="Draft"
+        )
+        self.assertIs(Assessment.objects.get(pk=exam.pk).answers_on_grade, False)
+        self.assertIs(QuestionDraft.objects.get(pk=draft.pk).answers_on_grade, False)
+
     def test_draft_publish_close_and_isolation(self):
         a=self.create(); self.assertEqual(a['status'],'draft')
         self.assertEqual(self.client.post(self.url,{'action':'publish','id':a['id']}).status_code,200)

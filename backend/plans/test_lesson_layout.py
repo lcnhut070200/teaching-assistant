@@ -11,7 +11,7 @@ from .report import curriculum, early_curriculum, identify, render
 
 
 class LessonLayoutTest(TestCase):
-    def test_default_report_footer_uses_grade_and_class_without_assuming_subject(self):
+    def test_default_report_footer_has_grade_week_and_right_aligned_page(self):
         draft = dict(
             week=1,
             grade=3,
@@ -21,10 +21,29 @@ class LessonLayoutTest(TestCase):
         )
         year = SimpleNamespace(start=2026, school="School", name="Teacher")
         doc = Document(render(year, draft, {}))
-        footer = doc.sections[0].footer.paragraphs[0].text
-        self.assertIn("Khối 3", footer)
-        self.assertIn("3A", footer)
-        self.assertNotIn("Tiếng Anh", footer)
+        footer = doc.sections[0].footer.paragraphs[0]
+        self.assertEqual(footer.text, "Báo giảng khối 3 tuần 1\t")
+        self.assertEqual(footer.style.name, "Normal")
+        self.assertTrue(footer._p.xpath('./w:pPr/w:tabs/w:tab[@w:val="right" and @w:pos="9720"]'))
+        self.assertTrue(footer._p.xpath('./w:fldSimple[@w:instr="PAGE"]'))
+
+    def test_cover_preserves_extra_periods_and_blank_sessions(self):
+        draft = dict(
+            week=1, grade=3, monday=date(2026, 9, 7),
+            lessons=[[1, 0, 0, 0, 0, 0, "Ôn tập"]],
+            schedule=[[5, 1, 5, "3A"]],
+        )
+        year = SimpleNamespace(start=2026, school="", name="Teacher")
+        doc = Document(render(year, draft, {}))
+        header, table = doc.tables[:2]
+        self.assertTrue(header.cell(0, 0).text.startswith("UBND …"))
+        self.assertTrue(header.cell(1, 0).text.startswith("TRƯỜNG …"))
+        self.assertEqual(len(table.rows), 45)
+        self.assertEqual([c.text for c in table.rows[-1].cells],
+                         ["Thứ bảy", "Chiều", "5", "3A", "Ôn tập", ""])
+        self.assertEqual([c.text for c in table.rows[-2].cells[3:]], ["", "", ""])
+        self.assertIs(table.cell(1, 0)._tc, table.cell(7, 0)._tc)
+        self.assertIsNot(table.cell(4, 1)._tc, table.cell(5, 1)._tc)
 
     def test_numbered_lessons_continue_across_pages_and_skip_review(self):
         def page(*rows):

@@ -109,6 +109,9 @@ try {
     await page.route("**/api/session/", (route) =>
       route.fulfill({ json: { user: "demo" } }),
     );
+    await page.route("**/api/years/2026/chat/upcoming/", (route) =>
+      route.fulfill({ json: { items: [] } }),
+    );
     await page.route("**/api/years/2026/", (route) =>
       route.fulfill({
         json: configured ? year : { year: null, filesByGrade: {}, files: {} },
@@ -161,7 +164,7 @@ try {
     const step = (n) =>
       journey.getByRole("button", { name:["","Năm học","PPCT và giáo án","Thời khóa biểu","Xem trước","Xuất Word"][n],exact:true });
     assert.equal(await step(4).getAttribute("aria-current"), "page");
-    await journey
+    await page
       .getByRole("status")
       .filter({ hasText: /4\/5 khối đủ tài liệu/ })
       .waitFor();
@@ -386,7 +389,7 @@ try {
     }
     async function emptySchedule(n) {
       await page
-        .getByRole("heading", { name: "Chưa có thời khóa biểu" })
+        .getByRole("heading", { name: "Chưa thiết lập năm học" })
         .waitFor();
       assert.equal(await step(n).getAttribute("aria-current"), "page");
       await button("Thiết lập năm học").first().waitFor();

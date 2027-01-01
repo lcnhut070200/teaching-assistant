@@ -2,6 +2,7 @@ export class ApiError extends Error {
   constructor(
     message: string,
     readonly field?: string,
+    readonly status?: number,
   ) {
     super(message);
   }
@@ -18,16 +19,17 @@ export async function request(path: string, body?: FormData) {
         }
       : {},
   ).catch(() => {
-    throw new Error("Không thể kết nối máy chủ. Hãy thử lại.");
+    throw new ApiError("Không thể kết nối máy chủ. Hãy thử lại.", undefined, 0);
   });
   if (!response.ok) {
     const result = await response.json().catch(() => null);
     throw new ApiError(
       result?.error ??
-        (response.status === 403
+        (response.status === 401
           ? "Phiên đã hết hạn. Hãy tải lại trang."
           : "Không thể xử lý yêu cầu."),
       result?.field,
+      response.status,
     );
   }
   return response;

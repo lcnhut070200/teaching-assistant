@@ -1,7 +1,7 @@
 import { Disclosure } from "./components/shared/Disclosure";
 import { useState } from "react";
 import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
-import { FileArchive } from "lucide-react";
+import { FileArchive, ClipboardCheck, FileDown } from "lucide-react";
 import { Button } from "./components/ui/button";
 import {
   Dialog,
@@ -11,8 +11,9 @@ import {
   DialogFooter,
 } from "./components/ui/dialog";
 import { toast } from "./components/ui/toast";
+import { Label } from "./components/ui/label";
 import { Checkbox } from "./components/ui/checkbox";
-import { Card } from "./components/ui/card";
+import { Section } from "./components/shared/Section";
 import { Notice } from "./Notice";
 import { ExportStatus } from "./ExportStatus";
 import type { Draft } from "./PlanForm";
@@ -29,6 +30,7 @@ type Job = {
   url: string;
   created: string;
   mode: string;
+  activities?: boolean;
   error: string;
   ready: boolean;
   current: boolean;
@@ -48,7 +50,7 @@ type Props = {
   weekly: string;
   template: boolean;
   dirty: boolean;
-  navigate: (id: string) => void;
+  navigate: (id: "week" | "timetable") => void;
   openFiles: (grade: number, category: 0 | 1 | 2) => void;
 };
 export function ExportPanel({
@@ -62,6 +64,7 @@ export function ExportPanel({
   openFiles,
 }: Props) {
   const client = useQueryClient();
+  const [includeActivities, setIncludeActivities] = useState(false);
   const grades = Object.keys(plans)
     .map(Number)
     .sort((a, b) => a - b);
@@ -104,6 +107,12 @@ export function ExportPanel({
     const latest = errors[g] ? undefined : items.find((j) => j.current);
     const submission = query.data?.submission;
     const selected = !dirty && !reason && !excluded.includes(g);
+    const fix: "week" | "timetable" | "files" =
+      clash || !issue
+        ? "week"
+        : ppct && quotaIssue(g, source)
+          ? "timetable"
+          : "files";
     return {
       g,
       plan,
@@ -114,13 +123,8 @@ export function ExportPanel({
 
       submission,
       selected,
-      category: source.missing.length ? (1 as const) : (0 as const),
-      fix:
-        clash || !issue
-          ? "week"
-          : ppct && quotaIssue(g, source)
-            ? "settings"
-            : "files",
+      category: ppct && source.missing.length ? (1 as const) : (0 as const),
+      fix,
     };
   });
   const selected = rows.filter((r) => r.selected);
@@ -144,6 +148,7 @@ export function ExportPanel({
         targets.map(async (g) => {
           const body = new FormData();
           body.set("mode", mode);
+          if (includeActivities) body.set("activities", "1");
           let failure: string | undefined;
           try {
             await api(key(g), body);
@@ -195,19 +200,16 @@ export function ExportPanel({
   );
   const exporting = page === "export";
   return (
-    <Card className="grid min-w-0 gap-4 p-4">
-      <div>
-        {exporting ? (
-          <>
-            <p className="text-sm">
-              Mỗi khối được chọn sẽ có một tệp Word riêng. Chọn từ hai khối để
-              tải chung dưới dạng ZIP.
-            </p>
-          </>
-        ) : (
-          <h2 className="text-lg font-semibold">Trạng thái theo khối</h2>
-        )}
-      </div>
+    <Section
+      title={exporting ? "Xuất báo giảng" : "Trạng thái theo khối"}
+      icon={exporting ? FileDown : ClipboardCheck}
+    >
+      {exporting && (
+        <p className="text-sm">
+          Mỗi khối được chọn sẽ có một tệp Word riêng. Chọn từ hai khối để tải
+          chung dưới dạng ZIP.
+        </p>
+      )}
       {dirty && exporting && (
         <Notice tone="warning" title="Lưu thay đổi trước khi xuất Word">
           Trạng thái bên dưới dựa trên dữ liệu đã lưu.
@@ -249,7 +251,7 @@ export function ExportPanel({
                     }
                   />
                 )}
-                <h2 className="font-semibold">Khối {g}</h2>
+                <h3 className="font-semibold">Khối {g}</h3>
                 <span>
                   {Object.keys(plan.targets).length} lớp ·{" "}
                   {plan.schedule.length} tiết
@@ -301,7 +303,7 @@ export function ExportPanel({
                   title={"Khối " + g + " chưa thể xuất Word"}
                 >
                   <div>{reason}</div>
-                  {fix === "settings" && plan.saved && (
+                  {fix === "timetable" && plan.saved && (
                     <div>
                       Lịch tuần đã lưu giữ nguyên số tiết khi thay đổi thiết lập
                       năm.
@@ -317,7 +319,7 @@ export function ExportPanel({
                     >
                       {fix === "files"
                         ? "Mở tài liệu"
-                        : fix === "settings"
+                        : fix === "timetable"
                           ? "Điều chỉnh lịch dạy"
                           : "Kiểm tra lịch tuần"}
                     </Button>
@@ -389,6 +391,18 @@ export function ExportPanel({
           <p role="status">
             Đã chọn {selected.length}/{grades.length} khối.
           </p>
+          <div className="flex items-center gap-2 text-sm">
+            <Checkbox
+              id="word-activities"
+              checked={includeActivities}
+              disabled={working || waiting}
+              onCheckedChange={setIncludeActivities}
+            />
+            <Label htmlFor="word-activities">
+              Kèm phụ lục hoạt động ngoài PPCT của khối và hoạt động chung (nếu
+              có)
+            </Label>
+          </div>
           {selected.length >= 2 && ids.length !== selected.length && (
             <p className="text-sm">
               Để tải ZIP, chờ các tệp hoàn tất hoặc bỏ chọn khối chưa sẵn sàng.
@@ -429,7 +443,7 @@ export function ExportPanel({
           )}
         </>
       ) : null}
-    </Card>
+    </Section>
   );
 }
 function Download({ job }: { job: Job }) {
@@ -443,7 +457,8 @@ function Download({ job }: { job: Job }) {
         job.error || "Đang tạo…"
       )}
       <span>
-        #{job.id} · {job.mode === "template" ? "Theo mẫu" : "Mặc định"} ·{" "}
+        #{job.id} {job.activities && "· Kèm hoạt động"} ·{" "}
+        {job.mode === "template" ? "Theo mẫu" : "Mặc định"} ·{" "}
         {new Date(job.created).toLocaleString("vi-VN")}
       </span>
       {!job.current && <span>Bản cũ</span>}

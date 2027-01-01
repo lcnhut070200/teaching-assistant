@@ -1,3 +1,6 @@
+import { Section } from "./components/shared/Section";
+import { Link2 } from "lucide-react";
+import { EmptyState } from "./components/shared/EmptyState";
 import { Disclosure } from "./components/shared/Disclosure";
 import { AssignSet } from "./AssignSet";
 import { useId, useState } from "react";
@@ -7,7 +10,7 @@ import { api } from "./lib/api";
 import { Button } from "./components/ui/button";
 import { Input } from "./components/ui/input";
 import { Label } from "./components/ui/label";
-import { Card, CardHeader, CardTitle, CardContent } from "./components/ui/card";
+
 import {
   Dialog,
   DialogContent,
@@ -23,6 +26,7 @@ type Props = {
   classCode: string;
   students: readonly { code: string; name: string }[];
   onOpenPractice?: () => void;
+  onAddStudents?: () => void;
 };
 type Data = {
   join: string;
@@ -44,9 +48,16 @@ type Change = {
 export function Assignments(props: Props) {
   if (!props.students.length)
     return (
-      <p className="text-muted-foreground">
-        Thêm học sinh vào lớp để bắt đầu giao bài.
-      </p>
+      <EmptyState
+        compact
+        kind="classes"
+        title="Lớp chưa có học sinh"
+        description="Thêm học sinh vào lớp để bắt đầu giao bài."
+      >
+        {props.onAddStudents && (
+          <Button onClick={props.onAddStudents}>Quay lại thêm học sinh</Button>
+        )}
+      </EmptyState>
     );
   return <Teacher key={props.base + ":" + props.classCode} {...props} />;
 }
@@ -60,7 +71,9 @@ function Teacher({ base, classCode, students, onOpenPractice }: Props) {
     gcTime: 0,
   });
   const panelId = useId();
-  const [privateOpen, showPrivate] = useState(false);
+  const directLinks =
+    new URLSearchParams(location.search).get("links") === "private";
+  const [privateOpen, showPrivate] = useState(directLinks);
   const [change, setChange] = useState<Change>();
   const [feedback, setFeedback] = useState("");
   const [fallback, setFallback] = useState("");
@@ -113,250 +126,245 @@ function Teacher({ base, classCode, students, onOpenPractice }: Props) {
       setFallback(url);
     }
   }
+  const assigned = onOpenPractice && (
+    <AssignSet base={base} classCode={classCode} openBank={onOpenPractice} />
+  );
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2>Bài tập · Lớp {classCode}</h2>
-          </div>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="grid gap-4">
-        {query.isPending && <p role="status">Đang tải bài tập…</p>}
-        {query.error && (
-          <Notice tone="error" title="Không tải được bài tập">
-            {query.error.message}
-            <Button
-              variant="outline"
-              disabled={busy}
-              onClick={() => void query.refetch()}
-            >
-              Thử lại
-            </Button>
-          </Notice>
-        )}
-        {data && (
-          <>
-            {onOpenPractice && (
-              <AssignSet
-                base={base}
-                classCode={classCode}
-                openBank={onOpenPractice}
+    <div className="grid min-w-0 gap-4">
+      {" "}
+      {query.isPending && <p role="status">Đang tải bài tập…</p>}
+      {query.error && (
+        <Notice tone="error" title="Không tải được bài tập">
+          {query.error.message}
+          <Button
+            variant="outline"
+            disabled={busy}
+            onClick={() => void query.refetch()}
+          >
+            Thử lại
+          </Button>
+        </Notice>
+      )}
+      {data && (
+        <>
+          {!directLinks && assigned}
+          {mutate.error && (
+            <Notice tone="error" title="Không thể cập nhật">
+              {mutate.error.message}
+            </Notice>
+          )}
+          <Section
+            title="Liên kết làm bài"
+            icon={Link2}
+            summary={"Lớp " + classCode}
+          >
+            {" "}
+            <p className="text-sm text-muted-foreground">
+              Liên kết chung chỉ hiển thị thông tin bài được giao. Chỉ gửi liên
+              kết riêng cho đúng học sinh để em làm và nộp bài.
+            </p>
+            {data.join && (
+              <Input
+                aria-label="Liên kết chung của lớp"
+                readOnly
+                value={
+                  location.origin +
+                  "/#" +
+                  new URLSearchParams({ join: data.join })
+                }
+                onFocus={(e) => e.target.select()}
               />
             )}
-            {mutate.error && (
-              <Notice tone="error" title="Không thể cập nhật">
-                {mutate.error.message}
-              </Notice>
-            )}
-            <Card className="bg-primary/5">
-              <CardContent className="grid gap-3">
-                <h3 className="font-medium">Liên kết làm bài</h3>
-                <p className="text-sm text-muted-foreground">
-                  Cả lớp có thể đọc đề qua liên kết chung. Chỉ gửi liên kết
-                  riêng cho đúng học sinh để em xem và nộp bài của mình.
-                </p>
-                {data.join && (
-                  <Input
-                    aria-label="Liên kết chung của lớp"
-                    readOnly
-                    value={
-                      location.origin +
-                      "/#" +
-                      new URLSearchParams({ join: data.join })
-                    }
-                    onFocus={(e) => e.target.select()}
-                  />
-                )}
-                <div className="flex flex-wrap gap-2">
-                  {data.join && (
-                    <Button
-                      variant="outline"
-                      disabled={busy}
-                      onClick={() => void copy()}
-                    >
-                      <Copy aria-hidden />
-                      Sao chép liên kết chung
-                    </Button>
-                  )}
-                  <Button
-                    variant="outline"
-                    disabled={busy}
-                    onClick={() =>
-                      setChange({
-                        action: "rotate",
-                        title: "Tạo lại liên kết?",
-                        description:
-                          "Tất cả liên kết lớp và liên kết riêng hiện tại sẽ hết hiệu lực. Hãy gửi lại liên kết mới.",
-                      })
-                    }
-                  >
-                    {data.join ? "Đổi tất cả liên kết" : "Tạo liên kết"}
-                  </Button>
-                </div>
-                {data.join && (
-                  <Button
-                    aria-controls={panelId}
-                    aria-expanded={privateOpen}
-                    onClick={() => showPrivate(!privateOpen)}
-                  >
-                    {privateOpen
-                      ? "Ẩn liên kết riêng"
-                      : "Lấy liên kết riêng cho học sinh"}
-                    <ChevronDown
-                      aria-hidden
-                      className={privateOpen ? "rotate-180" : ""}
-                    />
-                  </Button>
-                )}
-                <ul
-                  id={panelId}
-                  hidden={!privateOpen || !data.join}
-                  className="mt-3 max-h-64 overflow-auto"
-                  aria-label="Liên kết riêng"
-                >
-                  {(data.credentials ?? []).map((c) => (
-                    <li
-                      key={c.code}
-                      className="flex flex-wrap items-center justify-between gap-2 border-t py-2"
-                    >
-                      <span className="wrap-anywhere">
-                        {names.get(c.code)} · {c.code}
-                      </span>
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        disabled={busy || !c.token || !data.join}
-                        aria-label={
-                          "Sao chép liên kết riêng cho " +
-                          names.get(c.code) +
-                          " " +
-                          c.code
-                        }
-                        onClick={() => void copy(c.code, c.token)}
-                      >
-                        <Copy aria-hidden />
-                        Sao chép liên kết riêng
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
-              </CardContent>
-            </Card>
-            {feedback && <Notice tone="success" title={feedback} />}
-            {fallback && (
-              <div className="grid gap-2">
-                <Label htmlFor="link-copy">Sao chép thủ công</Label>
-                <Input
-                  id="link-copy"
-                  value={fallback}
-                  readOnly
-                  onFocus={(e) => e.target.select()}
-                />
-                <Button variant="outline" onClick={() => setFallback("")}>
-                  Ẩn liên kết
-                </Button>
-              </div>
-            )}
-            {data.assignments.length > 0 && (
-              <>
-                <h3 className="font-semibold">Bài tự luận đã giao trước đây</h3>
+            <div className="flex flex-wrap gap-2">
+              {data.join && (
                 <Button
-                  type="button"
                   variant="outline"
-                  className="w-fit"
                   disabled={busy}
-                  onClick={() => void query.refetch()}
+                  onClick={() => void copy()}
                 >
-                  <RefreshCw aria-hidden />
-                  Cập nhật bài nộp
+                  <Copy aria-hidden />
+                  Sao chép liên kết chung
                 </Button>
-              </>
-            )}
-            {data.assignments.map((a) => (
-              <article className="grid gap-2 border-t pt-3" key={a.id}>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-medium wrap-anywhere">{a.title}</h3>
-                  <Button
-                    variant="destructive"
-                    disabled={busy}
-                    onClick={() =>
-                      setChange({
-                        action: "delete",
-                        id: a.id,
-                        title: "Xóa bài tập?",
-                        description:
-                          "Bài “" +
-                          a.title +
-                          "” và mọi bài nộp liên quan sẽ bị xóa vĩnh viễn.",
-                      })
-                    }
-                  >
-                    <Trash2 aria-hidden />
-                    Xóa bài tập
-                  </Button>
-                </div>
-                <p className="whitespace-pre-wrap wrap-anywhere">{a.prompt}</p>
-                <Disclosure
-                  title={
-                    <>
-                      {" "}
-                      Bài đã nộp · {a.submissions.length}/{students.length}{" "}
-                    </>
-                  }
+              )}
+              {data.join && (
+                <Button
+                  aria-controls={panelId}
+                  aria-expanded={privateOpen}
+                  onClick={() => showPrivate(!privateOpen)}
                 >
-                  {a.submissions.length === 0 && <p>Chưa có bài nộp.</p>}
-                  {a.submissions.map((s) => (
-                    <div
-                      key={s.code}
-                      className="mt-2 rounded-lg bg-muted p-3 wrap-anywhere"
-                    >
-                      <p className="font-medium">
-                        {names.get(s.code)} · {s.code}
-                      </p>
-                      <p className="whitespace-pre-wrap">{s.answer}</p>
-                    </div>
-                  ))}
-                </Disclosure>
-              </article>
-            ))}
-          </>
-        )}
-        <Dialog
-          open={!!change}
-          onOpenChange={(open) => {
-            if (!open) setChange(undefined);
-          }}
-        >
-          {change && (
-            <DialogContent>
-              <DialogTitle>{change.title}</DialogTitle>
-              <DialogDescription className="wrap-anywhere">
-                {change.description}
-              </DialogDescription>
-              <DialogFooter>
-                <DialogClose render={<Button variant="outline" />}>
-                  Hủy
-                </DialogClose>
+                  {privateOpen
+                    ? "Ẩn liên kết riêng"
+                    : "Lấy liên kết riêng cho học sinh"}
+                  <ChevronDown
+                    aria-hidden
+                    className={privateOpen ? "rotate-180" : ""}
+                  />
+                </Button>
+              )}
+              <Button
+                variant={data.join ? "ghost" : "default"}
+                className={data.join ? "ml-auto text-destructive" : ""}
+                disabled={busy}
+                onClick={() =>
+                  setChange({
+                    action: "rotate",
+                    title: "Tạo lại liên kết?",
+                    description:
+                      "Tất cả liên kết lớp và liên kết riêng hiện tại sẽ hết hiệu lực. Hãy gửi lại liên kết mới.",
+                  })
+                }
+              >
+                {data.join ? "Đổi tất cả liên kết" : "Tạo liên kết"}
+              </Button>
+            </div>
+            <ul
+              id={panelId}
+              hidden={!privateOpen || !data.join}
+              className="max-h-64 overflow-auto"
+              aria-label="Liên kết riêng"
+            >
+              {(data.credentials ?? []).map((c) => (
+                <li
+                  key={c.code}
+                  className="flex flex-wrap items-center justify-between gap-2 border-t py-2"
+                >
+                  <span className="wrap-anywhere">
+                    {names.get(c.code)} · {c.code}
+                  </span>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={busy || !c.token || !data.join}
+                    aria-label={
+                      "Sao chép liên kết riêng cho " +
+                      names.get(c.code) +
+                      " " +
+                      c.code
+                    }
+                    onClick={() => void copy(c.code, c.token)}
+                  >
+                    <Copy aria-hidden />
+                    Sao chép liên kết riêng
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </Section>
+          {feedback && <Notice tone="success" title={feedback} />}
+          {fallback && (
+            <div className="grid gap-2">
+              <Label htmlFor="link-copy">Sao chép thủ công</Label>
+              <Input
+                id="link-copy"
+                value={fallback}
+                readOnly
+                onFocus={(e) => e.target.select()}
+              />
+              <Button variant="outline" onClick={() => setFallback("")}>
+                Ẩn liên kết
+              </Button>
+            </div>
+          )}
+          {directLinks && assigned}
+          {data.assignments.length > 0 && (
+            <>
+              <h3 className="font-semibold">Bài tự luận đã giao trước đây</h3>
+              <Button
+                type="button"
+                variant="outline"
+                className="w-fit"
+                disabled={busy}
+                onClick={() => void query.refetch()}
+              >
+                <RefreshCw aria-hidden />
+                Cập nhật bài nộp
+              </Button>
+            </>
+          )}
+          {data.assignments.map((a) => (
+            <article className="grid gap-2 border-t pt-3" key={a.id}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-medium wrap-anywhere">{a.title}</h3>
                 <Button
                   variant="destructive"
                   disabled={busy}
-                  onClick={() => {
-                    const body = new FormData();
-                    body.set("action", change.action);
-                    if (change.id) body.set("id", String(change.id));
-                    mutate.mutate(body);
-                  }}
+                  onClick={() =>
+                    setChange({
+                      action: "delete",
+                      id: a.id,
+                      title: "Xóa bài tập?",
+                      description:
+                        "Bài “" +
+                        a.title +
+                        "” và mọi bài nộp liên quan sẽ bị xóa vĩnh viễn.",
+                    })
+                  }
                 >
-                  Xác nhận
+                  <Trash2 aria-hidden />
+                  Xóa bài tập
                 </Button>
-              </DialogFooter>
-            </DialogContent>
-          )}
-        </Dialog>
-      </CardContent>
-    </Card>
+              </div>
+              <p className="whitespace-pre-wrap wrap-anywhere">{a.prompt}</p>
+              <Disclosure
+                title={
+                  <>
+                    {" "}
+                    Bài đã nộp · {a.submissions.length}/{students.length}{" "}
+                  </>
+                }
+              >
+                {a.submissions.length === 0 && (
+                  <EmptyState compact kind="results" title="Chưa có bài nộp." />
+                )}
+                {a.submissions.map((s) => (
+                  <div
+                    key={s.code}
+                    className="mt-2 rounded-lg bg-muted p-3 wrap-anywhere"
+                  >
+                    <p className="font-medium">
+                      {names.get(s.code)} · {s.code}
+                    </p>
+                    <p className="whitespace-pre-wrap">{s.answer}</p>
+                  </div>
+                ))}
+              </Disclosure>
+            </article>
+          ))}
+        </>
+      )}
+      <Dialog
+        open={!!change}
+        onOpenChange={(open) => {
+          if (!open) setChange(undefined);
+        }}
+      >
+        {change && (
+          <DialogContent>
+            <DialogTitle>{change.title}</DialogTitle>
+            <DialogDescription className="wrap-anywhere">
+              {change.description}
+            </DialogDescription>
+            <DialogFooter>
+              <DialogClose render={<Button variant="outline" />}>
+                Hủy
+              </DialogClose>
+              <Button
+                variant="destructive"
+                disabled={busy}
+                onClick={() => {
+                  const body = new FormData();
+                  body.set("action", change.action);
+                  if (change.id) body.set("id", String(change.id));
+                  mutate.mutate(body);
+                }}
+              >
+                Xác nhận
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        )}
+      </Dialog>
+    </div>
   );
 }
 export default Assignments;

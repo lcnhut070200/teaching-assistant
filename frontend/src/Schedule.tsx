@@ -1,3 +1,6 @@
+import { Section } from "./components/shared/Section";
+import { CalendarRange } from "lucide-react";
+import { EmptyState } from "./components/shared/EmptyState";
 import {
   Tooltip,
   TooltipContent,
@@ -22,14 +25,14 @@ import {
   DialogFooter,
 } from "./components/ui/dialog";
 import { FieldError, Field, FieldTitle } from "./components/ui/field";
+import { TableCell } from "./components/ui/table";
 import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-} from "./components/ui/table";
+  TimetableToolbar,
+  TimetableGrid,
+  names,
+  periods,
+  sessions,
+} from "./TimetableGrid";
 import { useIsMobile } from "./hooks/use-mobile";
 import {
   Select,
@@ -41,20 +44,24 @@ import {
 
 export type Slot = [number, number, number, string];
 export type Lesson = [number, number, number, number, number, number, string?];
-const days = ["Thứ hai", "Thứ ba", "Thứ tư", "Thứ năm", "Thứ sáu", "Thứ bảy"];
-const sessions = ["Sáng", "Chiều"];
+const days = names.slice(0, 6);
 export function Choice({
   id,
   className,
   label,
+  compactValue,
   options,
   value,
   change,
   disabled,
+  ...accessibility
 }: {
+  "aria-invalid"?: boolean;
+  "aria-describedby"?: string;
   id?: string;
   className?: string;
   label: string;
+  compactValue?: string;
   options: string[];
   value: number;
   change: (n: number) => void;
@@ -69,12 +76,39 @@ export function Choice({
         if (n !== null) change(n);
       }}
     >
-      <SelectTrigger id={id} className={className} aria-label={label}>
-        <SelectValue />
+      <SelectTrigger
+        {...accessibility}
+        id={id}
+        className={className}
+        aria-label={label}
+      >
+        <SelectValue>
+          {compactValue ? (
+            <>
+              <span className="sm:hidden">{compactValue}</span>
+              <span className="hidden sm:inline">{options[value]}</span>
+            </>
+          ) : undefined}
+        </SelectValue>
       </SelectTrigger>
-      <SelectContent alignItemWithTrigger={false}>
+      <SelectContent
+        alignItemWithTrigger={false}
+        className={
+          compactValue
+            ? "w-max min-w-(--anchor-width) max-w-[calc(100vw-1rem)]"
+            : undefined
+        }
+      >
         {options.map((s, i) => (
-          <SelectItem key={s} value={i}>
+          <SelectItem
+            key={s}
+            value={i}
+            className={
+              compactValue
+                ? "max-sm:min-h-11 [&>span:first-child]:whitespace-normal"
+                : undefined
+            }
+          >
             {s}
           </SelectItem>
         ))}
@@ -83,7 +117,6 @@ export function Choice({
   );
 }
 
-const periods = [1, 2, 3, 4, 5];
 type Time = [number, number, number];
 function position([day, session, period]: Slot | Time) {
   return day * 10 + session * 5 + period - 1;
@@ -96,6 +129,8 @@ const times: Time[] = days.flatMap((_, day) =>
 type Edit = { index: number; slot: Slot };
 
 export function Schedule({
+  weekPicker,
+  activityAction,
   holidays = [],
   rows,
   savedRows = [],
@@ -109,6 +144,8 @@ export function Schedule({
   targets,
 }: {
   rows: Slot[];
+  weekPicker?: React.ReactNode;
+  activityAction?: (code: string) => React.ReactNode;
   savedRows?: Slot[];
   holidays?: Slot[];
   blocked?: Slot[];
@@ -381,11 +418,13 @@ export function Schedule({
     );
   }
   return (
-    <section className="grid min-w-0 gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 ref={heading} tabIndex={-1} className="text-lg font-semibold">
-          Lịch dạy · {rows.length} tiết
-        </h2>
+    <Section
+      title="Lịch dạy"
+      summary={rows.length + " tiết"}
+      icon={CalendarRange}
+      headingRef={heading}
+    >
+      <TimetableToolbar week={weekPicker}>
         <Button
           type="button"
           variant="outline"
@@ -396,13 +435,19 @@ export function Schedule({
           <Plus />
           Thêm tiết
         </Button>
-      </div>
+        {activityAction?.(selected)}
+      </TimetableToolbar>
       {rows.length === 0 && (
-        <p className="rounded-md border border-dashed p-3 text-sm text-muted-foreground">
-          {classes.length
-            ? "Chọn ô trống trong lịch hoặc “Thêm tiết” để xếp tiết đầu tiên."
-            : "Bạn có thể xếp tiết sau khi thêm lớp."}
-        </p>
+        <EmptyState
+          compact
+          kind="calendar"
+          title="Chưa xếp tiết dạy"
+          description={
+            classes.length
+              ? "Chọn ô trống trong lịch hoặc “Thêm tiết” để xếp tiết đầu tiên."
+              : "Bạn có thể xếp tiết sau khi thêm lớp."
+          }
+        />
       )}
       <div className="flex flex-wrap items-center gap-2">
         {grades.length > 1 && (
@@ -573,50 +618,15 @@ export function Schedule({
           )}
         </ul>
       )}
-      <div className="min-w-0 overflow-hidden rounded-lg border">
-        <Table aria-label="Thời khóa biểu" className="table-fixed text-center">
-          <TableHeader className="bg-muted/50">
-            <TableRow>
-              <TableHead scope="col" className="w-16 text-center">
-                Tiết
-              </TableHead>
-              {columns.map((d) => (
-                <TableHead
-                  key={d}
-                  scope="col"
-                  className="border-l px-1 py-2 text-center whitespace-normal"
-                >
-                  {days[d]}
-                  <span className="block text-xs font-normal text-muted-foreground">
-                    {dayCount(d)} tiết
-                  </span>
-                </TableHead>
-              ))}
-            </TableRow>
-          </TableHeader>
-          {sessions.map((session, s) => (
-            <TableBody key={session}>
-              <TableRow>
-                <TableHead
-                  scope="rowgroup"
-                  colSpan={columns.length + 1}
-                  className="h-7 bg-muted px-3 text-xs"
-                >
-                  {session}
-                </TableHead>
-              </TableRow>
-              {periods.map((p) => (
-                <TableRow key={p}>
-                  <TableHead scope="row" className="text-center">
-                    {p}
-                  </TableHead>
-                  {columns.map((d) => cell([d, s, p]))}
-                </TableRow>
-              ))}
-            </TableBody>
-          ))}
-        </Table>
-      </div>
+      <TimetableGrid
+        columns={columns}
+        cell={(d, s, p) => cell([d, s, p])}
+        subtitle={(d) => (
+          <span className="block text-xs font-normal text-muted-foreground">
+            {dayCount(d)} tiết
+          </span>
+        )}
+      />
       <p className="text-sm text-muted-foreground">
         Chọn ô trống để thêm tiết. Chọn lớp trong lịch để đổi giờ hoặc xóa tiết.
       </p>
@@ -628,6 +638,7 @@ export function Schedule({
       >
         {edit && (
           <DialogContent
+            mobileFull
             finalFocus={() =>
               opener.current?.isConnected ? opener.current : heading.current
             }
@@ -737,6 +748,6 @@ export function Schedule({
           </DialogContent>
         )}
       </Dialog>
-    </section>
+    </Section>
   );
 }

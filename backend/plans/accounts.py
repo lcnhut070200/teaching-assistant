@@ -10,7 +10,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_http_methods
 
-from .models import Invitation
+from .models import Invitation, SchoolProfile
 
 User = get_user_model()
 TERMS_VERSION = "2026-12-30"
@@ -37,9 +37,16 @@ def session(request):
             display = request.POST.get("displayName", "").strip()
             if not display or len(display) > 150 or not display.isprintable():
                 return error("Nhập họ và tên hợp lệ, tối đa 150 ký tự.")
-            request.user.first_name = display
-            request.user.last_name = ""
-            request.user.save(update_fields=["first_name", "last_name"])
+            fields = {key: request.POST[key].strip() for key in ("locality", "school") if key in request.POST}
+            for key, value in fields.items():
+                if len(value) > 150 or (value and not value.isprintable()):
+                    return error("Nhập thông tin trường hợp lệ, tối đa 150 ký tự mỗi dòng.", field=key)
+            with transaction.atomic():
+                request.user.first_name = display
+                request.user.last_name = ""
+                request.user.save(update_fields=["first_name", "last_name"])
+                if fields:
+                    SchoolProfile.objects.update_or_create(teacher=request.user, defaults=fields)
         elif action == "logout":
             logout(request)
         elif action == "login":
@@ -80,7 +87,10 @@ def session(request):
             login(request, user)
         else:
             return error("Thao tác không hợp lệ.")
+    profile = getattr(request.user, "schoolprofile", None)
     return JsonResponse({
+        "locality": profile.locality if profile else "",
+        "school": profile.school if profile else "",
         "user": request.user.get_username() if request.user.is_authenticated else None,
         "displayName": request.user.get_full_name() if request.user.is_authenticated else "",
     })

@@ -1,3 +1,4 @@
+import { Copy } from "lucide-react";
 import { useState } from "react";
 import { Button } from "./components/ui/button";
 import { Input } from "./components/ui/input";
@@ -11,7 +12,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from "./components/ui/dialog";
-import { PracticeShare } from "./PracticeShare";
+import { TaskShare } from "./TaskShare";
 import type { SetItem } from "./Practice";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "./lib/api";
@@ -21,11 +22,13 @@ export function PracticeActions({
   item,
   base,
   copy,
+  compact = false,
   removed,
 }: {
   item: SetItem;
   base: string;
   copy: () => void;
+  compact?: boolean;
   removed: () => void;
 }) {
   const [action, setAction] = useState<
@@ -57,42 +60,45 @@ export function PracticeActions({
     action === "delete"
       ? "Xóa bộ đề"
       : action === "close"
-        ? "Đóng bộ đề"
+        ? "Đóng đề"
         : action === "rename"
           ? "Đổi tên"
           : "Mở lại bộ đề";
   return (
     <>
       {item.status === "published" && (
-        <PracticeShare
+        <TaskShare
+          kind="practice"
           base={base}
           code={item.classCode}
           id={item.id}
           title={item.title}
         />
       )}
-      {!draft && (
+      {!compact && !draft && (
         <Button variant="outline" onClick={() => setAction("rename")}>
           Đổi tên
         </Button>
       )}
       <Button variant="outline" onClick={copy}>
+        <Copy aria-hidden />
         Soạn bản sao
       </Button>
-      {item.status === "published" && (
-        <Button variant="outline" onClick={() => setAction("close")}>
-          Đóng bộ đề
-        </Button>
-      )}
-      {item.status === "closed" &&
+      {!compact &&
+        item.status === "closed" &&
         (!item.dueAt || Date.parse(item.dueAt) > Date.now()) && (
           <Button variant="outline" onClick={() => setAction("reopen")}>
             Mở lại bộ đề
           </Button>
         )}
-      {!item.attempts && (
+      {(!compact || draft) && !item.attempts && (
         <Button variant="destructive" onClick={() => setAction("delete")}>
           Xóa
+        </Button>
+      )}
+      {item.status === "published" && (
+        <Button variant="destructive" onClick={() => setAction("close")}>
+          Đóng đề
         </Button>
       )}
       <Dialog
@@ -164,7 +170,11 @@ export function PracticeActions({
               <Button
                 type="submit"
                 disabled={change.isPending}
-                variant={action === "delete" ? "destructive" : "default"}
+                variant={
+                  action === "delete" || action === "close"
+                    ? "destructive"
+                    : "default"
+                }
               >
                 {action === "rename" ? "Lưu thay đổi" : "Xác nhận"}
               </Button>

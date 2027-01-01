@@ -255,6 +255,19 @@ class ChatbotTest(TestCase):
             self.ask("Báo giảng tuần 2").json()["fixes"][0]["page"], "timetable"
         )
 
+    def test_saved_quota_mismatch_links_to_timetable(self):
+        from .models import Material, WeeklyDraft
+        self.year.targets = {"5Z": 5}
+        self.year.schedule = [[0, 0, p, "5Z"] for p in range(1, 6)]
+        self.year.save()
+        WeeklyDraft.objects.create(year=self.year, grade=5, week=1, monday=date(2026,9,7),
+                                   schedule=self.year.schedule, targets=self.year.targets)
+        Material.objects.create(year=self.year, grade=5, key="ppct",
+                                curriculum={"1": [[p, 1, 1, 1, 3, 1] for p in range(1,5)]})
+        answer = self.ask("Báo giảng tuần 1 khối 5").json()
+        self.assertEqual(answer["fixes"][0]["page"], "timetable")
+        self.assertNotIn("settings", [item["page"] for item in answer["fixes"]])
+
     def test_weekday_and_date(self):
         for text, count in (
             ("Thứ bảy tuần 1", 0),

@@ -1,3 +1,6 @@
+import { Section } from "./components/shared/Section";
+import { UsersRound, TableProperties } from "lucide-react";
+import { EmptyState } from "./components/shared/EmptyState";
 import { Disclosure } from "./components/shared/Disclosure";
 import {
   pageTabs,
@@ -192,7 +195,7 @@ export function ExamManagement({
                 </Badge>
               )}
             </div>
-            <h1 className={pageTitle}>{item.title}</h1>
+            <h1 className={pageTitle}>Quản lý thi · {item.title}</h1>
             <p className="text-primary-foreground/95">
               Theo dõi học sinh đang làm bài và xem kết quả các bài đã nộp.
             </p>
@@ -210,7 +213,10 @@ export function ExamManagement({
               <DialogTrigger render={<Button variant="secondary" />}>
                 <FileText aria-hidden /> Xem đề gốc
               </DialogTrigger>
-              <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-3xl wrap-anywhere">
+              <DialogContent
+                mobileFull
+                className="max-h-[85dvh] overflow-y-auto sm:max-w-3xl wrap-anywhere"
+              >
                 <DialogHeader>
                   <DialogTitle>{item.title}</DialogTitle>
                   <DialogDescription>
@@ -286,36 +292,27 @@ export function ExamManagement({
           className={pageTabs + " grid-cols-2"}
           aria-label="Theo dõi bài thi"
         >
-          <TabsTrigger
-            value="live"
-            className="data-active:bg-primary data-active:text-primary-foreground! dark:data-active:bg-primary!"
-          >
+          <TabsTrigger value="live">
             <Activity aria-hidden className="hidden sm:block" />
             Đang thi <Badge variant="secondary">{live}</Badge>
           </TabsTrigger>
-          <TabsTrigger
-            value="scores"
-            className="data-active:bg-primary data-active:text-primary-foreground! dark:data-active:bg-primary!"
-          >
+          <TabsTrigger value="scores">
             <ChartColumn aria-hidden className="hidden sm:block" />
             Bảng điểm <Badge variant="secondary">{scores}</Badge>
           </TabsTrigger>
         </TabsList>
         <TabsContent value="live">
-          <Card>
-            <CardHeader>
-              <CardTitle>Học sinh đang thi ({live})</CardTitle>
-            </CardHeader>
-            <CardContent className="border-t pt-4 md:min-h-40">
-              {live ? (
-                renderList("live")
-              ) : (
-                <p className="py-12 text-center text-muted-foreground">
-                  Không có học sinh đang thi.
-                </p>
-              )}
-            </CardContent>
-          </Card>
+          <Section title="Học sinh đang thi" icon={UsersRound} summary={live}>
+            {live ? (
+              renderList("live")
+            ) : (
+              <EmptyState
+                compact
+                kind="results"
+                title="Không có học sinh đang thi."
+              />
+            )}
+          </Section>
         </TabsContent>
         <TabsContent value="scores" className="grid min-w-0 gap-5">
           {scores > 0 && (
@@ -385,78 +382,79 @@ export function ExamManagement({
               </div>
             </section>
           )}
-          <Card className="min-w-0">
-            <CardHeader>
-              <CardTitle>Bảng điểm thí sinh ({scores} bài nộp)</CardTitle>
-              <p className="text-sm text-muted-foreground">
-                Xếp theo điểm từ cao xuống thấp. Cùng điểm, ưu tiên thời gian
-                ngắn hơn.
-              </p>
-            </CardHeader>
-            <CardContent className="min-w-0 border-t pt-3">
-              {scores ? (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      {[
-                        "Hạng",
-                        "Thí sinh",
-                        "Điểm số",
-                        "Thời lượng",
-                        "Giám sát",
-                        "Thao tác",
-                      ].map((x) => (
-                        <TableHead key={x}>{x}</TableHead>
-                      ))}
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {rows.map((a, i) => (
-                      <TableRow key={a.id}>
-                        <TableCell>
-                          {a.status === "submitted" ? "#" + (i + 1) : "—"}
-                        </TableCell>
-                        <TableCell>
-                          <strong>{names.get(a.code) ?? a.code}</strong>
-                          <p className="text-xs text-muted-foreground">
-                            {a.code} · Lớp {classCode} · Lần {a.attemptNo}
-                          </p>
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant="secondary">
-                            {a.status === "submitted"
-                              ? a.score + " / " + a.maxScore
-                              : "Chờ chấm"}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>{elapsed(a.duration)}</TableCell>
-                        <TableCell>
-                          {a.violations
-                            ? a.violations + " lần vi phạm"
-                            : item.blockTabSwitch || item.requireFullscreen
-                              ? "Không có vi phạm"
-                              : "Không bật"}
-                        </TableCell>
-                        <TableCell>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => setSelected(a.id)}
-                          >
-                            Chi tiết
-                          </Button>
-                        </TableCell>
-                      </TableRow>
+          <Section
+            title="Bảng điểm thí sinh"
+            icon={TableProperties}
+            summary={scores + " bài nộp"}
+          >
+            <p className="text-sm text-muted-foreground">
+              Xếp theo điểm từ cao xuống thấp. Cùng điểm, ưu tiên thời gian ngắn
+              hơn.
+            </p>
+            {scores ? (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    {[
+                      "Hạng",
+                      "Thí sinh",
+                      "Điểm số",
+                      "Thời lượng",
+                      "Giám sát",
+                      "Thao tác",
+                    ].map((x) => (
+                      <TableHead key={x}>{x}</TableHead>
                     ))}
-                  </TableBody>
-                </Table>
-              ) : (
-                <p className="py-12 text-center text-muted-foreground">
-                  Chưa có học sinh nào nộp bài thi này.
-                </p>
-              )}
-            </CardContent>
-          </Card>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {rows.map((a, i) => (
+                    <TableRow key={a.id}>
+                      <TableCell>
+                        {a.status === "submitted" ? "#" + (i + 1) : "—"}
+                      </TableCell>
+                      <TableCell>
+                        <strong>{names.get(a.code) ?? a.code}</strong>
+                        <p className="text-xs text-muted-foreground">
+                          {a.code} · Lớp {classCode} · Lần {a.attemptNo}
+                        </p>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="secondary">
+                          {a.status === "submitted"
+                            ? a.score + " / " + a.maxScore
+                            : "Chờ chấm"}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>{elapsed(a.duration)}</TableCell>
+                      <TableCell>
+                        {a.violations
+                          ? a.violations + " lần vi phạm"
+                          : item.blockTabSwitch || item.requireFullscreen
+                            ? "Không có vi phạm"
+                            : "Không bật"}
+                      </TableCell>
+                      <TableCell>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setSelected(a.id)}
+                        >
+                          Chi tiết
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            ) : (
+              <EmptyState
+                compact
+                kind="results"
+                title="Chưa có học sinh nào nộp bài thi này."
+              />
+            )}
+          </Section>
           {item.status === "published" && graded.length > 0 && (
             <Card>
               <CardContent>
@@ -563,7 +561,10 @@ function Submission({
         if (!open) close();
       }}
     >
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl wrap-anywhere">
+      <DialogContent
+        mobileFull
+        className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl wrap-anywhere"
+      >
         <Button variant="link" className="w-fit px-0" onClick={close}>
           <ArrowLeft aria-hidden />
           Quay lại bảng điểm

@@ -78,7 +78,10 @@ export function SubmissionOverview({
           </Button>
         }
       />
-      <DialogContent className="max-h-[92dvh] sm:max-w-3xl grid-cols-[minmax(0,1fr)] overflow-y-auto">
+      <DialogContent
+        mobileFull
+        className="max-h-[92dvh] sm:max-w-3xl grid-cols-[minmax(0,1fr)] overflow-y-auto"
+      >
         <DialogHeader>
           <DialogTitle>
             Tổng quan báo giảng năm học {year}–{year + 1}

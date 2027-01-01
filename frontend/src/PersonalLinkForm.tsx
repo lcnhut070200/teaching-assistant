@@ -65,6 +65,7 @@ export function PersonalLinkForm({
       </Notice>
       <Label htmlFor={field}>Liên kết cá nhân của em</Label>
       <Input
+        className="min-h-11"
         id={field}
         name="private"
         type="text"

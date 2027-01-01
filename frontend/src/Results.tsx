@@ -1,14 +1,18 @@
-import { Disclosure } from "./components/shared/Disclosure";
+import { Section } from "./components/shared/Section";
+import { ListFilter, TableProperties } from "lucide-react";
+import { EmptyState } from "./components/shared/EmptyState";
+import { HelpPanel } from "./HelpCenter";
+
 import { SearchField, filterGrid } from "./components/layout/PageChrome";
 import { LibraryStats } from "./LibraryStats";
 import { PageHeader } from "./components/layout/PageChrome";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, request } from "./lib/api";
 import { Button } from "./components/ui/button";
 
 import { DatePicker } from "./components/shared/DatePicker";
-import { Card, CardContent } from "./components/ui/card";
+
 import { Label } from "./components/ui/label";
 import { Choice } from "./Schedule";
 import { Notice } from "./Notice";
@@ -19,12 +23,6 @@ import {
   Users,
   ClipboardCheck,
 } from "lucide-react";
-import {
-  Empty,
-  EmptyHeader,
-  EmptyTitle,
-  EmptyDescription,
-} from "./components/ui/empty";
 import {
   Table,
   TableBody,
@@ -90,24 +88,43 @@ export function Results({
     base +
     "results/?" +
     (classCode ? "class=" + encodeURIComponent(classCode) : "all=1");
-  const [filters, setFilters] = useState(new FormData());
+  const [search, setSearch] = useState("");
+  const [term, setTerm] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setTerm(search.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [search]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const [selection, setSelection] = useState({ classCode, id: 0 });
+  const exam = selection.classCode === classCode ? selection.id : 0;
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
+  const invalidRange = Boolean(toDate && fromDate > toDate);
+  const filters = new FormData();
+  filters.set("search", term);
+  filters.set("exam", exam ? String(exam) : "");
+  filters.set("from", fromDate);
+  filters.set("to", toDate);
   const query = useQuery({
     queryKey: [path, Object.fromEntries(filters)],
     queryFn: () => api<Data>(path, filters),
+    enabled: !invalidRange,
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[0] === path ? previous : undefined,
   });
-  const { data } = query;
-  const [exam, setExam] = useState(0);
-  const [fromDate, setFromDate] = useState("");
-  const [toDate, setToDate] = useState("");
-  const exams = data?.exams ?? [];
-  const [page, setPage] = useState(1);
-  const limits = [10, 20, 50];
-  const [limit, setLimit] = useState(20);
-  const [picking, setPicking] = useState(false);
-  const pages = Math.ceil((data?.rows.length ?? 0) / limit);
-  const current = Math.max(1, Math.min(page, pages));
+  const data = invalidRange ? undefined : query.data;
+  const exams = query.data?.exams ?? [];
+  const filtered = Boolean(
+    classCode || search || term || exam || fromDate || toDate,
+  );
+  const updating = term !== search.trim() || query.isPlaceholderData;
+  function changeClass(code: string) {
+    setSelection({ classCode: code, id: 0 });
+    setPicking(false);
+    onClassChange?.(code);
+  }
   const percent = (value: number | null) =>
     value === null
       ? "—"
@@ -206,25 +223,9 @@ export function Results({
           ]}
         />
       )}
-      <Card>
-        <CardContent>
-          <form
-            className={filterGrid + " xl:grid-cols-5"}
-
-            onSubmit={(e) => {
-              e.preventDefault();
-              const body = new FormData(e.currentTarget);
-              if (
-                body.get("to") &&
-                String(body.get("from")) > String(body.get("to"))
-              )
-                return setError("Ngày kết thúc phải từ ngày bắt đầu trở đi.");
-              body.set("exam", exam ? String(exam) : "");
-              setError("");
-              setPage(1);
-              setFilters(body);
-            }}
-          >
+      {(filtered || !!data?.rows.length) && (
+        <Section title="Tìm và lọc kết quả" icon={ListFilter}>
+          <div className={filterGrid + " xl:grid-cols-5"}>
             <div className="grid gap-1">
               <Label htmlFor="result-search">Học sinh</Label>
               <SearchField
@@ -232,6 +233,8 @@ export function Results({
                 aria-label="Tên hoặc mã học sinh"
                 placeholder="Tên hoặc mã học sinh"
                 name="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
               />
             </div>
             {classes.length > 0 && onClassChange && (
@@ -242,7 +245,7 @@ export function Results({
                   label="Lớp học"
                   options={["Tất cả lớp", ...classes.map((c) => "Lớp " + c)]}
                   value={classCode ? classes.indexOf(classCode) + 1 : 0}
-                  change={(i) => onClassChange(i ? classes[i - 1] : "")}
+                  change={(i) => changeClass(i ? classes[i - 1] : "")}
                 />
               </div>
             )}
@@ -258,7 +261,9 @@ export function Results({
                   ),
                 ]}
                 value={exams.findIndex((t) => t.id === exam) + 1}
-                change={(i) => setExam(exams[i - 1]?.id ?? 0)}
+                change={(i) =>
+                  setSelection({ classCode, id: exams[i - 1]?.id ?? 0 })
+                }
               />
             </div>
             <div className="grid gap-1">
@@ -279,131 +284,115 @@ export function Results({
                 onDateChange={setToDate}
               />
             </div>
-            <div className="order-2 col-span-full flex flex-wrap items-center gap-2 border-t pt-3">
-              <Button type="submit" disabled={query.isFetching}>
-                Áp dụng bộ lọc
-              </Button>
-              <Button
-                type="reset"
-                variant="outline"
-                onClick={() => {
-                  setExam(0);
-                  setFromDate("");
-                  setToDate("");
-                  setError("");
-                  setFilters(new FormData());
-                  setPage(1);
-                  if (classCode) onClassChange?.("");
-                }}
-              >
-                Xóa bộ lọc
-              </Button>
-              <div className="sm:ml-auto">
-                <Choice
-                  label="Số dòng mỗi trang"
-                  options={limits.map((n) => n + " dòng/trang")}
-                  value={limits.indexOf(limit)}
-                  change={(i) => {
-                    setLimit(limits[i]);
-                    setPage(1);
-                  }}
-                />
-              </div>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
+          </div>
+        </Section>
+      )}
+      {updating && !invalidRange && (
+        <span role="status" className="sr-only">
+          Đang lọc kết quả…
+        </span>
+      )}
       {error && <Notice tone="error" title={error} />}
-      {query.isError ? (
+      {invalidRange ? (
+        <Notice
+          tone="error"
+          title="Ngày kết thúc phải từ ngày bắt đầu trở đi."
+        />
+      ) : query.isError ? (
         <Button onClick={() => query.refetch()}>Thử tải lại kết quả</Button>
       ) : !data ? (
         <p role="status">Đang tải kết quả…</p>
       ) : (
         <>
           {!!data.classStats?.length && (
-            <Card>
-              <CardContent className="grid min-w-0 gap-4">
-                <Disclosure
-                  title={<> Tổng hợp theo lớp ({data.classStats.length}) </>}
-                >
-                  <p className="my-3 text-sm text-muted-foreground">
-                    Mỗi học sinh có ít nhất một lượt nộp khớp bộ lọc được tính
-                    một lần vào tỷ lệ tham gia.
-                  </p>
+            <>
+              <Section
+                title="Tổng hợp theo lớp"
+                icon={BarChart3}
+                summary={data.classStats.length + " lớp"}
+              >
+                {" "}
+                <p className="my-3 text-sm text-muted-foreground">
+                  Mỗi học sinh có ít nhất một lượt nộp khớp bộ lọc được tính một
+                  lần vào tỷ lệ tham gia.
+                </p>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Lớp</TableHead>
+                      <TableHead>Đã tham gia</TableHead>
+                      <TableHead>Tỷ lệ tham gia</TableHead>
+                      <TableHead>Đề có bài nộp</TableHead>
+                      <TableHead>Lượt nộp</TableHead>
+                      <TableHead>Điểm TB /10</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {data.classStats.map((x) => (
+                      <TableRow key={x.classCode}>
+                        <TableCell>{x.classCode}</TableCell>
+                        <TableCell>
+                          {x.participants}/{x.students}
+                        </TableCell>
+                        <TableCell>{percent(x.participationRate)}</TableCell>
+                        <TableCell>{x.examCount}</TableCell>
+                        <TableCell>{x.submissions}</TableCell>
+                        <TableCell>
+                          {x.average?.toLocaleString("vi") ?? "—"}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </Section>
+              <Section
+                title="Chi tiết theo học sinh"
+                icon={Users}
+                summary={data.size + " học sinh"}
+              >
+                <p className="my-3 text-sm text-muted-foreground">
+                  Dùng bộ lọc phía trên để tìm tên hoặc mã học sinh. Dấu gạch
+                  ngang cho biết chưa có dữ liệu khớp bộ lọc.
+                </p>
+                <div className="max-h-96 overflow-auto">
                   <Table>
                     <TableHeader>
                       <TableRow>
                         <TableHead>Lớp</TableHead>
-                        <TableHead>Đã tham gia</TableHead>
-                        <TableHead>Tỷ lệ tham gia</TableHead>
+                        <TableHead>Học sinh</TableHead>
                         <TableHead>Đề có bài nộp</TableHead>
                         <TableHead>Lượt nộp</TableHead>
+                        <TableHead>Đã chấm</TableHead>
                         <TableHead>Điểm TB /10</TableHead>
+                        <TableHead>Cao nhất /10</TableHead>
+                        <TableHead>Lần nộp gần nhất</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {data.classStats.map((x) => (
-                        <TableRow key={x.classCode}>
+                      {data.studentStats?.map((x) => (
+                        <TableRow key={JSON.stringify([x.classCode, x.code])}>
                           <TableCell>{x.classCode}</TableCell>
                           <TableCell>
-                            {x.participants}/{x.students}
+                            {x.name} ({x.code})
                           </TableCell>
-                          <TableCell>{percent(x.participationRate)}</TableCell>
                           <TableCell>{x.examCount}</TableCell>
                           <TableCell>{x.submissions}</TableCell>
+                          <TableCell>{x.graded}</TableCell>
                           <TableCell>
-                            {x.average?.toLocaleString("vi") ?? "—"}
+                            {x.average?.toLocaleString("vi") ??
+                              (x.submissions ? "Chờ chấm" : "—")}
                           </TableCell>
+                          <TableCell>
+                            {x.best?.toLocaleString("vi") ?? "—"}
+                          </TableCell>
+                          <TableCell>{x.lastSubmission ?? "—"}</TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
                   </Table>
-                </Disclosure>
-                <Disclosure title={<> Chi tiết theo học sinh ({data.size}) </>}>
-                  <p className="my-3 text-sm text-muted-foreground">
-                    Dùng bộ lọc phía trên để tìm tên hoặc mã học sinh. Dấu gạch
-                    ngang cho biết chưa có dữ liệu khớp bộ lọc.
-                  </p>
-                  <div className="max-h-96 overflow-auto">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Lớp</TableHead>
-                          <TableHead>Học sinh</TableHead>
-                          <TableHead>Đề có bài nộp</TableHead>
-                          <TableHead>Lượt nộp</TableHead>
-                          <TableHead>Đã chấm</TableHead>
-                          <TableHead>Điểm TB /10</TableHead>
-                          <TableHead>Cao nhất /10</TableHead>
-                          <TableHead>Lần nộp gần nhất</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {data.studentStats?.map((x) => (
-                          <TableRow key={JSON.stringify([x.classCode, x.code])}>
-                            <TableCell>{x.classCode}</TableCell>
-                            <TableCell>
-                              {x.name} ({x.code})
-                            </TableCell>
-                            <TableCell>{x.examCount}</TableCell>
-                            <TableCell>{x.submissions}</TableCell>
-                            <TableCell>{x.graded}</TableCell>
-                            <TableCell>
-                              {x.average?.toLocaleString("vi") ??
-                                (x.submissions ? "Chờ chấm" : "—")}
-                            </TableCell>
-                            <TableCell>
-                              {x.best?.toLocaleString("vi") ?? "—"}
-                            </TableCell>
-                            <TableCell>{x.lastSubmission ?? "—"}</TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </div>
-                </Disclosure>
-              </CardContent>
-            </Card>
+                </div>
+              </Section>
+            </>
           )}
           <p role="status">
             {data.participants}/{data.size} học sinh có bài nộp khớp bộ lọc.
@@ -411,11 +400,11 @@ export function Results({
             lại.
           </p>
           {data.rows.length ? (
-            <>
+            <Section title="Kết quả từng lượt nộp" icon={TableProperties}>
               <Button
                 className="w-fit"
                 variant="outline"
-                disabled={busy}
+                disabled={busy || updating}
                 onClick={() => download("filtered")}
               >
                 Tải Excel toàn bộ kết quả đã lọc
@@ -436,58 +425,52 @@ export function Results({
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {data.rows
-                    .slice((current - 1) * limit, current * limit)
-                    .map((r) => (
-                      <TableRow key={r.id}>
-                        <TableCell>{r.classCode}</TableCell>
-                        <TableCell>
-                          {r.name} ({r.code})
-                        </TableCell>
-                        <TableCell>{r.title}</TableCell>
-                        <TableCell>{r.attempt}</TableCell>
-                        <TableCell>{r.date}</TableCell>
-                        <TableCell>
-                          {r.score === null
-                            ? "Chờ chấm"
-                            : r.score + "/" + r.total}
-                        </TableCell>
-                      </TableRow>
-                    ))}
+                  {data.rows.map((r) => (
+                    <TableRow key={r.id}>
+                      <TableCell>{r.classCode}</TableCell>
+                      <TableCell>
+                        {r.name} ({r.code})
+                      </TableCell>
+                      <TableCell>{r.title}</TableCell>
+                      <TableCell>{r.attempt}</TableCell>
+                      <TableCell>{r.date}</TableCell>
+                      <TableCell>
+                        {r.score === null
+                          ? "Chờ chấm"
+                          : r.score + "/" + r.total}
+                      </TableCell>
+                    </TableRow>
+                  ))}
                 </TableBody>
               </Table>
-              {pages > 1 && (
-                <div className="flex flex-wrap items-center justify-center gap-3">
-                  <Button
-                    variant="outline"
-                    disabled={current === 1}
-                    onClick={() => setPage(current - 1)}
-                  >
-                    Trang trước
-                  </Button>
-                  <span role="status">
-                    Trang {current}/{pages}
-                  </span>
-                  <Button
-                    variant="outline"
-                    disabled={current === pages}
-                    onClick={() => setPage(current + 1)}
-                  >
-                    Trang sau
-                  </Button>
-                </div>
-              )}
-            </>
+            </Section>
           ) : (
-            <Empty role="status" className="min-h-40 border bg-card">
-              <EmptyHeader>
-                <EmptyTitle>Chưa có lượt nộp phù hợp</EmptyTitle>
-                <EmptyDescription>
-                  Hãy kiểm tra lại lớp, bài kiểm tra hoặc khoảng thời gian đã
-                  chọn.
-                </EmptyDescription>
-              </EmptyHeader>
-            </Empty>
+            <EmptyState
+              kind={filtered ? "filter" : "results"}
+              title="Chưa có lượt nộp phù hợp"
+              description={
+                filtered
+                  ? "Hãy kiểm tra lại lớp, bài kiểm tra hoặc khoảng thời gian đã chọn."
+                  : "Kết quả sẽ xuất hiện khi học sinh nộp bài."
+              }
+              help={<HelpPanel inline topic="results" />}
+            >
+              {filtered && !updating && (
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setSearch("");
+                    setTerm("");
+                    setFromDate("");
+                    setToDate("");
+                    setError("");
+                    changeClass("");
+                  }}
+                >
+                  Xóa bộ lọc
+                </Button>
+              )}
+            </EmptyState>
           )}
         </>
       )}

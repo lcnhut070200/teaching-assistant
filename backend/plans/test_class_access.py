@@ -15,6 +15,19 @@ class ClassAccessTest(TestCase):
         )
         self.client.force_login(self.owner)
 
+    def test_personal_link_only_for_exact_active_member(self):
+        roster = StudentRoster.objects.create(year=self.year, class_code="4A")
+        pupil = roster.students.create(student_code="001", display_name="An")
+        body = {"student": "001", "studentId": pupil.pk}
+        self.assertEqual(Client().post(self.path, body).status_code, 401)
+        self.assertEqual(self.client.post(self.path, body | {"studentId": 0}).status_code, 400)
+        personal = self.client.post(self.path, body).json()
+        self.assertEqual(personal["token"], self.client.get(self.assignments).json()["credentials"][0]["token"])
+        self.assertEqual(self.client.post(self.path).json(), {"join": personal["join"]})
+        pupil.active = False
+        pupil.save()
+        self.assertEqual(self.client.post(self.path, body).status_code, 400)
+
     def test_empty_class_and_read_only_access(self):
         self.assertEqual(self.client.get(self.path).status_code, 405)
         self.assertFalse(StudentRoster.objects.exists())

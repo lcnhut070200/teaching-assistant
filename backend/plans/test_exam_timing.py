@@ -134,6 +134,34 @@ class ExamTimingTests(TestCase):
         self.assertNotIn("score", row["attempt"])
         self.assertNotIn("explanation", row["questions"][0])
 
+    def test_early_answers_require_explicit_permission_and_completed_grading(self):
+        test = self.publish(showAnswers="1", answersOnGrade="1", showExplanations="0",
+                            questions=json.dumps([dict(kind="single_choice", prompt="Pick",
+                                explanation="Key", options=[dict(text=x, correct=x=="A") for x in "ABCD"])]))
+        self.assertTrue(test.answers_on_grade)
+        def question(row):
+            return row["questions"][0]
+        started = self.call("start").json()["assessments"][0]
+        self.assertNotIn("correct", question(started)["options"][0])
+        submitted = self.call("submit").json()["assessments"][0]
+        self.assertNotIn("score", submitted["attempt"])
+        self.assertTrue(question(submitted)["options"][0]["correct"])
+        self.assertNotIn("explanation", question(submitted))
+        def release(**changes):
+            response = self.client.post(self.url+"4A", dict(action="release", id=test.pk, **changes))
+            self.assertEqual(response.status_code, 200)
+            return question(self.call("read").json()["assessments"][0])
+        self.assertEqual(release(showExplanations="1")["explanation"], "Key")
+        self.assertNotIn("correct", release(showAnswers="0")["options"][0])
+        self.assertNotIn("correct", release(showAnswers="1")["options"][0])
+
+    def test_early_release_waits_for_manual_grading(self):
+        self.publish(showAnswers="1", answersOnGrade="1", showExplanations="1")
+        self.call("start")
+        row = self.call("submit").json()["assessments"][0]
+        self.assertEqual(row["attempt"]["status"], "needs_review")
+        self.assertNotIn("explanation", row["questions"][0])
+
     def test_immediate_score_never_releases_key_early(self):
         test = self.publish(showScore="1", scoreOnGrade="1", showAnswers="1",
                             showExplanations="0", questions=json.dumps([

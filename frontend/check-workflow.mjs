@@ -334,7 +334,7 @@ WeeklyDraft.objects.create(year=year, grade=1, week=14, monday="2026-12-07",
     await button("Thứ bảy, Sáng, tiết 1, lớp 1B").waitFor();
   }
   await guideShot("06-weekly-preview");
-  await button("Tiếp tục xuất Word").click();
+  await page.getByRole("navigation", { name:"Các bước lập báo giảng" }).getByRole("button",{name:"Xuất Word",exact:true}).click();
   for (const grade of grades) {
     const checkbox = page.getByRole("checkbox", {
       name: "Chọn khối " + grade,
@@ -390,7 +390,7 @@ print(WeeklyDraft.objects.filter(year__teacher__username='${user}',week=15).coun
       )
         .split("\n")
         .at(-1);
-    await button("Tiếp tục xuất Word").click();
+    await page.getByRole("navigation", { name:"Các bước lập báo giảng" }).getByRole("button",{name:"Xuất Word",exact:true}).click();
     await button("Xuất Word mặc định").waitFor();
     assert.equal(stored(), "0");
     await button("Xuất Word mặc định").click();
@@ -401,6 +401,7 @@ print(WeeklyDraft.objects.filter(year__teacher__username='${user}',week=15).coun
       /Tuan-15-Khoi-4/,
     );
   }
+  await button("Tài khoản giáo viên").click();
   await button("Đăng xuất").click();
   await button("Đăng nhập").waitFor();
   await visit(375);

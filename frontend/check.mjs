@@ -20,7 +20,7 @@ try {
     await page.goto(root);
     const setupButton = (name) =>
       page.getByRole("button", { name, exact: true });
-    await setupButton("Thiết lập năm học").click();
+    await setupButton("Tạo lớp").click();
     const next = setupButton("Tiếp tục thiết lập lớp");
     await next.click();
     await page.getByText("Chọn ngày bắt đầu tuần 1.").waitFor();
@@ -46,7 +46,7 @@ try {
     await page.getByText("Từ 01/08/2026 đến 31/07/2027.").waitFor();
     await page.locator("#firstMonday").fill("2026-09-08");
     await next.click();
-    await page.getByText("Lớp học · 0", { exact: true }).waitFor();
+    await page.getByText("0 lớp", { exact: true }).waitFor();
     assert.equal(await setupButton("Thêm tiết").count(), 0);
     assert(await setupButton("Lưu lớp học").isEnabled());
     await setupButton("Đổi ngày bắt đầu tuần 1").click();
@@ -197,7 +197,7 @@ try {
     const picker = page.getByRole("combobox", { name: "Giao diện" });
     assert.equal(
       await picker.locator("[data-slot=select-value]").textContent(),
-      "Theo hệ thống",
+      "Vàng năng động",
     );
     assert.equal(await file.getAttribute("accept"),".docx,.pdf");
     await file.setInputFiles(fake("PPCT.docx"));
@@ -248,7 +248,8 @@ try {
     await file.setInputFiles(fake("a.pdf"));
     await page.getByRole("alert").waitFor();
     await page.getByRole("button", { name: "Bỏ a.pdf" }).click();
-    assert.equal(await page.locator("[data-slot=card] li").count(), 1);
+    assert.equal(await setupButton("Bỏ a.pdf").count(), 0);
+    await setupButton("Bỏ b.docx").waitFor();
     await page.getByRole("button", { name: /Mẫu Word/ }).click();
     const dataTransfer = await page.evaluateHandle(() => {
       const dt = new DataTransfer();

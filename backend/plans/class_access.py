@@ -6,7 +6,7 @@ from django.db import transaction
 from django.http import JsonResponse
 from django.views.decorators.http import require_POST
 
-from .classroom import scope
+from .classroom import credential, scope
 from .models import AcademicYear, StudentRoster
 from .views import private
 
@@ -26,4 +26,9 @@ def shared_link(request, year, start):
     if not roster.join_code:
         roster.join_code = token_urlsafe(24)
         roster.save(update_fields=["join_code", "updated"])
+    if "student" in request.POST:
+        student = roster.students.filter(active=True, student_code=request.POST["student"]).first()
+        if not student or str(student.pk) != request.POST.get("studentId"):
+            raise ValueError("Danh sách đã thay đổi. Hãy tải lại lớp và chọn đúng học sinh.")
+        return JsonResponse({"join": roster.join_code, "token": credential(roster, student)})
     return JsonResponse({"join": roster.join_code})

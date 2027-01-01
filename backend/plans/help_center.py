@@ -1,0 +1,217 @@
+"""One teacher guide for the help center, in-page panels and chat."""
+
+import re
+from pathlib import Path
+
+from django.http import FileResponse, Http404, JsonResponse
+from django.views.decorators.http import require_GET
+
+from .chat_lookup import detail, fold
+from .models import Homeroom
+from .views import private
+
+IMAGES = Path(__file__).resolve().parents[2] / "docs/user-guide/screenshots"
+
+
+def guide(title, group, image, keywords, action, *steps):
+    return dict(title=title, group=group, image=image, keywords=keywords.split("|"),
+                action=action, steps=steps)
+
+
+START = "Bắt đầu"
+CLASS = "Lớp và học sinh"
+TEACH = "Kế hoạch giảng dạy"
+TEST = "Kiểm tra và ôn tập"
+SUPPORT = "Hỗ trợ"
+
+GUIDES = {
+    "home": guide(
+        "Bắt đầu với Sổ dạy học", START, "27-home", "bắt đầu|trang chủ|lần đầu|giao diện", "Mở trang chủ",
+        "Chọn năm học ở bên phải thanh trên cùng. Trên máy tính, nhấn nút dưới cùng của thanh bên để thu gọn hoặc mở rộng. Rê chuột lên biểu tượng để xem tên mục. Vàng năng động là giao diện mặc định. Mở Giao diện để chọn Sáng, Tối hoặc Theo hệ thống.",
+        "Trên điện thoại, nhấn Mở menu để xem các mục và dấu × để đóng. Chọn liên kết có mũi tên ở cuối thẻ để mở danh sách. Chọn Tạo lớp để thiết lập năm học. Nếu chỉ cần soạn đề, thầy cô có thể lưu nháp trước khi tạo lớp.",
+        "Thời khóa biểu của tôi mở tuần hiện tại theo giờ Việt Nam, độc lập với tuần báo giảng. Chọn Hôm nay để quay lại hoặc In / PDF để lưu lịch.",
+        "Chọn tiêu đề có mũi tên để thu gọn hoặc mở lại. Khi đang soạn, hãy lưu trước khi rời trang.",
+        "Mở Lớp học để quản lý học sinh hoặc Tiện ích để chuẩn bị báo giảng.",
+    ),
+    "settings": guide(
+        "Thiết lập năm học", START, "32-school", "năm học|tuần 1|ngày bắt đầu|sai tuần|đổi năm", "Thiết lập năm học",
+        "Chọn đúng năm học trên thanh điều hướng, sau đó mở Thiết lập năm học.",
+        "Nhập ngày bắt đầu tuần 1 theo lịch trường. Kiểm tra lại thứ và ngày trước khi lưu.",
+        "Thêm mã lớp theo khối, chọn lớp chủ nhiệm nếu có rồi lưu. Mở lịch tuần để đối chiếu ngày.",
+    ),
+    "classes": guide(
+        "Tạo và quản lý lớp học", CLASS, "38-create-class", "tạo lớp|thêm lớp|lớp học|quản lý lớp|mã lớp|xóa lớp|lưu trữ lớp|khôi phục lớp|lớp đã lưu trữ|tạo lớp trùng tên", "Mở lớp học",
+        "Chọn Tạo lớp học hoặc Tạo lớp mới. Nếu chưa có năm học, hãy chọn ngày bắt đầu tuần 1 trước.",
+        "Chọn khối và nhập mã lớp, chẳng hạn 4A. Kiểm tra để không trùng mã trong năm học rồi lưu.",
+        "Mở lớp vừa tạo để thêm học sinh. Có thể quản lý lớp trước khi xếp thời khóa biểu.",
+        "Trong lớp, mở Thời khóa biểu để xem các tiết và hoạt động của mình với lớp này. Trên điện thoại, chọn thứ để đổi ngày.",
+        "Chọn Lưu trữ lớp để gỡ lớp khỏi lịch và ngừng liên kết học sinh. Danh sách, bài đã giao và kết quả vẫn được giữ.",
+        "Ở tab Đã lưu trữ, chọn Xem chi tiết để đối chiếu mã, họ tên và kết quả. Nếu có lớp đang hoạt động trùng tên, hãy đổi tên lớp đó trước.",
+        "Chọn Khôi phục lớp để dùng lại dữ liệu, xếp lại lịch và gửi liên kết mới. Muốn có lớp trống, tạo lớp cùng tên ở tab Đang hoạt động rồi chọn Tạo lớp mới.",
+    ),
+    "students": guide(
+        "Thêm học sinh và nhập Excel", CLASS, "03-students", "học sinh|sĩ số|danh sách lớp|nhập excel|xlsx|thêm học sinh|nhập danh sách|danh sách học sinh", "Quản lý học sinh",
+        "Mở Lớp học, chọn đúng lớp và vào tab Học sinh.",
+        "Chọn Thêm học sinh để nhập từng em hoặc Nhập từ Excel để tải tệp .xlsx. Nếu tệp có nhiều trang, nhấn Xem trước, chọn trang đúng lớp rồi nhấn Xem trước lần nữa. Cần cột Họ và tên trong 20 dòng đầu. Mã học sinh và Nhóm là tùy chọn. Hệ thống bỏ qua các cột khác và tự tạo mã còn thiếu.",
+        "Xem trước các dòng thêm, sửa và loại khỏi lớp. Sửa lỗi, xác nhận quyền quản lý dữ liệu rồi chọn Xác nhận nhập.",
+        "Tìm theo tên hoặc mã để kiểm tra lại. Nếu nhập nhầm, xem Thao tác khác để hoàn tác lần thay đổi gần nhất.",
+    ),
+    "assign": guide(
+        "Giao bài và gửi liên kết cho học sinh", CLASS, "practice-class-assignments", "giao bài|bài tập|liên kết|mã qr|gửi link|nộp bài|chia sẻ", "Mở bài tập",
+        "Mở lớp và kiểm tra danh sách học sinh trước khi giao bài.",
+        "Nhấn Chia sẻ trên thẻ lớp rồi mở Lấy liên kết riêng cho học sinh. Tìm theo tên hoặc mã và sao chép cho từng em. Trong Bài tập, mở Đề đã giao để xem tiến độ. Mở Liên kết làm bài để tìm liên kết riêng của từng học sinh.",
+        "Chỉ gửi liên kết riêng cho đúng học sinh. Nhắc các em kiểm tra tên và lớp ở đầu trang trước khi làm bài. Liên kết lớp và mã QR chung không hiển thị tên học sinh.",
+    ),
+    "homeroom": guide(
+        "Chủ nhiệm và điểm danh", CLASS, "17-attendance", "chủ nhiệm|điểm danh|gọi học sinh|chuyên cần", "Mở chủ nhiệm",
+        "Chọn lớp chủ nhiệm trong Thiết lập năm học rồi lưu. Bổ sung danh sách học sinh của lớp.",
+        "Mở Chủ nhiệm, chọn ngày điểm danh và kiểm tra đúng lớp.",
+        "Cập nhật trạng thái từng em rồi kiểm tra lại trong lịch sử điểm danh.",
+    ),
+    "files": guide(
+        "Tải PPCT và giáo án", TEACH, "05-materials", "ppct|phân phối chương trình|giáo án|tài liệu|mẫu word|thư viện|unit", "Mở thư viện tài liệu",
+        "Trong Tiện ích, mở PPCT và giáo án rồi chọn đúng khối.",
+        "Chọn Phân phối chương trình để tải PPCT. Chuyển sang Giáo án và tải từng Unit bằng DOCX hoặc PDF có lớp chữ.",
+        "Kiểm tra khối, Unit và số tiết đã nhận. Các lớp cùng khối dùng chung tài liệu. Mẫu Word của trường là tùy chọn.",
+    ),
+    "timetable": guide(
+        "Xếp thời khóa biểu", TEACH, "35-schedule", "tkb|thời khóa biểu|lịch dạy|xếp lịch|xếp tiết|thừa tiết|thiếu tiết|hoạt động ngoài PPCT|tập huấn|ngoại khóa|lao động|tập kèn trống", "Xếp lịch dạy",
+        "Tạo lớp và kiểm tra số tiết mỗi tuần theo PPCT của khối. Trong mục Lịch dạy, chọn tuần báo giảng cạnh Thêm tiết và Thêm hoạt động. Lưới dùng để sửa lịch mặc định.",
+        "Chọn ô theo thứ, buổi và tiết. Chọn lớp rồi nhấn Áp dụng.",
+        "Chọn Thêm hoạt động tại Trang chủ, Thời khóa biểu của lớp hoặc Tiện ích → Thời khóa biểu. Trong Tiện ích, lưu các thay đổi lịch dạy trước. Nhập ngày, buổi và khoảng tiết. Chọn một hoặc nhiều lớp, hoặc bỏ trống cho lịch riêng.",
+        "Để lặp hằng tuần, chọn ngày kết thúc trong năm học. Sửa hoặc xóa áp dụng cho cả chuỗi. Nếu trùng lịch, đổi tiết hoặc ngày. Hoạt động không làm thay đổi thứ tự bài trong PPCT.",
+        "Đối chiếu số tiết từng lớp, sửa các ô thiếu hoặc thừa rồi lưu. Mở xem trước để kiểm tra tuần dạy.",
+    ),
+    "week": guide(
+        "Chuẩn bị báo giảng tuần", TEACH, "06-weekly-preview", "báo giảng|lịch tuần|xem trước|ngày nghỉ|báo cáo bài giảng", "Xem trước báo giảng",
+        "Tải PPCT và giáo án của khối, xếp thời khóa biểu rồi chọn tuần trong Tiện ích.",
+        "Kiểm tra ngày dạy, lớp, Unit, Lesson và số tiết. Cập nhật ngày nghỉ hoặc ghi chú nếu cần.",
+        "Chờ lưu xong, xử lý cảnh báo tài liệu rồi chọn thẻ Xuất Word.",
+    ),
+    "export": guide(
+        "Xuất báo giảng ra Word", TEACH, "08-export", "xuất báo giảng|xuất word|tải báo giảng|xuất file|tải word|docx|xuất báo cáo", "Mở xuất Word",
+        "Kiểm tra tuần, khối và các tiết trong bản xem trước đã lưu.",
+        "Chọn khối đủ tài liệu, chọn mẫu mặc định hoặc mẫu trường rồi tạo tệp Word. Mẫu mặc định đặt ngày ký và chữ ký ở trang cuối, sau phụ lục nếu có.",
+        "Muốn in thêm lịch hoạt động, bật phụ lục ngoài PPCT trước khi tạo Word. Phụ lục gồm hoạt động của khối và hoạt động không gắn lớp, không kèm ghi chú riêng.",
+        "Tải tệp khi tạo xong. Mở lại để kiểm tra ngày, lớp, nội dung từng tiết và ngắt trang trước khi nộp.",
+    ),
+    "assessments": guide(
+        "Tạo và mở đề thi", TEST, "40-exam-create", "đề thi|bài kiểm tra|bài thi|tạo đề|soạn đề|mở thi|nhập đề|tạo bài kiểm tra|tạo đề thi", "Tạo đề thi",
+        "Trong Đề thi, chọn Soạn đề thủ công hoặc nhập đề từ tệp. Đặt tên và kiểm tra lịch thi.",
+        "Soạn câu hỏi, kiểm tra đáp án và điểm rồi cập nhật bản nháp. Có thể lưu nháp khi chưa tạo lớp.",
+        "Nhấn tên đề để xem chi tiết. Chọn Báo cáo để xem thống kê và tải CSV. Mở Công bố kết quả để chọn thời điểm hiện điểm và đáp án. Muốn học sinh xem đáp án trước khi đề đóng, bật Hiện đáp án ngay khi chấm xong và lưu cài đặt.",
+        "Chọn đúng lớp đã có học sinh, kiểm tra thời gian và quyền xem kết quả rồi chọn Mở cho học sinh. Không thể sửa nội dung đề đã mở.",
+    ),
+    "practice": guide(
+        "Tạo bộ đề ôn tập", TEST, "practice-editor", "ôn tập|luyện tập|đề ôn|bài ôn|bộ đề ôn tập", "Mở ôn tập",
+        "Mở Ôn tập, tạo bộ đề mới và đặt tên.",
+        "Nhập câu hỏi từ tệp hoặc soạn trực tiếp. Kiểm tra từng đáp án và lưu nháp.",
+        "Chọn lớp nhận đề, kiểm tra hạn làm bài rồi giao. Nhấn tên bộ đề. Trong Tiến độ ôn tập, chọn Thống kê để xem kết quả và những câu cần ôn lại.",
+    ),
+    "results": guide(
+        "Xem kết quả và xuất điểm", TEST, "30-results", "kết quả|xem điểm|xuất điểm|xuất excel|chấm bài|chưa nộp|tiến độ", "Mở kết quả",
+        "Mở Kết quả, chọn năm học và lọc theo lớp, học sinh, đề thi hoặc ngày. Kết quả tự cập nhật. Nếu không có lượt nộp phù hợp, chọn Xóa bộ lọc để xem lại tất cả lớp.",
+        "Mở bài cần xem để đối chiếu từng lượt nộp. Với câu trả lời ngắn, kiểm tra các bài cần chấm trước khi tổng hợp.",
+        "Chọn xuất Excel để lưu bảng kết quả. Để xem ai chưa nộp, mở chi tiết đề và chọn Tiến độ nộp bài.",
+    ),
+    "assistant": guide(
+        "Tra cứu và nhắc việc trong Trợ lý", SUPPORT, "quick-chat", "chatbot|trợ lý|hỏi đáp|nhắc việc|lịch thi|chat nhanh", "Mở trợ lý",
+        "Chọn năm học rồi mở Trợ lý hoặc biểu tượng chat ở thanh đầu trang hoặc góc dưới bên phải. Trên điện thoại, chat mở toàn màn hình. Nhấn dấu × để quay lại hoặc chọn Mở trang Trợ lý để chuyển sang trang riêng.",
+        "Thử hỏi “TKB hôm nay”, “Sĩ số lớp 4A” hoặc “Đề thi tuần này”. Nhấn liên kết trong câu trả lời để xem chi tiết.",
+        "Hỏi “Khi nào lớp 4A tập kèn trống?” hoặc “Chiều nay tôi có tiết trống không?” để tra lịch hoạt động đã lưu.",
+        "Để tạo nhắc việc, nhập nội dung kèm ngày, kiểm tra biểu mẫu rồi xác nhận lưu. Câu hỏi tra cứu không tự sửa dữ liệu.",
+    ),
+    "issues": guide(
+        "Xử lý lỗi thường gặp", SUPPORT, "39-utilities", "lỗi|khắc phục|sự cố|không được|thường gặp", "Mở tiện ích",
+        "Sai tuần hoặc sai ngày dạy. Kiểm tra năm học, ngày bắt đầu tuần 1 và tuần đã lưu.",
+        "Không xuất được Word. Kiểm tra số tiết, PPCT, giáo án của từng Unit và thử mẫu mặc định.",
+        "Không nhập được danh sách. Kiểm tra cột họ tên và trang tính trong tệp .xlsx. Hệ thống bỏ qua cột thừa. Nếu bản xem trước hết hạn, tải lại tệp.",
+    ),
+}
+
+
+def destination(topic, start, year, week=None, code=""):
+    page = {"assign": "students", "issues": "utilities", "assessments": "assessments/new"}.get(topic, topic)
+    label = GUIDES[topic]["action"]
+    params = {}
+    if page in ("students", "homeroom", "results", "timetable", "week", "export") and (not year or not year.targets):
+        return detail(start, "settings", "Thiết lập năm học và lớp")
+    if topic == "homeroom":
+        room = Homeroom.objects.filter(
+            teacher_id=year.teacher_id, roster__year=year,
+            roster__class_code__in=year.targets, enabled=True,
+        ).values_list("roster__class_code", flat=True).first()
+        if not room:
+            return detail(start, "settings", "Chọn lớp chủ nhiệm")
+        return detail(start, page, label, room)
+    if topic == "assign":
+        params["section"] = "assign"
+    if page in ("week", "export") and week:
+        params["week"] = week
+    return detail(start, page, label, code if page in ("students", "results") else "", **params)
+
+
+@private
+@require_GET
+def catalog(request, year, start):
+    return JsonResponse({
+        "items": [
+            dict(item, id=topic, image=f"/api/years/{start}/help/{topic}/image/",
+                 target=destination(topic, start, year))
+            for topic, item in GUIDES.items()
+        ]
+    })
+
+
+@private
+@require_GET
+def illustration(request, year, start, topic):
+    if topic not in GUIDES:
+        raise Http404
+    path = IMAGES / (GUIDES[topic]["image"] + ".png")
+    if not path.is_file():
+        raise Http404
+    return FileResponse(path.open("rb"), content_type="image/png")
+
+
+def help_topic(q):
+    if not re.search(
+        r"\b(?:huong dan|chi cach|cach (?:de |lam )?|lam (?:the )?sao|the nao|nhu nao|ra sao|o dau|"
+        r"khong biet|khong (?:the )?(?:nhap|tai|xuat|tao|mo|luu) duoc|loi (?:thuong gap|xuat|nhap|tai)|khac phuc|"
+        r"bat dau tu dau|tro giup|help|ban (?:co the )?lam duoc gi|sai tuan)\b", q
+    ):
+        return None
+    if re.search(r"\b(?:khong (?:the )?xuat|loi xuat|xuat .+ khong duoc|sai tuan)\b", q):
+        return "issues"
+    if re.search(r"\b(?:xuat|tai) (?:file |tep )?bao giang\b", q):
+        return "export"
+    if re.search(r"\b(?:giao bai|gui (?:link|lien ket)|lien ket rieng)\b", q):
+        return "assign"
+    if re.search(r"\b(?:de on tap|bo de on|de on)\b", q):
+        return "practice"
+    if re.search(r"\b(?:nhap|them) (?:danh sach )?hoc sinh\b", q):
+        return "students"
+    if "bat dau tu dau" in q:
+        return "home"
+    matches = [
+        (len(term), topic)
+        for topic, item in GUIDES.items()
+        for term in map(fold, item["keywords"])
+        if re.search(r"\b" + re.escape(term) + r"\b", q)
+    ]
+    return max(matches)[1] if matches else "help"
+
+
+def help_reply(topic, start, year, week, q):
+    if topic == "help":
+        return (
+            "Thầy cô muốn tìm hiểu chức năng nào? Hãy thử “Cách thêm học sinh”, “Làm sao tạo đề thi?” hoặc “Hướng dẫn xuất báo giảng”.",
+            [detail(start, "help", "Mở hướng dẫn sử dụng")],
+        )
+    item = GUIDES[topic]
+    code = next((c for c in year.targets if re.search(r"\b" + re.escape(fold(c)) + r"\b", q)), "") if year else ""
+    lines = [item["title"]] + [f"{i}. {step}" for i, step in enumerate(item["steps"], 1)]
+    return "\n".join(lines), [
+        detail(start, "help/" + topic, "Xem hướng dẫn có hình minh họa"),
+        destination(topic, start, year, week, code),
+    ]

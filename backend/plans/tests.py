@@ -7,6 +7,21 @@ from .models import Invitation
 
 
 class AccountsTest(TestCase):
+    def test_school_profile_is_private_optional_and_validated(self):
+        from django.contrib.auth import get_user_model
+        path = "/api/session/"
+        teacher = get_user_model().objects.create_user("teacher")
+        other = get_user_model().objects.create_user("other")
+        self.client.force_login(teacher)
+        data = dict(action="profile", displayName="An", locality=" Xã A ", school=" Trường B ")
+        self.assertEqual(self.client.post(path, data).json()["school"], "Trường B")
+        self.assertEqual(self.client.post(path, data | {"locality": "x"*151}).status_code, 400)
+        self.assertEqual(self.client.post(path, {"action":"profile","displayName":"Bình"}).json()["locality"], "Xã A")
+        self.client.force_login(other)
+        self.assertEqual(self.client.get(path).json()["school"], "")
+        self.client.force_login(teacher)
+        self.assertEqual(self.client.post(path, data | {"school":"", "locality":""}).json()["school"], "")
+
     def test_invite_and_session(self):
         output = StringIO()
         call_command("invite", stdout=output)

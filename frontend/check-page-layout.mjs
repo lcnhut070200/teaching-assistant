@@ -79,7 +79,6 @@ try {
         "timetable",
         "week",
         "export",
-        "paper",
         "homeroom",
         "classes",
         "students",

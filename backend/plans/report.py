@@ -7,6 +7,7 @@ from io import BytesIO
 
 import pymupdf as pdf
 from docx import Document
+from docx.enum.text import WD_TAB_ALIGNMENT
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Pt
@@ -208,7 +209,7 @@ def write(p, text, size=11, bold=False, center=False, after=0):
     return p
 
 
-def grid(doc, widths, border=True):
+def grid(doc, widths, border=True, *, compact=False):
     if not (sum(widths) == WIDTH):
         raise ValueError("Cấu trúc giáo án không phù hợp.")
     tab = doc.add_table(rows=0, cols=len(widths))
@@ -221,8 +222,9 @@ def grid(doc, widths, border=True):
     for edge in ("top", "bottom", "left", "right", "insideH", "insideV"):
         attr(lines, edge, val="single" if border else "nil", sz=5, color="535353")
     margin = attr(props, "tblCellMar")
+    vertical = 18 if compact else 42
     for edge in ("top", "bottom", "left", "right"):
-        attr(margin, edge, w=42 if edge in ("top", "bottom") else 75, type="dxa")
+        attr(margin, edge, w=vertical if edge in ("top", "bottom") else 75, type="dxa")
     return tab
 
 
@@ -234,27 +236,45 @@ def lesson_cells(info):
     return title, detail
 
 
-def front_page(doc, slots, school_lines, title, school_year, dates, signatures, grade):
+def cover_slots(slots):
+    # Empty periods belong only to the cover and must never consume a lesson.
+    by_time = {row[:3]: row[3:] for row in slots}
+    for day in DAYS[:6 if any(row[0] == DAYS[5] for row in slots) else 5]:
+        for session, count in (("Sáng", 4), ("Chiều", 3)):
+            last = max([count] + [int(n) for d, s, n in by_time if (d, s) == (day, session)])
+            for number in range(1, last + 1):
+                key = day, session, str(number)
+                yield (*key, *by_time.get(key, ("", None)))
+
+
+def front_page(doc, slots, year, title, school_year, dates, grade):
     h = grid(doc, [201, 285], False)
-    school, motto = school_lines
-    for line, split in [(school, "CỘNG"), (motto, "Độc lập")]:
-        left, right = line.rsplit(split, 1)
-        for c, s in zip(h.add_row().cells, (left.strip(), split + right)):
-            write(c.paragraphs[0], s, 10.5, True, True)
+    locality = getattr(year, "locality", "").strip().upper()
+    authority = locality if locality.startswith("UBND ") else "UBND " + (locality or "……………………")
+    lines = [
+        (authority, "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM"),
+        (year.school.upper() or "TRƯỜNG ……………………", "Độc lập – Tự do – Hạnh phúc"),
+    ]
+    for line in lines:
+        for cell, text in zip(h.add_row().cells, line):
+            write(cell.paragraphs[0], text, 10.5, True, True)
     p = write(doc.add_paragraph(), title + f" – KHỐI {grade}", 15, True, True, 4)
     p.paragraph_format.space_before = Pt(16)
     write(doc.add_paragraph(), school_year, 12, True, True, 3)
     write(doc.add_paragraph(), dates, 12, False, True, 12)
-    table = grid(doc, [66, 51, 30, 51, 72, 216])
+    table = grid(doc, [66, 51, 30, 51, 72, 216], compact=True)
     cells = table.add_row().cells
     cells[1].merge(cells[2])
     labels = ["Ngày dạy", "Tiết dạy TKB", "Lớp", "Tên bài dạy", "Nội dung kiến thức"]
     for c, title in zip([cells[0], cells[1], *cells[3:]], labels):
         attr(c._tc.get_or_add_tcPr(), "shd", fill="EDEDED")
         write(c.paragraphs[0], title, 11, True, True)
+    attr(table.rows[0]._tr.get_or_add_trPr(), "tblHeader")
+    slots = list(cover_slots(slots))
     for day, session, slot, cls, item in slots:
         row = table.add_row()
-        row.height = Pt(32)
+        attr(row._tr.get_or_add_trPr(), "cantSplit")
+        row.height = Pt(15)
         for cell, s in zip(
             row.cells,
             [
@@ -262,11 +282,11 @@ def front_page(doc, slots, school_lines, title, school_year, dates, signatures, 
                 session,
                 slot,
                 cls,
-                *lesson_cells(item),
+                *(lesson_cells(item) if item else ("", "")),
             ],
         ):
             cell.vertical_alignment = 1
-            write(cell.paragraphs[0], s, 11.5, False, True)
+            write(cell.paragraphs[0], s, 10, False, True)
     for column in (1, 0):
         first = 0
         for i in range(1, len(slots) + 1):
@@ -280,15 +300,27 @@ def front_page(doc, slots, school_lines, title, school_year, dates, signatures, 
                     cell.vertical_alignment = 1
                 first = i
 
-    write(doc.add_paragraph(), "", 8, after=24)
+
+def signature_block(doc, teacher):
+    # Keep all four rows together, using the remaining page space when possible.
+    signatures = [
+        ("", "Ngày …… tháng …… năm ……"),
+        ("Duyệt của Tổ trưởng", "Giáo viên giảng dạy"),
+        ("", ""),
+        ("", teacher),
+    ]
+    spacer = write(doc.add_paragraph(), "", 8, after=24)
+    spacer.paragraph_format.keep_with_next = True
     sign = grid(doc, [228, 258], False)
     for i, row in enumerate(signatures):
         new = sign.add_row()
+        attr(new._tr.get_or_add_trPr(), "cantSplit")
         if i == 2:
             new.height = Pt(85)
         for cell, src in zip(new.cells, row):
-            run = write(cell.paragraphs[0], src, 11.5, i in (1, 3), True)
-            run.runs[0].italic = i == 0
+            paragraph = write(cell.paragraphs[0], src, 11.5, i in (1, 3), True)
+            paragraph.paragraph_format.keep_with_next = i < len(signatures) - 1
+            paragraph.runs[0].italic = i == 0
 
 
 def flow(text):
@@ -585,7 +617,6 @@ def render(year, draft, sources, template=None):
     # Special periods appear in the schedule only. Include a Unit lesson once
     # if at least one class still teaches it.
     plan = [item for item in plan if item[1] and any(s[-1] == item for s in slots)]
-    classes = dict.fromkeys(s[3] for s in slots)
     week = draft["week"]
     title = f"KẾ HOẠCH DẠY HỌC TUẦN {week}"
     school_year = f"Năm học: {year.start} – {year.start + 1}"
@@ -611,34 +642,27 @@ def render(year, draft, sources, template=None):
         section.left_margin, section.right_margin = Pt(61), Pt(48.3)
         section.top_margin = section.bottom_margin = Pt(51)
         section.footer_distance = Pt(24)
-        footer = write(
-            section.footer.paragraphs[0],
-            f"Khối {grade}    •    Tuần {week}    •    {' / '.join(classes)}    |    ",
-            9,
-            False,
-            True,
-        )
-        attr(footer._p, "fldSimple", instr="PAGE")
-        front_page(
-            doc,
-            slots,
-            [
-                "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM",
-                year.school + "   Độc lập – Tự do – Hạnh phúc",
-            ],
-            title,
-            school_year,
-            dates,
-            [
-                ("", "Ngày …… tháng …… năm ……"),
-                ("Duyệt của Tổ trưởng", "Giáo viên giảng dạy"),
-                ("", ""),
-                ("", year.name),
-            ],
-            grade,
-        )
+        footer = section.footer.paragraphs[0]
+        # The built-in Footer style has a center tab that would catch the number.
+        footer.style = "Normal"
+        footer.paragraph_format.tab_stops.add_tab_stop(Pt(WIDTH), WD_TAB_ALIGNMENT.RIGHT)
+        write(footer, f"Báo giảng khối {grade} tuần {week}\t", 9)
+        field = attr(footer._p, "fldSimple", instr="PAGE")
+        number = footer.add_run("1")
+        number.font.name = "Times New Roman"
+        number.font.size = Pt(9)
+        field.append(number._r)
+        front_page(doc, slots, year, title, school_year, dates, grade)
         for item in plan:
             lesson_pages(doc, item, slots, sources, grade)
+    if draft.get("activities"):
+        heading = doc.add_paragraph()
+        heading.paragraph_format.page_break_before = True
+        write(heading, f"HOẠT ĐỘNG NGOÀI PPCT · TUẦN {week}", 14, True, True, 12)
+        for activity in draft["activities"]:
+            write(doc.add_paragraph(), activity, 11, False, False, 6)
+    if not template:
+        signature_block(doc, year.name)
     doc.core_properties.title = title + f" – KHỐI {grade}"
     output = BytesIO()
     doc.save(output)

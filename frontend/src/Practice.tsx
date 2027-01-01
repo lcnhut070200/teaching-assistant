@@ -1,3 +1,13 @@
+import { usePageTitle } from "./usePageTitle";
+import { Section, focusInSection } from "./components/shared/Section";
+import {
+  ListChecks,
+  ClipboardList,
+  ChartColumn,
+  CalendarClock,
+} from "lucide-react";
+import { EmptyState } from "./components/shared/EmptyState";
+import { HelpPanel } from "./HelpCenter";
 import { Disclosure } from "./components/shared/Disclosure";
 import {
   PageHeader,
@@ -11,6 +21,7 @@ import { PracticeStats } from "./PracticeStats";
 import { PracticeActions } from "./PracticeActions";
 import {
   QuestionEditor,
+  QuestionCard,
   type Question,
   blank,
   editableOptions,
@@ -48,14 +59,8 @@ import { Input } from "./components/ui/input";
 import { Textarea } from "./components/ui/textarea";
 import { Label } from "./components/ui/label";
 import { Checkbox } from "./components/ui/checkbox";
-import { Card, CardContent, CardHeader, CardTitle } from "./components/ui/card";
+
 import { Notice } from "./Notice";
-import {
-  Empty,
-  EmptyHeader,
-  EmptyTitle,
-  EmptyDescription,
-} from "./components/ui/empty";
 import { FileUploader } from "./components/shared/FileUploader";
 import {
   Select,
@@ -161,6 +166,7 @@ export function Practice({
       item.mode === "practice" &&
       (!initialClass || item.classCode === initialClass),
   );
+  const hasSets = query.data?.sets.some((item) => item.mode === "practice");
   const visible = sets.filter(
     (item) =>
       (!focus ||
@@ -188,6 +194,11 @@ export function Practice({
       item.status !== "draft" && String(item.id) === screen.split("/")[0],
   );
   const stats = screen.endsWith("/stats");
+  usePageTitle(
+    current
+      ? (stats ? "Thống kê ôn tập" : "Ôn tập") + " · " + current.title
+      : undefined,
+  );
   const [help, setHelp] = useState(false);
   const [title, setTitle] = useState("");
   const [instructions, setInstructions] = useState("");
@@ -263,10 +274,7 @@ export function Practice({
       if (setup && draft && data.draftId) {
         setDraftId(data.draftId);
         go("draft/" + data.draftId, true);
-        toast.add({
-          type: "success",
-          title: "Đã tạo bản nháp. Hãy thêm câu hỏi.",
-        });
+        setFeedback("Đã tạo bản nháp. Hãy thêm câu hỏi.");
         return;
       }
       const message = draft
@@ -383,7 +391,7 @@ export function Practice({
     setFeedback("");
     if (!title.trim()) {
       setError("Nhập tên bộ đề để lưu bản nháp.");
-      document.getElementById("practice-title")?.focus();
+      focusInSection(document.getElementById("practice-title"));
       return;
     }
     setError("");
@@ -500,78 +508,88 @@ export function Practice({
           />
         ) : (
           <>
-            <Card>
-              <CardHeader>
-                <Badge>
-                  Lớp {item.classCode} ·{" "}
-                  {
-                    {
-                      published: "Đang mở ôn",
-                      expired: "Hết hạn",
-                      closed: "Đã đóng",
-                      draft: "Bản nháp",
-                    }[item.status]
-                  }
-                </Badge>
-                <h1 className={pageTitle}>{item.title}</h1>
-                <p>
-                  {item.questions.length} câu hỏi · {item.submitted}/
-                  {item.total} học sinh hoàn thành · {item.attempts} lượt ôn
-                </p>
-                <p className="whitespace-pre-wrap">{item.instructions}</p>
-              </CardHeader>
-              <CardContent
-                tabIndex={-1}
-                ref={focusClassSettings}
-                className="flex flex-wrap gap-2"
+            <div className="grid min-w-0 gap-4 rounded-xl border bg-card p-4 sm:p-6">
+              <div
+                data-slot="detail-header"
+                className="flex min-w-0 flex-wrap items-start justify-between gap-3"
               >
+                <div className="grid min-w-0 grow basis-64 gap-2">
+                  <div className="flex flex-wrap gap-2">
+                    <Badge>
+                      {
+                        {
+                          published: "Đang mở ôn",
+                          expired: "Hết hạn",
+                          closed: "Đã đóng",
+                          draft: "Bản nháp",
+                        }[item.status]
+                      }
+                    </Badge>
+                    <Badge variant="outline">Lớp {item.classCode}</Badge>
+                  </div>
+                  <h1 className={pageTitle}>Ôn tập · {item.title}</h1>
+                </div>
+                <div
+                  tabIndex={-1}
+                  ref={focusClassSettings}
+                  className="flex min-w-0 flex-wrap gap-2 max-sm:w-full max-sm:[&>button]:grow"
+                >
+                  <PracticeActions
+                    item={item}
+                    base={base}
+                    copy={() => copy(item)}
+                    removed={() => go("", true)}
+                  />
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground [&>p]:flex [&>p]:items-center [&>p]:gap-2 [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-primary">
+                <p>
+                  <BookOpen aria-hidden />
+                  {item.questions.length} câu hỏi
+                </p>
+                <p>
+                  <CalendarClock aria-hidden />
+                  Hạn nộp{" "}
+                  {item.dueAt
+                    ? new Date(item.dueAt).toLocaleString("vi-VN", {
+                        timeZone: "Asia/Ho_Chi_Minh",
+                        dateStyle: "short",
+                        timeStyle: "short",
+                      })
+                    : "chưa đặt"}
+                </p>
+              </div>
+              {item.instructions && (
+                <p className="whitespace-pre-wrap">{item.instructions}</p>
+              )}
+              <p className="text-sm text-muted-foreground">
+                Chọn Soạn bản sao để sửa câu hỏi hoặc giao thêm lớp mà vẫn giữ
+                kết quả cũ.
+              </p>
+            </div>
+            <Section
+              title="Tiến độ ôn tập"
+              icon={ChartColumn}
+              summary={
+                item.submitted + "/" + item.total + " học sinh hoàn thành"
+              }
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p>{item.attempts} lượt ôn</p>
                 <Button onClick={() => go(item.id + "/stats")}>
                   Thống kê ({item.attempts})
                 </Button>
-                <PracticeActions
-                  item={item}
-                  base={base}
-                  copy={() => copy(item)}
-                  removed={() => go("", true)}
-                />
-              </CardContent>
-            </Card>
-            <p className="text-sm text-muted-foreground">
-              Chọn Soạn bản sao để chỉnh sửa câu hỏi hoặc giao thêm lớp.{" "}
-              {item.attempts > 0 &&
-                "Đề có lượt làm được giữ lại để bảo toàn kết quả."}
-            </p>
-            <h2 className="font-semibold">
-              Danh sách câu hỏi ({item.questions.length} câu)
-            </h2>
-            {item.questions.map((q, i) => (
-              <Card key={i}>
-                <CardHeader>
-                  <CardTitle>
-                    Câu {i + 1} · {q.points} điểm
-                  </CardTitle>
-                  <p className="whitespace-pre-wrap">{q.prompt}</p>
-                </CardHeader>
-                <CardContent className="grid gap-2 sm:grid-cols-2">
-                  {q.options.map((o, n) => (
-                    <p
-                      className={
-                        o.correct
-                          ? "rounded-lg p-2 bg-success-surface text-success"
-                          : "rounded-lg border p-2"
-                      }
-                      key={n}
-                    >
-                      {String.fromCharCode(65 + n)}. {o.text}
-                      {o.correct && " ✓"}
-                    </p>
-                  ))}
-                  {q.explanation && (
-                    <p className="sm:col-span-2">Giải thích: {q.explanation}</p>
-                  )}
-                </CardContent>
-              </Card>
-            ))}
+              </div>
+            </Section>
+            <Section
+              title="Nội dung câu hỏi ôn tập"
+              icon={ListChecks}
+              summary={item.questions.length + " câu"}
+            >
+              {item.questions.map((q, i) => (
+                <QuestionCard key={i} index={i} {...q} />
+              ))}
+            </Section>
           </>
         )}
       </section>
@@ -693,55 +711,50 @@ export function Practice({
       {creating && (
         <div className="grid min-w-0 gap-5">
           {uploading ? (
-            <Card>
-              <CardHeader>
-                <CardTitle>1. Tải tệp lên · 2. Kiểm tra câu hỏi</CardTitle>
-              </CardHeader>
-              <CardContent className="grid gap-3">
-                <FileUploader
-                  label="Chọn file đề Word hoặc PDF"
-                  extension=".docx,.pdf"
-                  files={imported}
-                  onFilesChange={setImported}
-                  busy={preview.isPending}
-                  maxMB={5}
-                />
-                <p className="text-sm text-muted-foreground">
-                  Dùng tệp có văn bản, đánh số câu hỏi và ghi các lựa chọn A, B,
-                  C, D kèm đáp án.
-                </p>
-                {questions.some((q) => q.prompt || q.options.some(Boolean)) && (
-                  <Notice
-                    tone="warning"
-                    title="Xem trước sẽ thay thế câu hỏi đang soạn"
-                  >
-                    Lưu bản nháp trước nếu cần giữ nội dung hiện tại.
-                  </Notice>
-                )}
-                {screen !== "import" && (
-                  <Button
-                    variant="outline"
-                    disabled={preview.isPending}
-                    onClick={() => setUploading(false)}
-                  >
-                    Quay lại soạn đề
-                  </Button>
-                )}
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={!imported.length || preview.isPending}
-                  onClick={() => {
-                    setError("");
-                    setApproved(false);
-                    preview.mutate();
-                  }}
+            <Section title="Tải đề lên" summary="Word hoặc PDF" icon={Upload}>
+              <FileUploader
+                label="Chọn file đề Word hoặc PDF"
+                extension=".docx,.pdf"
+                files={imported}
+                onFilesChange={setImported}
+                busy={preview.isPending}
+                maxMB={5}
+              />
+              <p className="text-sm text-muted-foreground">
+                Dùng tệp có văn bản, đánh số câu hỏi và ghi các lựa chọn A, B,
+                C, D kèm đáp án.
+              </p>
+              {questions.some((q) => q.prompt || q.options.some(Boolean)) && (
+                <Notice
+                  tone="warning"
+                  title="Xem trước sẽ thay thế câu hỏi đang soạn"
                 >
-                  <BookOpen aria-hidden />
-                  {preview.isPending ? "Đang đọc đề…" : "Xem trước đề nhập"}
+                  Lưu bản nháp trước nếu cần giữ nội dung hiện tại.
+                </Notice>
+              )}
+              {screen !== "import" && (
+                <Button
+                  variant="outline"
+                  disabled={preview.isPending}
+                  onClick={() => setUploading(false)}
+                >
+                  Quay lại soạn đề
                 </Button>
-              </CardContent>
-            </Card>
+              )}
+              <Button
+                type="button"
+                variant="outline"
+                disabled={!imported.length || preview.isPending}
+                onClick={() => {
+                  setError("");
+                  setApproved(false);
+                  preview.mutate();
+                }}
+              >
+                <BookOpen aria-hidden />
+                {preview.isPending ? "Đang đọc đề…" : "Xem trước đề nhập"}
+              </Button>
+            </Section>
           ) : (
             <>
               {warnings.map((warning, n) => (
@@ -788,9 +801,6 @@ export function Practice({
                 </Disclosure>
               )}
               <div className="grid min-w-0 gap-4">
-                {setup && (
-                  <h2 className="text-xl font-semibold">Thông tin bộ đề</h2>
-                )}
                 <form
                   className="grid min-w-0 gap-4"
                   onSubmit={
@@ -802,45 +812,47 @@ export function Practice({
                       : create
                   }
                 >
-                  {setup && (
-                    <div className="flex flex-wrap gap-2">
-                      {[
-                        "Giữa học kỳ 1",
-                        "Cuối học kỳ 1",
-                        "Giữa học kỳ 2",
-                        "Cuối học kỳ 2",
-                        "Chuyên đề",
-                      ].map((name) => (
-                        <Button
-                          type="button"
-                          key={name}
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setTitle("Ôn tập " + name)}
-                        >
-                          + {name}
-                        </Button>
-                      ))}
+                  <Section title="Thông tin bộ đề" icon={ClipboardList}>
+                    {setup && (
+                      <div className="flex flex-wrap gap-2">
+                        {[
+                          "Giữa học kỳ 1",
+                          "Cuối học kỳ 1",
+                          "Giữa học kỳ 2",
+                          "Cuối học kỳ 2",
+                          "Chuyên đề",
+                        ].map((name) => (
+                          <Button
+                            type="button"
+                            key={name}
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setTitle("Ôn tập " + name)}
+                          >
+                            + {name}
+                          </Button>
+                        ))}
+                      </div>
+                    )}
+                    <div className="grid gap-2">
+                      <Label htmlFor="practice-title">Tên bộ đề</Label>
+                      <Input
+                        id="practice-title"
+                        value={title}
+                        required
+                        onChange={(e) => setTitle(e.target.value)}
+                        placeholder="Ôn tập Unit 3"
+                      />
                     </div>
-                  )}
-                  <div className="grid gap-2">
-                    <Label htmlFor="practice-title">Tên bộ đề</Label>
-                    <Input
-                      id="practice-title"
-                      value={title}
-                      required
-                      onChange={(e) => setTitle(e.target.value)}
-                      placeholder="Ôn tập Unit 3"
-                    />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="practice-instructions">Hướng dẫn</Label>
-                    <Textarea
-                      id="practice-instructions"
-                      value={instructions}
-                      onChange={(e) => setInstructions(e.target.value)}
-                    />
-                  </div>
+                    <div className="grid gap-2">
+                      <Label htmlFor="practice-instructions">Hướng dẫn</Label>
+                      <Textarea
+                        id="practice-instructions"
+                        value={instructions}
+                        onChange={(e) => setInstructions(e.target.value)}
+                      />
+                    </div>
+                  </Section>
                   {setup ? (
                     <Button
                       type="submit"
@@ -905,7 +917,7 @@ export function Practice({
                         dụng khi công bố.
                       </p>
                       {classes.length > 0 && (
-                        <>
+                        <Section title="Giao bài cho học sinh" icon={Send}>
                           <div className="grid gap-2">
                             <DateTimeField
                               key={deadlineKey}
@@ -986,7 +998,7 @@ export function Practice({
                             <Send aria-hidden />
                             Công bố bộ đề
                           </Button>
-                        </>
+                        </Section>
                       )}
                     </>
                   )}
@@ -1031,16 +1043,26 @@ export function Practice({
             />
           )
         )}
-        <LibraryFilters
-          practice
-          {...{ classes, search, setSearch, status, setStatus, sort, setSort }}
-          filterClass={initialClass}
-          setFilterClass={(code) => {
-            onClassChange(code);
-            setSelectedClasses(code ? [code] : []);
-            setApproved(false);
-          }}
-        />
+        {hasSets && (
+          <LibraryFilters
+            practice
+            {...{
+              classes,
+              search,
+              setSearch,
+              status,
+              setStatus,
+              sort,
+              setSort,
+            }}
+            filterClass={initialClass}
+            setFilterClass={(code) => {
+              onClassChange(code);
+              setSelectedClasses(code ? [code] : []);
+              setApproved(false);
+            }}
+          />
+        )}
         <div className="grid min-w-0 gap-4">
           {visibleSorted.map((item) => (
             <article
@@ -1075,39 +1097,18 @@ export function Practice({
                         })
                       : "Chưa đặt hạn"
                 }
-                primary={
-                  <div className="grid gap-2">
-                    {item.status === "draft" ? (
-                      <Button
-                        size="lg"
-                        disabled={mutation.isPending}
-                        onClick={() => openDraft(item)}
-                      >
-                        Chỉnh sửa bản nháp
-                      </Button>
-                    ) : (
-                      <Button size="lg" onClick={() => go(String(item.id))}>
-                        <Users aria-hidden />
-                        Chi tiết & quản lý
-                      </Button>
-                    )}
-                    <p className="text-sm text-muted-foreground">
-                      {item.status === "draft"
-                        ? "Kiểm tra đề và chọn lớp trước khi mở ôn."
-                        : "Mở thống kê để xem tiến độ và lượt ôn."}
-                    </p>
-                  </div>
+                onDetail={() =>
+                  item.status === "draft"
+                    ? openDraft(item)
+                    : go(String(item.id))
                 }
+                detailLabel={
+                  item.status === "draft" ? "Chỉnh sửa bản nháp" : "Mở chi tiết"
+                }
+                disabled={item.status === "draft" && mutation.isPending}
               >
-                {item.status !== "draft" && (
-                  <Button
-                    variant="outline"
-                    onClick={() => go(item.id + "/stats")}
-                  >
-                    Thống kê ({item.attempts})
-                  </Button>
-                )}
                 <PracticeActions
+                  compact
                   item={item}
                   base={base}
                   copy={() => copy(item)}
@@ -1117,20 +1118,41 @@ export function Practice({
             </article>
           ))}
           {query.isSuccess && !visible.length && (
-            <Empty role="status" className="min-h-48 border">
-              <EmptyHeader>
-                <EmptyTitle>
-                  {sets.length
-                    ? "Không tìm thấy đề phù hợp."
-                    : "Chưa có đề ôn tập"}
-                </EmptyTitle>
-                <EmptyDescription>
-                  {sets.length
-                    ? "Thử đổi từ khóa, lớp hoặc trạng thái để xem các đề khác."
-                    : "Bạn có thể tạo bản nháp ngay và công bố sau khi có lớp học."}
-                </EmptyDescription>
-              </EmptyHeader>
-            </Empty>
+            <EmptyState
+              kind={hasSets ? "filter" : "practice"}
+              title={
+                hasSets ? "Không tìm thấy đề phù hợp." : "Chưa có đề ôn tập"
+              }
+              description={
+                hasSets
+                  ? "Thử đổi từ khóa, lớp hoặc trạng thái."
+                  : "Bạn có thể tạo bản nháp ngay và công bố sau khi có lớp học."
+              }
+              help={!hasSets && <HelpPanel inline topic="practice" />}
+            >
+              {hasSets ? (
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setFocus("");
+                    setSearch("");
+                    setStatus(0);
+                    if (initialClass) onClassChange("");
+                  }}
+                >
+                  Xóa bộ lọc
+                </Button>
+              ) : (
+                <>
+                  <Button onClick={() => startNewComposer(true)}>
+                    Nhập đề ngay
+                  </Button>
+                  <Button variant="outline" onClick={() => startNewComposer()}>
+                    Soạn thủ công
+                  </Button>
+                </>
+              )}
+            </EmptyState>
           )}
         </div>
         <Button

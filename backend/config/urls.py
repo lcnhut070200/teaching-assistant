@@ -5,26 +5,35 @@ from plans import (
     assessment_reports,
     assessments,
     chatbot,
+    chat_history,
     classroom,
     dashboard,
     exam_export,
     homeroom,
+    help_center,
     paper,
     practice,
     practice_stats,
     question_import,
     reminders,
+    teacher_schedule,
     results,
     views,
 )
 from plans.accounts import session
 from plans.class_access import shared_link
-from plans.class_management import manage_class
+from plans.class_management import archived_detail, manage_class
 from plans.practice_work import practice_attempt
 
 urlpatterns = [
+    path("api/years/<int:start>/schedule/", teacher_schedule.schedule),
+    path("api/years/<int:start>/help/", help_center.catalog),
+    path("api/years/<int:start>/help/<slug:topic>/image/", help_center.illustration),
     path("api/years/<int:start>/classes/", manage_class),
+    path("api/years/<int:start>/classes/archives/<int:roster_id>/", archived_detail),
     path("api/years/<int:start>/chat/", chatbot.chat),
+    path("api/years/<int:start>/chat/archive/", chat_history.archive),
+    path("api/years/<int:start>/chat/upcoming/", chat_history.upcoming),
     path("api/years/<int:start>/chat/inspect/", chatbot.inspect_material),
     path("api/years/<int:start>/calendar/", chatbot.calendar),
     path("api/years/<int:start>/dashboard/", dashboard.overview),

@@ -27,4 +27,12 @@ assert.equal(await page.getByPlaceholder("Tìm theo tên đề…").inputValue()
 console.log(route,width,"passed");
 }
 }
+sets.length = 0;
+for (const route of ["practice", "assessments"]) {
+  await page.goto("http://127.0.0.1:5188/"+route+"?year=2026");
+  const kind = route === "practice" ? "practice" : "exams";
+  await page.locator('[data-slot="empty"][data-kind="'+kind+'"]').waitFor();
+  assert.equal(await page.getByPlaceholder("Tìm theo tên đề…").count(), 0);
+  assert.equal(await page.getByLabel("Sắp xếp đề", {exact:true}).count(), 0);
+}
 } finally {await browser.close()}

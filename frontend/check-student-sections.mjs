@@ -19,6 +19,19 @@ try {
             assignments: [{ id: 1, title: "Bài đọc", prompt: "Nội dung" }],
           },
         });
+      const questions = [
+        "Quả táo trong tiếng Anh là gì?",
+        "Chọn hai từ chỉ trái cây.",
+      ].map((prompt, i) => ({
+        id: i + 1,
+        kind: i ? "multiple_choice" : "single_choice",
+        prompt,
+        points: 1,
+        options: ["Apple", "Orange", "Book", "Chair"].map((text, j) => ({
+          id: j + 1,
+          text,
+        })),
+      }));
       if (path.endsWith("/attempts/"))
         return route.fulfill({
           json: {
@@ -28,7 +41,8 @@ try {
                 title: "Bài kiểm tra",
                 instructions: "",
                 status: "published",
-                questions: [],
+                questions,
+                attempt: { status: "in_progress", attemptNo: 1, answers: [] },
                 clockOffset: 0,
               },
             ],
@@ -55,19 +69,6 @@ try {
             },
           });
         }
-        const questions = [
-          "Quả táo trong tiếng Anh là gì?",
-          "Chọn hai từ chỉ trái cây.",
-        ].map((prompt, i) => ({
-          id: i + 1,
-          kind: i ? "multiple_choice" : "single_choice",
-          prompt,
-          points: 1,
-          options: ["Apple", "Orange", "Book", "Chair"].map((text, j) => ({
-            id: j + 1,
-            text,
-          })),
-        }));
         return route.fulfill({
           json: {
             sets: [
@@ -93,7 +94,9 @@ try {
     if (width === 1280) {
       await page.getByLabel("Tiến độ học tập").getByText("Tổng bài").waitFor();
       assert.equal(
-        await page.getByRole("progressbar", { name: "Tỷ lệ hoàn thành" }).getAttribute("aria-valuenow"),
+        await page
+          .getByRole("progressbar", { name: "Tỷ lệ hoàn thành" })
+          .getAttribute("aria-valuenow"),
         "0",
       );
     }
@@ -104,6 +107,21 @@ try {
       await page.getByText("Bài kiểm tra", { exact: true }).count(),
       1,
     );
+    await page.getByRole("link", { name: "Tiếp tục", exact: true }).click();
+    const next = page.getByRole("button", { name: "Câu tiếp theo" });
+    await next.waitFor();
+    assert.equal(await page.getByText("Chọn hai từ chỉ trái cây.").count(), 0);
+    const apple = page.getByRole("radio", { name: "Apple" });
+    await apple.click();
+    await next.click();
+    await page.getByText("Câu 2 / 2", { exact: false }).waitFor();
+    assert.equal(await apple.count(), 0);
+    assert.equal(await page.getByText("Kiểm tra đáp án").count(), 0);
+    await page.getByRole("button", { name: "Câu trước" }).click();
+    assert(await apple.isChecked());
+    await page.getByRole("button", { name: "Đến câu 2, chưa trả lời" }).click();
+    await page.getByText("Chọn hai từ chỉ trái cây.").waitFor();
+    await page.getByRole("link", { name: /Danh sách đề thi/ }).click();
     await page.getByRole("tab", { name: /Ôn tập/ }).click();
     await page.getByText("Bài ôn", { exact: true }).waitFor();
     assert.equal(
@@ -119,12 +137,10 @@ try {
         name + " " + width,
       );
       if (width === 1280 && process.argv.includes("--screenshots"))
-        await page
-          .locator("main")
-          .screenshot({
-            path: "docs/user-guide/screenshots/" + name + ".png",
-            animations: "disabled",
-          });
+        await page.locator("main").screenshot({
+          path: "docs/user-guide/screenshots/" + name + ".png",
+          animations: "disabled",
+        });
     };
     const click = (name) =>
       page.getByRole("button", { name, exact: true }).click();
@@ -133,13 +149,13 @@ try {
     await page.getByText("Câu 1 / 2", { exact: false }).waitFor();
     assert.equal(await page.getByRole("tab").count(), 0);
     assert.equal(await page.getByText("Chọn hai từ chỉ trái cây.").count(), 0);
-    await page.getByRole("radio", { name:"Book" }).click();
+    await page.getByRole("radio", { name: "Book" }).click();
     await click("Kiểm tra đáp án");
     await page.getByText("Chưa chính xác", { exact: true }).waitFor();
     await shot("student-feedback");
     await click("Câu tiếp theo");
-    await page.getByRole("checkbox", { name:"Apple" }).click();
-    await page.getByRole("checkbox", { name:"Orange" }).click();
+    await page.getByRole("checkbox", { name: "Apple" }).click();
+    await page.getByRole("checkbox", { name: "Orange" }).click();
     await click("Kiểm tra đáp án");
     await page.getByText("Chính xác", { exact: true }).waitFor();
     await page.getByRole("button", { name: "Nộp lượt luyện tập" }).waitFor();

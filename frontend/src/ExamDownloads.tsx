@@ -1,3 +1,5 @@
+import { Section } from "./components/shared/Section";
+import { FileDown } from "lucide-react";
 import { Download, FileText } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { Button } from "./components/ui/button";
@@ -57,8 +59,7 @@ export function ExamDownloads({ base, classCode, id, mode }: Props) {
   return (
     <div className="grid min-w-0 gap-3">
       {mode !== "scores" && (
-        <>
-          <h3 className="font-semibold">Tải đề gốc</h3>
+        <Section title="Tải đề gốc" icon={FileDown} summary="PDF · Word">
           <div className="grid gap-3 md:grid-cols-2">
             {(["pdf", "docx"] as const).map((format) => {
               const label = format === "pdf" ? "PDF" : "Word";
@@ -96,7 +97,7 @@ export function ExamDownloads({ base, classCode, id, mode }: Props) {
               );
             })}
           </div>
-        </>
+        </Section>
       )}
       {mode !== "original" && classCode && (
         <Button

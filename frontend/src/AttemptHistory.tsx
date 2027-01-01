@@ -1,3 +1,5 @@
+import { Section } from "./components/shared/Section";
+import { History } from "lucide-react";
 import { Badge } from "./components/ui/badge";
 
 export type AttemptSummary = {
@@ -28,8 +30,12 @@ export function AttemptHistory({
       ? latest.score - first.score
       : null;
   return (
-    <section className="grid min-w-0 gap-3" aria-label="Lịch sử làm bài">
-      <h3 className="font-semibold">Lịch sử làm bài · {history.length} lượt</h3>
+    <Section
+      title="Lịch sử làm bài"
+      summary={history.length + " lượt"}
+      level={3}
+      icon={History}
+    >
       {delta !== null && (
         <p className="text-sm">
           {delta === 0
@@ -78,6 +84,6 @@ export function AttemptHistory({
           </li>
         ))}
       </ol>
-    </section>
+    </Section>
   );
 }

@@ -1,3 +1,9 @@
+import { usePageTitle } from "./usePageTitle";
+import { Section } from "./components/shared/Section";
+import { UsersRound } from "lucide-react";
+import { WeeklyCalendar } from "./WeeklyCalendar";
+import { EmptyState } from "./components/shared/EmptyState";
+import { HelpPanel } from "./HelpCenter";
 import { pageTabs, SearchField } from "./components/layout/PageChrome";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "./components/ui/tabs";
 import { useState } from "react";
@@ -28,7 +34,7 @@ import { Button, buttonVariants } from "./components/ui/button";
 import { Input } from "./components/ui/input";
 import { Label } from "./components/ui/label";
 import { Checkbox } from "./components/ui/checkbox";
-import { Card, CardContent, CardHeader, CardTitle } from "./components/ui/card";
+
 import {
   Table,
   TableBody,
@@ -42,7 +48,8 @@ import { Assignments } from "./Assignments";
 import { Choice } from "./Schedule";
 import { FileUploader } from "./components/shared/FileUploader";
 import { visit } from "./routes";
-import { ClassSharing } from "./ClassSharing";
+import { StudentLink } from "./StudentLink";
+import { TaskShare } from "./TaskShare";
 import { PageHeader } from "./components/layout/PageChrome";
 
 type Student = { code: string; name: string; group: string };
@@ -59,8 +66,18 @@ type Row = Student & {
   issues: string[];
   warnings: string[];
 };
-type Preview = { rows: Row[]; token: string };
-type Data = { students: Student[]; version: number; canUndo: boolean };
+type Preview = {
+  sheet?: string;
+  rows: Row[];
+  token: string;
+  header?: number;
+  columns?: { name: string; code?: string; group?: string };
+};
+type Data = {
+  students: (Student & { id: number })[];
+  version: number;
+  canUndo: boolean;
+};
 const empty = { code: "", name: "", group: "" };
 
 export function StudentRosterManager({
@@ -84,7 +101,9 @@ export function StudentRosterManager({
     <section className="grid min-w-0 gap-5">
       <PageHeader
         breadcrumb={["Trang chủ", "Lớp học", "Quản lý lớp học"]}
-        title="Quản lý lớp học"
+        title={
+          classCode ? "Quản lý lớp học · Lớp " + classCode : "Quản lý lớp học"
+        }
         actions={
           classCode && (
             <Choice
@@ -99,30 +118,35 @@ export function StudentRosterManager({
       {classCode ? (
         <ClassRoster
           key={classCode}
+          classes={classes}
           base={base}
           classCode={classCode}
           onOpenPractice={onOpenPractice}
           onOpenPicker={onOpenPicker}
         />
       ) : (
-        <Notice tone="info" title="Chưa có lớp học">
-          Tạo lớp trước khi thêm học sinh hoặc nhập danh sách Excel.
-          <Button variant="link" onClick={onSetup}>
-            Năm học
-          </Button>
-        </Notice>
+        <EmptyState
+          kind="classes"
+          title="Chưa có lớp học"
+          description="Tạo lớp trước khi thêm học sinh hoặc nhập danh sách Excel."
+          help={<HelpPanel inline topic="classes" />}
+        >
+          <Button onClick={onSetup}>Năm học</Button>
+        </EmptyState>
       )}
     </section>
   );
 }
 
 function ClassRoster({
+  classes,
   base,
   classCode,
   onOpenPractice,
   onOpenPicker,
 }: {
   base: string;
+  classes: string[];
   classCode: string;
   onOpenPractice?: () => void;
   onOpenPicker?: () => void;
@@ -135,6 +159,14 @@ function ClassRoster({
     gcTime: 0,
   });
   const [files, setFiles] = useState<File[]>([]);
+  const [sheets, setSheets] = useState<string[]>([]);
+  const [sheet, setSheet] = useState("");
+  function changeFile(next: File[]) {
+    setFiles(next);
+    setSheets([]);
+    setSheet("");
+    setError("");
+  }
   const [student, setStudent] = useState(empty);
   const [manual, setManual] = useState(false);
   const [edit, setEdit] = useState(false);
@@ -148,14 +180,37 @@ function ClassRoster({
   const [pending, setPending] = useState<"undo" | "clear">();
   const [section, setSection] = useState(() => {
     const value = new URL(location.href).searchParams.get("section");
-    return ["roster", "assign"].includes(value ?? "") ? value! : "roster";
+    return ["roster", "assign", "schedule"].includes(value ?? "")
+      ? value!
+      : "roster";
   });
-  const [search, setSearch] = useState("");
+  const tabTitle =
+    section === "assign"
+      ? "Bài tập"
+      : section === "schedule"
+        ? "Thời khóa biểu"
+        : "Học sinh";
+  usePageTitle(tabTitle + " lớp " + classCode);
+  const [focusId, focus] = useState(() => {
+    const match = /^#student-(\d+)$/.exec(location.hash);
+    return match ? Number(match[1]) : undefined;
+  });
+  const [search, updateSearch] = useState("");
+  function setSearch(value: string) {
+    if (focusId) {
+      focus(undefined);
+      const url = new URL(location.href);
+      url.hash = "";
+      visit(url, true);
+    }
+    updateSearch(value);
+  }
   const [editing, setEditing] = useState(false);
   function selectTab(value: string) {
     setSection(value);
     const url = new URL(location.href);
     url.searchParams.set("section", value);
+    url.searchParams.delete("links");
     visit(url);
   }
   const [removal, setRemoval] = useState<{
@@ -185,10 +240,12 @@ function ClassRoster({
     reset();
     setEditing(true);
     setManual(next);
-    setStudent(item ?? empty);
+    setStudent(
+      item ? { code: item.code, name: item.name, group: item.group } : empty,
+    );
     setEdit(!!item);
     setReplace(false);
-    setFiles([]);
+    changeFile([]);
   }
   async function submit(
     action: "preview" | "confirm" | "undo" | "clear" | "remove",
@@ -207,9 +264,21 @@ function ClassRoster({
         if (manual) {
           Object.entries(student).forEach(([key, value]) => b.set(key, value));
           if (edit) b.set("edit", "1");
-        } else b.set("file", files[0]);
-        const result = await api<Preview>(path, b);
+        } else {
+          if (!files.length || (sheets.length && !sheet)) return;
+          b.set("file", files[0]);
+          if (sheet) b.set("sheet", sheet);
+        }
+        const result = await api<Preview | { sheets: string[] }>(path, b);
         setApproved(false);
+        if ("sheets" in result) {
+          setSheets(result.sheets);
+          const matches = result.sheets.filter(
+            (name) => name.trim().toUpperCase() === classCode.toUpperCase(),
+          );
+          setSheet(matches.length === 1 ? matches[0] : "");
+          return;
+        }
         setPreview(result);
         return;
       }
@@ -251,7 +320,9 @@ function ClassRoster({
       .replaceAll("đ", "d");
   const term = normalize(search.trim());
   const filtered = data.students.filter((s) =>
-    normalize([s.name, s.code, s.group].join(" ")).includes(term),
+    focusId
+      ? s.id === focusId
+      : normalize([s.name, s.code, s.group].join(" ")).includes(term),
   );
   const problems =
     preview?.rows.filter((r) => r.issues.length || r.warnings?.length) ?? [];
@@ -262,27 +333,17 @@ function ClassRoster({
       <Tabs value={section} onValueChange={selectTab} className="min-w-0 gap-4">
         <TabsList
           aria-label={"Quản lý lớp " + classCode}
-          className={pageTabs + " grid-cols-2"}
+          className={pageTabs + " grid-cols-3"}
         >
           <TabsTrigger value="roster">Học sinh</TabsTrigger>
           <TabsTrigger value="assign">Bài tập</TabsTrigger>
+          <TabsTrigger value="schedule">Thời khóa biểu</TabsTrigger>
         </TabsList>
         <TabsContent
           value="roster"
           keepMounted
           className="grid min-w-0 gap-4 [&[hidden]]:hidden"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-semibold text-lg">
-              Lớp {classCode} · {data.students.length} học sinh
-            </h2>
-            {onOpenPicker && data.students.length > 0 && (
-              <Button variant="outline" onClick={onOpenPicker}>
-                <Shuffle aria-hidden /> Gọi học sinh
-              </Button>
-            )}
-          </div>
-
           <Dialog
             open={!!removal}
             onOpenChange={(open) => {
@@ -337,6 +398,7 @@ function ClassRoster({
             }}
           >
             <DialogContent
+              mobileFull
               showCloseButton={!busy}
               className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl"
             >
@@ -374,6 +436,35 @@ function ClassRoster({
                         .map(([title, n]) => title + " " + n)
                         .join(" · ")}
                     </p>
+                    {preview.columns && (
+                      <div className="grid gap-1 text-sm text-muted-foreground">
+                        <p>
+                          {preview.sheet && (
+                            <strong>
+                              Trang tính “{preview.sheet}” → Lớp {classCode}{" "}
+                              ·{" "}
+                            </strong>
+                          )}
+                          Tiêu đề dòng {preview.header} · Họ tên ở cột{" "}
+                          {preview.columns.name}
+                          {preview.columns.code &&
+                            " · Mã HS ở cột " + preview.columns.code}
+                          {preview.columns.group &&
+                            " · Nhóm ở cột " + preview.columns.group}
+                          . Các cột khác được bỏ qua.
+                        </p>
+                        {!preview.columns.code && (
+                          <Notice
+                            tone="warning"
+                            title="Không tìm thấy cột mã học sinh"
+                          >
+                            Mỗi dòng sẽ được cấp mã mới. Nếu đang cập nhật lớp,
+                            hãy kiểm tra mã để tránh thêm trùng hoặc loại nhầm
+                            học sinh.
+                          </Notice>
+                        )}
+                      </div>
+                    )}
                     {!preview.token && (
                       <Notice tone="error" title="Chưa thể nhập danh sách">
                         Sửa các dòng có lỗi rồi xem trước lại. Chưa có thay đổi
@@ -516,10 +607,12 @@ function ClassRoster({
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <p className="text-sm text-muted-foreground">
                             Chỉ tải lên khi đã được phép và có đủ sự đồng ý cần
-                            thiết. Tối đa 500 học sinh. Chỉ nhập họ tên, mã học
-                            sinh và nhóm. Không nhập ngày sinh, địa chỉ hoặc
-                            định danh cá nhân. Định dạng mã là văn bản để giữ số
-                            0 ở đầu.
+                            thiết. Với tệp nhiều trang, chọn một trang sau khi
+                            nhấn Xem trước. Tối đa 500 học sinh mỗi lần nhập.
+                            Cần cột Họ và tên trong 20 dòng đầu. Mã học sinh và
+                            Nhóm là tùy chọn. Hệ thống tự tạo mã nếu thiếu và bỏ
+                            qua các cột khác. Nên bỏ dữ liệu nhạy cảm trước khi
+                            tải lên. Đặt mã ở dạng văn bản để giữ số 0 đầu.
                           </p>
                           <a
                             href={"/api/" + path + "&template=1"}
@@ -534,9 +627,41 @@ function ClassRoster({
                           maxMB={5}
                           label="Danh sách Excel"
                           files={files}
-                          onFilesChange={setFiles}
+                          onFilesChange={changeFile}
                           busy={busy}
                         />
+                        {sheets.length > 0 && (
+                          <div className="grid min-w-0 gap-2">
+                            <Label htmlFor="roster-sheet">
+                              Trang tính cho lớp {classCode}
+                            </Label>
+                            <Choice
+                              id="roster-sheet"
+                              label="Trang tính"
+                              className="w-full min-w-0"
+                              options={["Chọn trang tính…", ...sheets]}
+                              value={sheets.indexOf(sheet) + 1}
+                              disabled={busy}
+                              change={(i) => {
+                                setSheet(sheets[i - 1] ?? "");
+                                setError("");
+                              }}
+                            />
+                            <p
+                              role="status"
+                              className="text-sm text-muted-foreground"
+                            >
+                              Tìm thấy {sheets.length} trang tính.{" "}
+                              {sheet
+                                ? "Nhấn Xem trước để kiểm tra trang “" +
+                                  sheet +
+                                  "” trước khi nhập vào lớp " +
+                                  classCode +
+                                  "."
+                                : "Chọn một trang để xem trước. Các trang khác sẽ được bỏ qua."}
+                            </p>
+                          </div>
+                        )}
                         {data.students.length > 0 && (
                           <Label>
                             <Checkbox
@@ -553,7 +678,11 @@ function ClassRoster({
                     )}
                     <Button
                       className="w-fit"
-                      disabled={busy || (!manual && !files.length)}
+                      disabled={
+                        busy ||
+                        (!manual &&
+                          (!files.length || (sheets.length > 0 && !sheet)))
+                      }
                       type="submit"
                     >
                       {busy ? "Đang kiểm tra…" : "Xem trước"}
@@ -563,202 +692,239 @@ function ClassRoster({
               </div>
             </DialogContent>
           </Dialog>
-          <Card className="min-w-0">
-            <CardHeader className="flex flex-wrap items-center justify-between gap-3">
-              <CardTitle>Danh sách học sinh</CardTitle>
-              {!preview && (
-                <div className="grid w-full grid-cols-1 gap-2 min-[380px]:grid-cols-2 sm:flex sm:w-auto sm:flex-wrap sm:justify-end">
-                  <Button disabled={busy} onClick={() => switchMode(false)}>
-                    Nhập từ Excel
+          <Section
+            title="Danh sách học sinh"
+            icon={UsersRound}
+            summary={`${data.students.length} học sinh`}
+          >
+            {!preview && (
+              <div className="grid w-full grid-cols-1 gap-2 min-[380px]:grid-cols-2 sm:flex sm:flex-wrap">
+                {onOpenPicker && data.students.length > 0 && (
+                  <Button variant="outline" onClick={onOpenPicker}>
+                    <Shuffle aria-hidden /> Gọi học sinh
+                  </Button>
+                )}
+                <Button disabled={busy} onClick={() => switchMode(false)}>
+                  Nhập từ Excel
+                </Button>
+                <Button
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => switchMode(true)}
+                >
+                  Thêm học sinh
+                </Button>
+                {data.students.length > 0 && (
+                  <a
+                    className={buttonVariants({
+                      variant: "outline",
+                      className: "max-sm:w-full",
+                    })}
+                    href={"/api/" + path + "&xlsx=1"}
+                    download
+                  >
+                    <Download aria-hidden />
+                    Tải danh sách Excel
+                  </a>
+                )}
+                <TaskShare
+                  key={data.version}
+                  kind="class"
+                  code={classCode}
+                  base={base}
+                  title={"Lớp " + classCode}
+                  triggerLabel="Chia sẻ lớp"
+                />
+                {(data.canUndo || data.students.length > 0) && (
+                  <Popover open={toolsOpen} onOpenChange={setToolsOpen}>
+                    <PopoverTrigger
+                      render={<Button variant="outline" disabled={busy} />}
+                    >
+                      <Ellipsis aria-hidden /> Thao tác khác
+                    </PopoverTrigger>
+                    <PopoverContent
+                      align="end"
+                      aria-label="Thao tác với danh sách"
+                      className="w-52 gap-1"
+                    >
+                      {data.canUndo && (
+                        <Button
+                          variant="ghost"
+                          className="justify-start"
+                          onClick={() => {
+                            reset();
+                            setPending("undo");
+                          }}
+                        >
+                          <Undo2 aria-hidden />
+                          Hoàn tác
+                        </Button>
+                      )}
+                      {data.students.length > 0 && (
+                        <Button
+                          variant="destructive"
+                          className="justify-start"
+                          onClick={() => {
+                            reset();
+                            setPending("clear");
+                          }}
+                        >
+                          <Trash2 aria-hidden />
+                          Xóa danh sách
+                        </Button>
+                      )}
+                    </PopoverContent>
+                  </Popover>
+                )}
+              </div>
+            )}
+
+            <Dialog
+              open={!!pending}
+              onOpenChange={(open) => {
+                if (!open && !busy) reset();
+              }}
+            >
+              <DialogContent showCloseButton={!busy}>
+                <DialogHeader>
+                  <DialogTitle>
+                    {pending === "clear"
+                      ? "Xóa danh sách lớp " + classCode + "?"
+                      : "Hoàn tác thay đổi danh sách lớp " + classCode + "?"}
+                  </DialogTitle>
+                  <DialogDescription>
+                    {pending === "clear"
+                      ? "Bạn sẽ xóa vĩnh viễn danh sách " +
+                        data.students.length +
+                        " học sinh, bài tập và mọi bài nộp của lớp này. Không thể hoàn tác."
+                      : "Danh sách sẽ trở về trước lần thay đổi gần nhất. Liên kết sẽ đổi và bài nộp của học sinh mới thêm sẽ bị xóa."}
+                  </DialogDescription>
+                </DialogHeader>
+                {error && (
+                  <Notice tone="error" title="Không thể cập nhật danh sách">
+                    {error}
+                  </Notice>
+                )}
+                <DialogFooter>
+                  <Button variant="outline" disabled={busy} onClick={reset}>
+                    Hủy
                   </Button>
                   <Button
-                    variant="outline"
+                    variant={pending === "clear" ? "destructive" : "default"}
                     disabled={busy}
-                    onClick={() => switchMode(true)}
+                    onClick={() => pending && submit(pending)}
                   >
-                    Thêm học sinh
+                    {pending === "clear" ? "Xóa vĩnh viễn" : "Xác nhận"}
                   </Button>
-                  {data.students.length > 0 && (
-                    <a
-                      className={buttonVariants({
-                        variant: "outline",
-                        className: "max-sm:w-full",
-                      })}
-                      href={"/api/" + path + "&xlsx=1"}
-                      download
-                    >
-                      <Download aria-hidden />
-                      Tải danh sách Excel
-                    </a>
-                  )}
-                  {(data.canUndo || data.students.length > 0) && (
-                    <Popover open={toolsOpen} onOpenChange={setToolsOpen}>
-                      <PopoverTrigger
-                        render={<Button variant="outline" disabled={busy} />}
-                      >
-                        <Ellipsis aria-hidden /> Thao tác khác
-                      </PopoverTrigger>
-                      <PopoverContent
-                        align="end"
-                        aria-label="Thao tác với danh sách"
-                        className="w-52 gap-1"
-                      >
-                        {data.canUndo && (
-                          <Button
-                            variant="ghost"
-                            className="justify-start"
-                            onClick={() => {
-                              reset();
-                              setPending("undo");
-                            }}
-                          >
-                            <Undo2 aria-hidden />
-                            Hoàn tác
-                          </Button>
-                        )}
-                        {data.students.length > 0 && (
-                          <Button
-                            variant="destructive"
-                            className="justify-start"
-                            onClick={() => {
-                              reset();
-                              setPending("clear");
-                            }}
-                          >
-                            <Trash2 aria-hidden />
-                            Xóa danh sách
-                          </Button>
-                        )}
-                      </PopoverContent>
-                    </Popover>
-                  )}
-                </div>
-              )}
-            </CardHeader>
-            <CardContent className="grid min-w-0 gap-2">
-              <Dialog
-                open={!!pending}
-                onOpenChange={(open) => {
-                  if (!open && !busy) reset();
-                }}
-              >
-                <DialogContent showCloseButton={!busy}>
-                  <DialogHeader>
-                    <DialogTitle>
-                      {pending === "clear"
-                        ? "Xóa danh sách lớp " + classCode + "?"
-                        : "Hoàn tác thay đổi danh sách lớp " + classCode + "?"}
-                    </DialogTitle>
-                    <DialogDescription>
-                      {pending === "clear"
-                        ? "Bạn sẽ xóa vĩnh viễn danh sách " +
-                          data.students.length +
-                          " học sinh, bài tập và mọi bài nộp của lớp này. Không thể hoàn tác."
-                        : "Danh sách sẽ trở về trước lần thay đổi gần nhất. Liên kết sẽ đổi và bài nộp của học sinh mới thêm sẽ bị xóa."}
-                    </DialogDescription>
-                  </DialogHeader>
-                  {error && (
-                    <Notice tone="error" title="Không thể cập nhật danh sách">
-                      {error}
-                    </Notice>
-                  )}
-                  <DialogFooter>
-                    <Button variant="outline" disabled={busy} onClick={reset}>
-                      Hủy
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+            {data.students.length ? (
+              <>
+                {focusId && (
+                  <Button variant="link" onClick={() => setSearch("")}>
+                    Xem cả lớp
+                  </Button>
+                )}
+                <SearchField
+                  aria-label="Tìm học sinh"
+                  placeholder="Tìm theo tên, mã học sinh hoặc nhóm…"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+                {filtered.length === 0 && (
+                  <EmptyState
+                    compact
+                    kind="filter"
+                    title="Không tìm thấy học sinh."
+                  >
+                    <Button variant="outline" onClick={() => setSearch("")}>
+                      Xóa tìm kiếm
                     </Button>
-                    <Button
-                      variant={pending === "clear" ? "destructive" : "default"}
-                      disabled={busy}
-                      onClick={() => pending && submit(pending)}
+                  </EmptyState>
+                )}
+                <ul className="max-h-96 divide-y overflow-auto">
+                  {filtered.map((s) => (
+                    <li
+                      ref={
+                        focusId === s.id
+                          ? (row) => {
+                              row?.scrollIntoView({ block: "center" });
+                            }
+                          : undefined
+                      }
+                      id={"student-" + s.id}
+                      key={s.code}
+                      className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
                     >
-                      {pending === "clear" ? "Xóa vĩnh viễn" : "Xác nhận"}
-                    </Button>
-                  </DialogFooter>
-                </DialogContent>
-              </Dialog>
-              {data.students.length ? (
-                <>
-                  <SearchField
-                    aria-label="Tìm học sinh"
-                    placeholder="Tìm theo tên, mã học sinh hoặc nhóm…"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                  />
-                  {filtered.length === 0 && (
-                    <p role="status">
-                      Không tìm thấy học sinh.{" "}
-                      <Button variant="link" onClick={() => setSearch("")}>
-                        Xóa tìm kiếm
-                      </Button>
-                    </p>
-                  )}
-                  <ul className="max-h-96 divide-y overflow-auto">
-                    {filtered.map((s) => (
-                      <li
-                        key={s.code}
-                        className="flex items-center justify-between gap-2 py-2 text-sm"
-                      >
-                        <div className="wrap-anywhere">
-                          {s.name}
-                          <p className="text-muted-foreground">
-                            {s.code}
-                            {s.group ? " · " + s.group : ""}
-                          </p>
-                        </div>
-                        <div className="flex shrink-0 gap-1">
-                          <Button
-                            variant="ghost"
-                            disabled={busy || !!preview || !!pending}
-                            aria-label={"Sửa " + s.name}
-                            onClick={() => {
-                              switchMode(true, s);
-                            }}
-                          >
-                            <Pencil />
-                            Sửa
-                          </Button>
-                          <Button
-                            variant="destructive"
-                            disabled={busy || !!preview || !!pending}
-                            aria-label={"Xóa " + s.name + " (" + s.code + ")"}
-                            onClick={() => {
-                              setError("");
-                              setRemoval({ student: s, version: data.version });
-                            }}
-                          >
-                            <Trash2 aria-hidden /> Xóa
-                          </Button>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  Chưa có học sinh. Chọn Nhập từ Excel để thêm cả lớp hoặc Thêm
-                  học sinh để nhập từng em.
-                </p>
-              )}
-            </CardContent>
-          </Card>
-          <ClassSharing
-            base={base}
-            classCode={classCode}
-            version={data.version}
-          />
+                      <div className="wrap-anywhere">
+                        {s.name}
+                        <p className="text-muted-foreground">
+                          {s.code}
+                          {s.group ? " · " + s.group : ""}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap gap-1">
+                        <StudentLink
+                          base={base}
+                          code={classCode}
+                          student={s}
+                          disabled={busy || !!preview || !!pending}
+                        />
+                        <Button
+                          variant="ghost"
+                          disabled={busy || !!preview || !!pending}
+                          aria-label={"Sửa " + s.name}
+                          onClick={() => {
+                            switchMode(true, s);
+                          }}
+                        >
+                          <Pencil />
+                          Sửa
+                        </Button>
+                        <Button
+                          variant="destructive"
+                          disabled={busy || !!preview || !!pending}
+                          aria-label={"Xóa " + s.name + " (" + s.code + ")"}
+                          onClick={() => {
+                            setError("");
+                            setRemoval({ student: s, version: data.version });
+                          }}
+                        >
+                          <Trash2 aria-hidden /> Xóa
+                        </Button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : (
+              <EmptyState
+                compact
+                kind="classes"
+                title="Chưa có học sinh."
+                description="Chọn Nhập từ Excel để thêm cả lớp hoặc Thêm học sinh để nhập từng em."
+                help={<HelpPanel inline topic="students" />}
+              />
+            )}
+          </Section>
         </TabsContent>
         <TabsContent value="assign" keepMounted>
-          {!data.students.length && (
-            <Button variant="link" onClick={() => selectTab("roster")}>
-              Quay lại thêm học sinh
-            </Button>
-          )}
           <Assignments
+            onAddStudents={() => selectTab("roster")}
             key={data.version}
             base={base}
             classCode={classCode}
             students={data.students}
             onOpenPractice={onOpenPractice}
+          />
+        </TabsContent>
+        <TabsContent value="schedule">
+          <WeeklyCalendar
+            key={base + classCode}
+            base={base}
+            classes={classes}
+            code={classCode}
           />
         </TabsContent>
       </Tabs>

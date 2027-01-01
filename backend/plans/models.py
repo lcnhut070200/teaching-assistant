@@ -17,6 +17,12 @@ class Invitation(models.Model):
     )
 
 
+class SchoolProfile(models.Model):
+    teacher = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    locality = models.CharField(max_length=150, blank=True)
+    school = models.CharField(max_length=150, blank=True)
+
+
 class AcademicYear(models.Model):
     reserves = models.JSONField(default=dict)
     teacher = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
@@ -32,6 +38,7 @@ class AcademicYear(models.Model):
 
 
 class WeeklyDraft(models.Model):
+    archived_empty = models.BooleanField(default=False, db_default=False)
     holidays = models.JSONField(default=list)
     reserves = models.JSONField(default=list)
     year = models.ForeignKey(AcademicYear, on_delete=models.CASCADE)
@@ -60,6 +67,7 @@ class CalendarEvent(models.Model):
     starts = models.DateField()
     ends = models.DateField(null=True, blank=True)
     class_code = models.CharField(max_length=32, blank=True)
+    archived_roster = models.ForeignKey("StudentRoster", null=True, on_delete=models.CASCADE)
     notes = models.TextField(max_length=2000, blank=True)
     confirmed = models.BooleanField(default=True)
     created = models.DateTimeField(auto_now_add=True)
@@ -127,7 +135,12 @@ class Submission(models.Model):
 
 class StudentRoster(models.Model):
     year = models.ForeignKey(AcademicYear, on_delete=models.CASCADE)
-    class_code = models.CharField(max_length=32)
+    # Only active rosters own a code. NULL frees the code without changing the
+    # identity referenced by pupils, assessments, attempts and attendance.
+    class_code = models.CharField(max_length=32, null=True)
+    archived_code = models.CharField(max_length=32, blank=True, default="", db_default="")
+    archived_at = models.DateTimeField(null=True)
+    archived_schedule = models.JSONField(default=dict, db_default={})
     updated = models.DateTimeField(auto_now=True)
     join_code = models.CharField(max_length=64, unique=True, null=True)
     version = models.PositiveIntegerField(default=0)
@@ -136,6 +149,11 @@ class StudentRoster(models.Model):
         constraints = [
             models.UniqueConstraint(
                 fields=["year", "class_code"], name="unique_student_roster"
+            ),
+            models.CheckConstraint(
+                condition=(models.Q(class_code__isnull=False, archived_code="", archived_at=None)
+                           | (models.Q(class_code__isnull=True) & ~models.Q(archived_code=""))),
+                name="roster_active_or_archived",
             )
         ]
 
@@ -208,6 +226,7 @@ class Assessment(models.Model):
     show_score = models.BooleanField(default=False)
     show_answers = models.BooleanField(default=False)
     score_on_grade = models.BooleanField(default=False)
+    answers_on_grade = models.BooleanField(default=False, db_default=False)
     show_explanations = models.BooleanField(default=True)
     show_feedback = models.BooleanField(default=False)
     require_fullscreen = models.BooleanField(default=False)
@@ -505,6 +524,7 @@ class QuestionDraft(models.Model):
     show_score = models.BooleanField(default=False)
     show_answers = models.BooleanField(default=False)
     score_on_grade = models.BooleanField(default=False)
+    answers_on_grade = models.BooleanField(default=False, db_default=False)
     show_explanations = models.BooleanField(default=True)
     show_feedback = models.BooleanField(default=False)
     require_fullscreen = models.BooleanField(default=False)
@@ -520,7 +540,45 @@ class QuestionDraft(models.Model):
                     dueAt=self.due_at.isoformat() if self.due_at else None,
                     durationMinutes=self.duration_minutes, targetClass=self.target_class,
                     showScore=self.show_score, showAnswers=self.show_answers,
-                    scoreOnGrade=self.score_on_grade, showExplanations=self.show_explanations,
+                    scoreOnGrade=self.score_on_grade, answersOnGrade=self.answers_on_grade,
+                    showExplanations=self.show_explanations,
                     showFeedback=self.show_feedback,
                     requireFullscreen=self.require_fullscreen, blockTabSwitch=self.block_tab_switch,
                     maxViolations=self.max_violations, submitted=0, attempts=0, total=0, submissions=0)
+
+
+class ChatArchive(models.Model):
+    year = models.ForeignKey(AcademicYear, on_delete=models.CASCADE)
+    title = models.CharField(max_length=100)
+    turns = models.JSONField()
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created", "-pk"]
+
+
+class ScheduleActivity(models.Model):
+    """A single date or weekly series, independent of curriculum sequencing."""
+    KINDS = [("training", "Tập huấn"), ("club", "Ngoại khóa"), ("work", "Lao động"),
+             ("arts", "Văn nghệ, thể thao"), ("meeting", "Họp chuyên môn"), ("other", "Khác")]
+    year = models.ForeignKey(AcademicYear, on_delete=models.CASCADE, related_name="activities")
+    rosters = models.ManyToManyField(StudentRoster, blank=True)
+    title = models.CharField(max_length=150)
+    kind = models.CharField(max_length=12, choices=KINDS)
+    starts = models.DateField()
+    until = models.DateField()
+    session = models.PositiveSmallIntegerField()
+    first = models.PositiveSmallIntegerField()
+    last = models.PositiveSmallIntegerField()
+    place = models.CharField(max_length=120, blank=True)
+    notes = models.CharField(max_length=500, blank=True)
+    revision = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=(models.Q(starts__lte=models.F("until"), session__in=[0, 1],
+                                    first__gte=1, first__lte=models.F("last"), last__lte=5)),
+                name="valid_activity_periods",
+            )
+        ]

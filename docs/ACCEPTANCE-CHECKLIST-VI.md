@@ -14,7 +14,7 @@ Checklist này dùng cho một giáo viên nghiệm thu trên dữ liệu mẫu.
 
 - [ ] Khi chưa có lớp, tải mẫu Word, mở hai biểu mẫu nhập đề, lưu và mở lại từng bản nháp.
 - [ ] Kiểm tra Trang chủ hiển thị hoạt động của nhiều lớp kèm mã lớp. Mở báo giảng và kiểm tra các khối trong năm học mà không cần chọn lớp.
-- [ ] Mở **Chấm bài giấy** và chọn một đề đã giao để nhập điểm.
+- [ ] Kiểm tra các lối tắt chỉ dẫn đến những trang đang hoạt động.
 - [ ] Với dữ liệu mẫu, xóa lớp cuối cùng, lưu rồi tải lại. Kiểm tra năm học và ngày bắt đầu vẫn còn.
 
 ## B. Tạo năm học, lớp và học sinh
