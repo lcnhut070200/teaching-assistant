@@ -1,3 +1,4 @@
+import re
 from datetime import date, timedelta
 from functools import wraps
 from json import dumps, loads
@@ -21,6 +22,7 @@ from . import school_calendar as calendar
 from .calendar_rules import (
     END_OF_YEAR,
     required_units,
+    required_packs,
     validate_holidays,
     validate_reserves,
     week_lessons,
@@ -29,6 +31,8 @@ from .class_archives import archive_class, archive_list
 from .curriculum import CurriculumGradeError
 from .models import AcademicYear, Export, Homeroom, Material, StudentRoster, Submission, WeeklyDraft
 from .report import identify
+from .review_materials import ReviewError, review_sequence_conflict, pack_name, starter_matches
+from .combined_report import combined_report
 from .timetable import timetable
 
 
@@ -50,7 +54,7 @@ def private(view):
                 return error("Chưa thiết lập năm học. Hãy chọn ngày bắt đầu tuần 1 và tạo lớp.", 404, field="year")
             if not year.schedule and not year.weeklydraft_set.filter(
                 week=week, archived_empty=False
-            ).exclude(schedule=[]).exists():
+            ).exists():
                 return error(
                     f"Tuần {week} chưa có lịch riêng và năm học chưa có lịch dạy chung. "
                     "Hãy xếp và lưu các tiết dạy trong Thời khóa biểu.",
@@ -156,7 +160,10 @@ def settings(request, year, start):
                 return error("Chọn lớp chủ nhiệm trong danh sách lớp.")
         else:
             rows, targets = timetable(request.POST, allow_unscheduled=True)
-            if not rows:
+            if not rows and not (
+                request.POST.get("clearSchedule") == "1" and current
+                and current.schedule and targets.keys() == current.targets.keys()
+            ):
                 return error("Xếp lịch cho ít nhất một lớp trước khi lưu thời khóa biểu.")
         if "firstMonday" in request.POST:
             raw_first = request.POST["firstMonday"]
@@ -235,9 +242,36 @@ def settings(request, year, start):
         "firstMonday": (year.first_monday.isoformat() if year and year.first_monday else None),
     }
     if year and not year.archived:
-        for grade, key, name in year.material_set.values_list(
-            "grade", "key", "original"
-        ):
+        materials = list(year.material_set.values_list("grade", "key", "original", "curriculum"))
+        curricula = {g: data for g, k, _, data in materials if k == "ppct"}
+        for grade, key, name, curriculum in materials:
+            if key == "starter" and not starter_matches(curricula.get(grade, {}), curriculum):
+                result.setdefault("curriculumWarnings", {})[str(grade)] = (
+                    "Giáo án Starter đã lưu không khớp PPCT mới. Tải lại Starter đúng các bài A, B, C."
+                )
+                continue
+            if grade and key == "ppct" and curriculum:
+                # The library can be populated before any class or schedule exists.
+                reserves = year.reserves.get(str(grade), END_OF_YEAR)
+                weeks = {}
+                packs = {}
+                if review_sequence_conflict(curriculum, grade):
+                    result.setdefault("curriculumWarnings", {})[str(grade)] = (
+                        "PPCT lặp Review 2 sau Unit 15. Tiết 103–105 được ghép theo Review 3. "
+                        "Hãy đối chiếu với Phụ lục 2 trước khi nộp."
+                    )
+                for number in range(1, 36):
+                    lessons = week_lessons(curriculum, number, grade, reserves)
+                    if lessons:
+                        weeks[number] = sorted({lesson[1] for lesson in lessons if lesson[1]})
+                        needed = sorted({r[7]["key"] for r in lessons if len(r) > 7})
+                        if needed:
+                            packs[number] = needed
+                if packs:
+                    result.setdefault("curriculumPacks", {})[str(grade)] = packs
+                result.setdefault("curriculumUnits", {})[str(grade)] = weeks
+            elif grade and curriculum.get("warning"):
+                result.setdefault("materialWarnings", {}).setdefault(str(grade), {})[key] = curriculum["warning"]
             if grade is not None:
                 result["filesByGrade"].setdefault(str(grade), {})[key] = name
             if grade in (4, None):
@@ -306,6 +340,8 @@ def week_schedule(year, grade, drafts):
     draft = drafts.get(grade)
     source = draft or year
     targets = grade_targets(source, grade)
+    if draft and not draft.schedule and draft.targets and not any(draft.targets.values()):
+        targets = draft.targets
     blocked = [
         row
         for g in range(1, 6)
@@ -321,6 +357,9 @@ def week_materials(year):
         "grade", "key", "curriculum"
     ):
         library.setdefault(grade, {})[key] = curriculum
+    for files in library.values():
+        if "starter" in files and not starter_matches(files.get("ppct", {}), files["starter"]):
+            del files["starter"]
     return library
 
 
@@ -338,7 +377,7 @@ def state(year, week, grade=4, legacy=False, *, drafts=None, materials_by_grade=
     )
     holidays = draft.holidays if draft else []
     lessons = week_lessons(library.get("ppct", {}), week, grade, reserves)
-    if not targets or any(n != len(lessons) for n in targets.values()):
+    if not any(targets.values()) or any(n != len(lessons) for n in targets.values()):
         lessons = []
     if legacy:
         # Clients without a grade selector edit the original whole-week form.
@@ -348,6 +387,11 @@ def state(year, week, grade=4, legacy=False, *, drafts=None, materials_by_grade=
     if not draft:
         holidays = opening_break(year, week, rows)
     units = sorted(required_units(grade_slots(rows, grade), lessons, holidays))
+    packs = required_packs(grade_slots(rows, grade), lessons, holidays)
+    missing_packs = sorted(packs - library.keys())
+    warnings = [library[k]["warning"] for k in sorted(packs & library.keys()) if library[k].get("warning")]
+    if any(103 <= r[0] <= 105 for r in lessons) and review_sequence_conflict(library.get("ppct", {}), grade):
+        warnings.append("PPCT lặp Review 2 sau Unit 15. Đang dùng Review 3 cho tiết 103–105 theo thứ tự bài. Kiểm tra lại với Phụ lục 2.")
     base_date = calendar.teaching_monday(year, week)
     # Months with a school break may use a different Monday. Follow the same
     # first saved grade as the preview for newly added grades on legacy weeks.
@@ -365,6 +409,7 @@ def state(year, week, grade=4, legacy=False, *, drafts=None, materials_by_grade=
     )
     return dict(
         week=week,
+        **({"noTeaching": True} if targets and not any(targets.values()) else {}),
         saved=bool(draft),
         customized=customized,
         **({"holidays": holidays} if holidays else {}),
@@ -376,6 +421,8 @@ def state(year, week, grade=4, legacy=False, *, drafts=None, materials_by_grade=
         notes=draft.notes if draft else "",
         lessons=lessons,
         missing=[u for u in units if f"unit-{u}" not in library],
+        missingPacks=missing_packs,
+        **({"materialWarnings": warnings} if warnings else {}),
     )
 
 
@@ -504,8 +551,16 @@ def overview(request, year, start, week):
             quotas[grade] = grade_targets(year, grade)
             if not quotas[grade]:
                 raise ValueError("Khối này không còn trong lịch năm học.")
+        # A zero teaching week retains class membership and prior export history.
+        skipped = read_json(data.get("noTeachingGrades", "[]"), "Kiểm tra khối không dạy.")
+        if not isinstance(skipped, list) or any(
+            type(g) is not int or g not in quotas or g in refresh for g in skipped
+        ):
+            raise ValueError("Kiểm tra khối không dạy.")
+        for grade in skipped:
+            quotas[grade] = dict.fromkeys(quotas[grade], 0)
         expected = {cls: n for group in quotas.values() for cls, n in group.items()}
-        rows, _ = timetable(data, expected)
+        rows, _ = timetable(data, expected, allow_unscheduled=True)
         holidays = (
             validate_holidays(read_json(data["holidays"], "Kiểm tra tiết nghỉ."), rows)
             if "holidays" in data
@@ -558,6 +613,9 @@ def overview(request, year, start, week):
             units = required_units(
                 annual["schedule"], annual["lessons"], plan.get("holidays", [])
             )
+            annual["missingPacks"] = sorted(required_packs(
+                annual["schedule"], annual["lessons"], plan.get("holidays", [])
+            ) - library.get(grade, {}).keys())
             annual["missing"] = sorted(
                 u for u in units if f"unit-{u}" not in library.get(grade, {})
             )
@@ -570,7 +628,7 @@ def overview(request, year, start, week):
         ):
             plans[grade]["annual"] = {
                 key: annual[key]
-                for key in ("targets", "schedule", "lessons", "missing", "reserves")
+                for key in ("targets", "schedule", "lessons", "missing", "reserves", "holidays", "missingPacks", "materialWarnings")
                 if key in annual
             }
     return JsonResponse({"plans": plans})
@@ -637,16 +695,28 @@ def materials(request, year, start):
     is_word = content.startswith(b"PK\x03\x04")
     if kind != "template" and (ext == ".docx") != is_word:
         return error("Nội dung tệp không khớp với định dạng đã chọn.")
+    starter_file = kind == "unit" and re.search(r"(?<![a-z0-9])starter(?![a-z])", upload.name, re.I)
+    if kind == "unit" and not is_word and (starter_file or re.match(r"^(review|fun[ _-]*time)\b", upload.name, re.I)):
+        return error("Hãy tải giáo án Starter, Review hoặc Fun time dưới dạng Word (.docx).")
     try:
         key, curriculum = identify(kind, content, grade)
-    except CurriculumGradeError as exc:
+    except (CurriculumGradeError, ReviewError) as exc:
         return error(str(exc))
     except Exception:
+        if starter_file:
+            return error("Không đọc được giáo án Starter. Kiểm tra tiêu đề Starter, ba phần A, B, C và I. OBJECTIVES.")
         return error(
             "Không đọc được mẫu Word. Kiểm tra bảng lịch và vùng giáo án."
             if kind == "template"
             else f"Không đọc được tài liệu khối {grade}. Kiểm tra tệp Word/PDF và cấu trúc Unit, Lesson, Activity."
         )
+    if starter_file and key != "starter":
+        actual = key.replace("unit-", "Unit ") if key.startswith("unit-") else pack_name(key, grade)
+        return error(f"Tệp Starter chứa {actual}. Hãy chọn đúng giáo án Starter đủ ba phần A, B, C.")
+    if key == "starter" and year:
+        ppct = year.material_set.filter(grade=grade, key="ppct").values_list("curriculum", flat=True).first()
+        if ppct and not starter_matches(ppct, curriculum):
+            return error("Tên bài Starter A, B, C không khớp với PPCT. Kiểm tra khối và phiên bản sách.")
     # A validated upload may start the library before the timetable exists.
     if not year:
         year, _ = AcademicYear.objects.get_or_create(
@@ -670,14 +740,16 @@ def snapshot(year, data, mode, grade=4, *, paths=None, activities=False):
     if paths is None:
         sources = year.material_set.filter(Q(grade=grade) | Q(grade__isnull=True))
         paths = dict(sources.values_list("key", "source"))
-    units = required_units(data["schedule"], data["lessons"], data.get("holidays", []))
+    schedule = sorted(grade_slots(data["schedule"], grade))
+    units = required_units(schedule, data["lessons"], data.get("holidays", []))
     keys = {"ppct", *(f"unit-{unit}" for unit in units)}
+    keys.update(required_packs(schedule, data["lessons"], data.get("holidays", [])))
     if mode == "template":
         keys.add("template")
     selected = dict(
         data,
         # Lesson numbering and the report end date follow calendar order.
-        schedule=sorted(grade_slots(data["schedule"], grade)),
+        schedule=schedule,
         targets={c: n for c, n in data["targets"].items() if c.startswith(str(grade))},
         monday=data["monday"].isoformat(),
     )
@@ -697,7 +769,7 @@ def snapshot(year, data, mode, grade=4, *, paths=None, activities=False):
         grade=grade,
         data=selected,
         mode=mode,
-        **({"layout": "full-week-school-header-v3"} if mode == "default" else {}),
+        layout="full-week-school-header-v7" if mode == "default" else "school-lessons-v6",
         paths={k: paths[k] for k in keys if k in paths},
         start=year.start,
         **report_labels(year, use_profile=mode == "default"),
@@ -880,6 +952,8 @@ def exports(request, year, start, week):
     mode = request.POST.get("mode")
     if mode not in ("default", "template"):
         return error("Kiểm tra loại mẫu Word.")
+    if data["missingPacks"]:
+        return error("Bổ sung giáo án " + ", ".join(pack_name(k, grade) for k in data["missingPacks"]) + " trong PPCT và giáo án.")
     if not data["lessons"] or data["missing"]:
         return error("Kiểm tra lịch và bổ sung đủ tài liệu trước khi xuất.")
     check_conflicts(data["schedule"], data["blocked"])
@@ -917,9 +991,39 @@ def exports(request, year, start, week):
     return JsonResponse({"id": job.pk, "url": f"/api/exports/{job.pk}/"}, status=202)
 
 
+def weekly_download(snapshots, start, week):
+    try:
+        result = combined_report(snapshots)
+    except FileNotFoundError:
+        return error("Không tìm thấy tài liệu. Hãy kiểm tra lại trong Tài liệu.", 404)
+    return FileResponse(result, as_attachment=True, filename=f"Bao-giang-{start}-Tuan-{week}.docx")
+
+
 @private
 @require_http_methods(["POST"])
 def archive(request, year, start, week):
+    if request.POST.get("format") == "weekly":
+        mode = request.POST.get("mode")
+        if mode not in ("default", "template"):
+            return error("Kiểm tra loại mẫu Word.")
+        drafts = week_drafts(year, week)
+        grades = sorted(g for g in {int(c[0]) for c in scheduled_targets(year)} | drafts.keys()
+                        if g not in drafts or any(drafts[g].targets.values()))
+        if not grades or read_json(request.POST.get("grades", ""), "Kiểm tra các khối.") != grades:
+            return error("Danh sách khối đã thay đổi. Hãy tải lại trang.", 409)
+        library = week_materials(year)
+        reports = []
+        for grade in grades:
+            data = state(year, week, grade, drafts=drafts, materials_by_grade=library)
+            if not data["schedule"] or not data["lessons"] or data["missing"] or data["missingPacks"]:
+                return error(f"Khối {grade} cần đủ lịch, PPCT và giáo án trước khi tải cả tuần.")
+            check_conflicts(data["schedule"], data["blocked"])
+            frozen = snapshot(year, data, mode, grade, activities=request.POST.get("activities") == "1")
+            if mode == "template" and "template" not in frozen["paths"]:
+                return error("Chưa có mẫu Word.")
+            reports.append(frozen)
+        return weekly_download(reports, start, week)
+
     ids = read_json(request.POST.get("ids", ""), "Chọn các bản xuất cần tải.")
     if (
         not isinstance(ids, list)
@@ -951,9 +1055,11 @@ def archive(request, year, start, week):
         latest = next((item.pk for item, current in history if current), None)
         if latest != job.pk:
             return error(
-                f"Bản xuất khối {grade} đã thay đổi. Hãy kiểm tra lại trước khi tải ZIP.",
+                f"Bản xuất khối {grade} đã thay đổi. Hãy kiểm tra lại trước khi tải.",
                 409,
             )
+    if request.POST.get("format") == "docx":
+        return weekly_download([job.snapshot for job in jobs.values()], start, week)
     # DOCX is already compressed. Spill large archives to disk and stream each
     # source directly to its ZIP entry without buffering every report in memory.
     stream = SpooledTemporaryFile(max_size=8 * 1024 * 1024)

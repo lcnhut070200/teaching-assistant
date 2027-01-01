@@ -29,7 +29,15 @@ DATABASES = {"default": {
 }}
 EXPORT_INLINE = os.getenv("EXPORT_INLINE") == "1"
 CLOUD_RUN_APP = os.getenv("CLOUD_RUN_APP") == "1"
+ADMIN_PROXY_SECRET = os.environ.get("ADMIN_PROXY_SECRET", "")
+LOCAL_ADMIN_HOST = DEBUG and os.getenv("LOCAL_ADMIN_HOST") == "1"
+if LOCAL_ADMIN_HOST:
+    ALLOWED_HOSTS = [*ALLOWED_HOSTS, "admin.localhost"]
 if CLOUD_RUN_APP:
+    if len(ADMIN_PROXY_SECRET) < 32 or not ADMIN_PROXY_SECRET.isascii():
+        raise ImproperlyConfigured("Configure ADMIN_PROXY_SECRET before serving the admin site.")
+    SESSION_COOKIE_NAME = "__Host-sessionid"
+    CSRF_COOKIE_NAME = "__Host-csrftoken"
     MIDDLEWARE.insert(2, "config.frontend.FrontendMiddleware")
     WHITENOISE_ROOT = BASE_DIR / "dist"
     WHITENOISE_INDEX_FILE = True
@@ -89,7 +97,7 @@ if os.getenv("S3_BUCKET"):
     }}}
 
 if DEBUG:
-    CSRF_TRUSTED_ORIGINS = ["http://127.0.0.1:5188", "http://localhost:5188"]
+    CSRF_TRUSTED_ORIGINS = [] if LOCAL_ADMIN_HOST else ["http://127.0.0.1:5188", "http://localhost:5188"]
 else:
     CSRF_TRUSTED_ORIGINS = [
         origin.strip()

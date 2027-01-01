@@ -169,12 +169,21 @@ Select the week beside the **Tiện ích** heading. Inside a tool, use **Tiện 
 
 > Classes and assessments support any subject. Automated weekly reports use one curriculum per grade and year. Documents must follow the supported table and lesson structure (Unit, Lesson, Activity).
 
-1. Open **Tiện ích → PPCT và giáo án** and select a grade.
+1. Open **Tiện ích → PPCT và giáo án** and select a grade. After uploading the curriculum, open **Giáo án** to see missing units for the selected week and for the whole year, including the weeks when each unit is taught.
 2. Choose **Curriculum plan**, **Lesson plans** or **Word template**.
-3. Upload text PDFs or Word files (`.docx`). Include the grade and period table in each curriculum. Each lesson file should cover one complete Unit, with Lesson headings, Period numbers where applicable and **I. OBJECTIVES**. Report templates must be `.docx`.
+3. Upload text PDFs or Word files (`.docx`). Include the grade and period table in each curriculum. Each lesson file should cover one complete Unit, with Lesson headings, Period numbers where applicable and **I. OBJECTIVES**. Upload complete Starter, Review and Fun time lesson plans as Word files (`.docx`) in the same tab. Report templates must be `.docx`.
 4. Select **Tải lên** below the file picker. Wait for confirmation and verify the file name and grade.
-5. In the top toolbar, select **Thời khóa biểu** to create a timetable or **Tiếp tục xem trước** to preview an existing schedule.
+5. In the top toolbar, select **Thời khóa biểu** to create a timetable or **Xem trước báo giảng** to preview an existing schedule.
 6. Use one lesson file for multiple classes in the same grade when appropriate.
+
+**Starter, Fun time and Review**
+
+- Grades 3–5 use one Starter file containing A, B and C or Periods 1–3. Check all three titles against the uploaded curriculum. If the file contains Unit 1, select the correct Starter file. The introductory period appears separately on the timetable.
+
+- Grades 1–2 use separate Fun time (two periods) and Review (three periods including Self-check) files.
+- Grade 3 uses a single Review & Fun time file. Periods 1–2 are Review and period 3 is Fun time.
+- Grades 4–5 use a three-period Review file including Extension activities.
+- Keep the Period numbers and **I. OBJECTIVES** headings. Check any numbering warnings against the textbook or Appendix 2. Each report includes only the periods taught that week, once per grade.
 
 > **Note:** A Word template is optional. The default layout is used when no template is uploaded. Always inspect the generated Word file before sending it.
 
@@ -189,7 +198,9 @@ This is a separate **weekly report** branch. It is not required to create classe
 3. Select an empty slot for the day, session and period. Choose a class and select **Apply**.
 4. Resolve any missing or excess periods, save the timetable and preview the target week.
 
-> After changing the timetable, check the class, week and materials before exporting. Each class keeps its own student roster.
+**Clear the default timetable for a grade** — Edit a class, enter **0** for weekly periods, apply and save the timetable. This clears the default slots for all classes in that grade and preserves rosters and previously saved weeks.
+
+**Skip one week** — In Preview, select the week. Under **Không dạy tuần này**, choose **Đặt 0 tiết** for each grade taking the week off and wait for autosave. These grades need no materials for that week and are omitted from Word exports. **Khôi phục lịch năm** restores the default timetable for the grade. Previous custom slots are lost.
 
 ## 4. Preview and export the weekly report
 
@@ -198,9 +209,9 @@ This is a separate **weekly report** branch. It is not required to create classe
 1. Open **Tiện ích → Mở xuất báo giảng** and select a week.
 2. Review each grade, lesson, date and period.
 3. Update notes or holidays when needed.
-4. Select **Continue to preview**.
+4. Wait for changes to save before switching tabs.
 5. Resolve missing materials, curriculum mismatches and timetable warnings.
-6. Select **Export Word** for a ready grade, or **Download ZIP** for multiple grades.
+6. Select grades and a template in **Xuất file**. Once ready, use **Tải file** to download a combined Word document, a ZIP of separate files or the Word file for one grade.
 7. Open the downloaded file and check class, week, lesson, layout and fonts.
 
 ## 5. Manage classes and students with Excel
@@ -216,7 +227,7 @@ This is a separate **weekly report** branch. It is not required to create classe
 7. Fix errors and preview again. Review removed students carefully when replacing a roster.
 8. Confirm that you are authorized to manage the data, then select **Confirm import**.
 
-> **Note:** Do not upload date of birth, address, phone, email, government ID or health information. Macro-enabled files are rejected. Manual entry uses the same preview and confirmation flow.
+> **Note:** Replace the entire grey italic example row or add students below it. The unchanged example is skipped. Gender and date of birth are optional. For a Nữ marker column, X means female. Only opt into treating blank markers as male if the roster uses that convention. Enable these columns only when authorized. Blank cells preserve existing details. Keep downloaded rosters private. Do not upload address, phone, email, government ID or health information. Macro-enabled files are rejected. Manual entry uses the same preview and confirmation flow.
 
 ### Undo and clear
 

@@ -1,6 +1,23 @@
 # Release checks
 
+## One worktree per release
+
+Before starting development for each new release, verify the tag or commit currently deployed to production. Check `git worktree list` and the existing branches. Create a fresh worktree and branch inside the project from the verified production revision. Replace both placeholders below.
+
+```sh
+version=vX.Y.Z
+base=VERIFIED_PRODUCTION_COMMIT
+git worktree add -b "release/$version" ".worktrees/$version" "$base"
+git -C ".worktrees/$version" status --short --branch
+```
+
+If the project has a local, untracked AGENTS.md, carry it into the new worktree as local instructions. Run development, tests and release steps in that worktree. Record the branch, tested commit, tag and deployed revision together. After production verification, check for uncommitted work before cleanup. Never force-remove a worktree or reuse it for a different version.
+
 Run from the repository root with a local PostgreSQL server, a Python virtual environment and Chrome. Keep credentials, uploaded files and database backups outside the release.
+
+## Upgrade from v1.8.1
+
+Review the [v1.8.2 verification report](RELEASE-1.8.2-VI.md) and [admin host rollout](ADMIN-HOST-VI.md). Check the shared admin proxy secret, rate limit binding and both hostnames before publishing. The release workflow only deploys Cloud Run. Rehearse 0039 → 0040 with existing student records and verify writes from the previous version.
 
 ## Upgrade from v1.7.1
 

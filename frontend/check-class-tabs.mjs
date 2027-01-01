@@ -20,11 +20,12 @@ try {
   );
   const list = page.getByRole("tablist", { name: "Quản lý lớp 4A" });
   await list.waitFor();
-  assert.equal(await list.getByRole("tab").count(),2);
+  const tabs = ["Học sinh", "Bài tập", "Thời khóa biểu"];
+  assert.equal(await list.getByRole("tab").count(), tabs.length);
   await page.evaluate(() => document.fonts.ready);
   for (const width of [320, 375, 639, 640, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const name of ["Học sinh", "Bài tập"]) {
+    for (const name of tabs) {
       const tab = list.getByRole("tab", { name, exact: true });
       await tab.click();
       assert.equal(await tab.getAttribute("aria-selected"), "true");
@@ -71,7 +72,7 @@ try {
   await page.waitForURL(u=>u.searchParams.get("class")==="4A"&&u.searchParams.get("room")==="discipline");
   await page.getByRole("button",{name:"Gọi ngẫu nhiên"}).click();
   await page.getByRole("region",{name:"Gọi học sinh ngẫu nhiên"}).getByText("Bình").waitFor();
-  console.log("Class tabs passed at six widths, both selections");
+  console.log("Class tabs passed at six widths, all three selections");
 } finally {
   await browser.close();
 }

@@ -21,6 +21,7 @@ from .models import (
     StudentAssignment,
     StudentRoster,
 )
+from .review_materials import pack_name
 from .report import DAYS, identify, lesson_cells, pdf
 from .views import (
     export_history,
@@ -719,13 +720,15 @@ def chat(request, year, start):
                 )
         if not report:
             continue
+        missing = [f"Unit {n}" for n in plan["missing"]]
+        missing.extend(pack_name(key, grade) for key in plan.get("missingPacks", []))
         reason = (
             "Thiếu PPCT"
             if "ppct" not in library.get(grade, {})
             else "Kiểm tra số tiết và PPCT"
             if not plan["lessons"]
-            else "Thiếu giáo án Unit " + ", ".join(map(str, plan["missing"]))
-            if plan["missing"]
+            else "Thiếu giáo án " + ", ".join(missing)
+            if missing
             else "Đủ tài liệu"
         )
         if plan["schedule"] and all(row in off for row in plan["schedule"]):
@@ -749,7 +752,7 @@ def chat(request, year, start):
                 fix("week", f"Áp dụng lịch năm học cho khối {grade} trong tuần {week}.")
             else:
                 fix("files", f"Kiểm tra PPCT khối {grade} cho tuần {week}.", grade=grade, category=0)
-        elif plan["missing"]:
+        elif plan["missing"] or plan.get("missingPacks"):
             fix("files", f"Khối {grade} · {reason}.", grade=grade, category=1)
         if "mau" in q and not year.material_set.filter(key="template").exists():
             fix(

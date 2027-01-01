@@ -14,7 +14,7 @@ const pages = {
       ],
       [
         "Tài khoản và tài liệu",
-        "Giữ kín mã mời, mật khẩu và liên kết riêng của học sinh. Chỉ tải lên tài liệu bạn có quyền sử dụng và dữ liệu học sinh tối thiểu cần cho lớp học. Không tải mã độc, thông tin đăng nhập, địa chỉ, ngày sinh, mã định danh hoặc dữ liệu nhạy cảm.",
+        "Giữ kín mã mời, mật khẩu và liên kết riêng của học sinh. Chỉ tải lên tài liệu bạn có quyền sử dụng và dữ liệu học sinh tối thiểu cần cho lớp học. Không tải mã độc, thông tin đăng nhập, địa chỉ, mã định danh hoặc dữ liệu nhạy cảm.",
       ],
       [
         "Giới hạn dịch vụ",
@@ -39,7 +39,7 @@ const pages = {
       ],
       [
         "Dữ liệu báo giảng",
-        "Hệ thống lưu trường, giáo viên, năm học, lớp, thời khóa biểu, ghi chú, PPCT, giáo án, mẫu Word, bản xuất, danh sách học sinh tối thiểu, bài tập và trạng thái nộp. Tệp Excel chỉ được xử lý để xem trước. Khi xác nhận, hệ thống lưu danh sách, tên tệp và bản trước để hoàn tác. Liên kết riêng cho phép đọc và sửa bài của học sinh. Hãy đổi liên kết nếu bị lộ. Xóa danh sách sẽ xóa cả bài tập và bài nộp. Chỉ nhập dữ liệu khi có quyền và sự đồng ý cần thiết.",
+        "Hệ thống lưu trường, giáo viên, năm học, lớp, thời khóa biểu, ghi chú, PPCT, giáo án, mẫu Word, bản xuất, danh sách học sinh tối thiểu, bài tập và trạng thái nộp. Giáo viên có thể lưu giới tính và ngày sinh khi có quyền và sự đồng ý cần thiết. Hai trường này có trong danh sách Excel tải về và không công khai qua liên kết học sinh. Tệp Excel chỉ được xử lý để xem trước. Khi xác nhận, hệ thống lưu danh sách, tên tệp và bản trước để hoàn tác. Liên kết riêng cho phép đọc và sửa bài của học sinh. Hãy đổi liên kết nếu bị lộ. Xóa danh sách sẽ xóa cả bài tập và bài nộp. Chỉ nhập dữ liệu khi có quyền và sự đồng ý cần thiết.",
       ],
       [
         "Nơi xử lý",

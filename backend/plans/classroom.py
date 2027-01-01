@@ -1,6 +1,7 @@
 """Teacher-managed rosters and scoped assignment links."""
 
 from collections import Counter
+from datetime import date
 from hashlib import sha256
 from secrets import token_urlsafe
 from unicodedata import normalize
@@ -14,7 +15,7 @@ from django.views.decorators.http import require_POST
 
 from .accounts import error
 from .models import AcademicYear, StudentRoster, Student, StudentImport, StudentAnswer
-from .sheet import ChooseSheet, parse_sheet, roster_workbook, template
+from .sheet import ChooseSheet, SheetError, parse_sheet, roster_workbook, student_detail, template
 from .views import private
 
 SALT = "classroom.preview.v1"
@@ -27,12 +28,15 @@ def scope(request, year):
     return dict(year=year, class_code=code)
 
 
+def student_data(s):
+    return dict(code=s.student_code, name=s.display_name, group=s.group,
+                gender=s.gender, birthDate=s.birth_date.isoformat() if s.birth_date else "")
+
+
 def members(roster):
     return (
         {
-            s.student_code: dict(
-                code=s.student_code, name=s.display_name, group=s.group
-            )
+            s.student_code: student_data(s)
             for s in roster.students.filter(active=True)
         }
         if roster
@@ -44,7 +48,7 @@ def payload(roster):
     return JsonResponse(
         dict(
             students=[
-                dict(id=s.pk, code=s.student_code, name=s.display_name, group=s.group)
+                dict(id=s.pk, **student_data(s))
                 for s in roster.students.filter(active=True)
             ] if roster else [],
             version=roster.version if roster else 0,
@@ -61,7 +65,9 @@ def preview(request, key, roster):
     metadata = {}
     if upload:
         try:
-            rows = parse_sheet(upload, metadata, sheet_name=request.POST.get("sheet"))
+            rows = parse_sheet(upload, metadata, sheet_name=request.POST.get("sheet"),
+                               details=request.POST.get("details") == "1",
+                               blank_male=request.POST.get("blankMale") == "1")
         except ChooseSheet as choice:
             # Do not generate a replace preview or a confirmation token yet.
             return JsonResponse({"sheets": choice.names})
@@ -110,6 +116,17 @@ def preview(request, key, roster):
             if len(r[field]) > limit or not r[field].isprintable():
                 issues.append(f"{label} chỉ nhận ký tự hiển thị, tối đa {limit}.")
         old = current.get(code)
+        for field in ("gender", "birthDate"):
+            # Preserve existing details when a spreadsheet omits or leaves a cell blank.
+            previous = old[field] if old else ""
+            if upload:
+                r[field] = r.get(field) or previous
+            else:
+                try:
+                    r[field] = student_detail(field, request.POST.get(field, previous))
+                except SheetError as exc:
+                    r[field] = ""
+                    issues.append(str(exc))
         if old and upload and "group" not in metadata["columns"]:
             r["group"] = old["group"]
         if old and not upload and request.POST.get("edit") != "1":
@@ -121,7 +138,7 @@ def preview(request, key, roster):
             x["name"].casefold() == name and x["code"] != code for x in current.values()
         ):
             warnings.append("Trùng tên. Kiểm tra mã trước khi thêm.")
-        item = incoming[code] = {k: r[k] for k in ("code", "name", "group")}
+        item = incoming[code] = {k: r[k] for k in ("code", "name", "group", "birthDate", "gender")}
         r["status"] = (
             "error"
             if issues
@@ -182,8 +199,11 @@ def apply_rows(roster, items, replace):
         else:
             changed.append(obj)
         obj.display_name, obj.group, obj.active = row["name"], row["group"], True
+        obj.gender = row.get("gender", obj.gender)
+        if "birthDate" in row:
+            obj.birth_date = date.fromisoformat(row["birthDate"]) if row["birthDate"] else None
     Student.objects.bulk_create(new)
-    Student.objects.bulk_update(changed, ["display_name", "group", "active"])
+    Student.objects.bulk_update(changed, ["display_name", "group", "active", "birth_date", "gender"])
     roster.version += 1
     roster.save()
 

@@ -1,5 +1,11 @@
 # Quản trị Lên Lớp
 
+## Đăng nhập
+
+- Từ v1.8.2, mở [trang quản trị](https://admin.lenlop.dpdns.org/). Đường dẫn cũ `/admin` chuyển tiếp tới địa chỉ mới sau khi triển khai. Tên đăng nhập, mật khẩu và ứng dụng xác thực vẫn giữ nguyên.
+- Khi chạy `./dev`, mở [trang quản trị local](http://admin.localhost:5188/).
+- Có thể đánh dấu trang Tài khoản, Mã mời, Hỗ trợ và Nhật ký để mở lại trực tiếp. Sau khi đăng nhập và xác thực, hệ thống mở đúng trang đã chọn.
+
 ## Khởi tạo
 
 Trang quản trị dùng chung cơ sở dữ liệu với ứng dụng. Chỉ chạy các lệnh sau trong môi trường đã xác nhận đúng cơ sở dữ liệu và có quyền quản trị. Không ghi khóa vào log, kho mã hoặc tin nhắn nhóm.
@@ -12,14 +18,14 @@ Trang quản trị dùng chung cơ sở dữ liệu với ứng dụng. Chỉ ch
 .venv/bin/python backend/manage.py createsuperuser
 ```
 
-3. Đăng nhập tại `/admin`. Nếu đang dùng phiên cũ chưa có khóa, hãy đăng xuất rồi đăng nhập lại. Mở Google Authenticator trên điện thoại, nhấn **+ → Quét mã QR**. Mã QR được tạo ngay trên trình duyệt và có hiệu lực trong 10 phút kể từ lúc đăng nhập.
+3. Đăng nhập tại trang quản trị. Nếu đang dùng phiên cũ chưa có khóa, hãy đăng xuất rồi đăng nhập lại. Mở Google Authenticator trên điện thoại, nhấn **+ → Quét mã QR**. Mã QR được tạo ngay trên trình duyệt và có hiệu lực trong 10 phút kể từ lúc đăng nhập.
 4. Nếu dùng cùng một điện thoại, chọn **Không quét được mã QR?** rồi nhập khóa vào ứng dụng xác thực theo thời gian. Dùng TOTP SHA-1, 6 chữ số, chu kỳ 30 giây. Không chia sẻ hoặc chụp lại QR, khóa hay mã xác thực.
 5. Nhập mã 6 số rồi chọn **Bật xác thực hai bước**. Khóa chỉ có hiệu lực sau khi xác nhận thành công. Nếu hết hạn hoặc nhập sai 5 lần khi thiết lập, đăng xuất, đăng nhập lại và quét QR mới.
 6. Các lần sau chỉ cần nhập mã hiện thời sau khi đăng nhập. Phiên quản trị kéo dài 30 phút. Một mã chỉ dùng một lần. Nếu đăng nhập lại ngay, chờ ứng dụng đổi mã. Sau 5 lần sai khi đã bật xác thực, chờ 5 phút. Đăng xuất khi hoàn tất.
 
 ### Kích hoạt lần đầu trên production
 
-Mở tệp kích hoạt riêng trong cửa sổ riêng tư. Kiểm tra tên miền, tự đặt mật khẩu cho `admin`, sau đó quét QR và xác nhận như trên. Liên kết chỉ dùng một lần trong 24 giờ. Xóa tệp sau khi dùng. Nếu đã đặt mật khẩu nhưng chưa quét QR, đăng nhập lại ở `/admin`.
+Mở tệp kích hoạt riêng trong cửa sổ riêng tư. Kiểm tra tên miền, tự đặt mật khẩu cho `admin`, sau đó quét QR và xác nhận như trên. Liên kết chỉ dùng một lần trong 24 giờ. Xóa tệp sau khi dùng. Nếu đã đặt mật khẩu nhưng chưa quét QR, đăng nhập lại ở trang quản trị.
 
 Giáo viên có thể tự đặt lại bằng ứng dụng đã liên kết. Khi dùng mã dự phòng do quản trị viên cấp thành công, liên kết thiết bị cũ bị gỡ.
 
@@ -33,7 +39,7 @@ Sau khi kiểm tra danh tính, người vận hành có thể cấp lại khóa 
 
 ## Tài khoản quản trị
 
-Tài khoản quản trị chỉ dùng khu vực `/admin`. Mở đường dẫn của giáo viên sẽ quay về trang quản trị. Để dạy học hoặc mở liên kết học sinh, hãy đăng xuất hoặc dùng một phiên trình duyệt riêng.
+Từ v1.8.2, dùng hai tab trong cùng trình duyệt để mở trang giáo viên và trang quản trị. Hai phiên đăng nhập độc lập. Chỉ dùng tài khoản quản trị ở trang quản trị. Phiên quản trị hết hạn sau 30 phút.
 
 Chọn biểu tượng tài khoản ở góc trên bên phải để xem vai trò, mở **Thiết lập tài khoản** hoặc **Đăng xuất**. Sau khi xác thực hai bước, có thể đổi tên hiển thị. Tên đăng nhập và quyền được giữ nguyên.
 
@@ -51,7 +57,7 @@ Chọn biểu tượng tài khoản ở góc trên bên phải để xem vai tr�
 
 Khi chọn **Cấp quyền quản trị**, nhập đúng tên đăng nhập của tài khoản nhận quyền. Ví dụ, để cấp quyền cho `demo`, nhập `demo`. Sau khi xác nhận, tài khoản này chỉ sử dụng trang quản trị. Dữ liệu lớp được giữ lại. Nếu giáo viên cần tiếp tục dạy học, hãy sử dụng một tài khoản riêng cho việc quản trị.
 
-Không thể tự hạ quyền, xóa quản trị cấp cao hay cấp vai trò quản trị qua mã mời. Muốn thu hồi quyền của quản trị viên, chọn **Thu hồi quyền quản trị**. Thao tác này kết thúc phiên đăng nhập và xóa khóa TOTP của người đó. Khi được cấp quyền trở lại, người dùng đăng nhập tại `/admin` để quét QR mới. Trang quản trị không hiển thị mật khẩu, danh sách từng học sinh, đề bài hay học liệu.
+Không thể tự hạ quyền, xóa quản trị cấp cao hay cấp vai trò quản trị qua mã mời. Muốn thu hồi quyền của quản trị viên, chọn **Thu hồi quyền quản trị**. Thao tác này kết thúc phiên đăng nhập và xóa khóa TOTP của người đó. Khi được cấp quyền trở lại, người dùng đăng nhập tại trang quản trị để quét QR mới. Trang quản trị không hiển thị mật khẩu, danh sách từng học sinh, đề bài hay học liệu.
 
 ## Mã mời
 

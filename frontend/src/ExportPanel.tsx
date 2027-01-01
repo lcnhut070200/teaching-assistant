@@ -1,7 +1,12 @@
 import { Disclosure } from "./components/shared/Disclosure";
 import { useState } from "react";
 import { useMutation, useQueries, useQueryClient } from "@tanstack/react-query";
-import { FileArchive, ClipboardCheck, FileDown } from "lucide-react";
+import {
+  FileArchive,
+  ClipboardCheck,
+  FileDown,
+  FileOutput,
+} from "lucide-react";
 import { Button } from "./components/ui/button";
 import {
   Dialog,
@@ -88,7 +93,8 @@ export function ExportPanel({
   const rows = grades.map((g, i) => {
     const plan = plans[g],
       query = queries[i];
-    const needsUpdate = !!plan.annual && !!quotaIssue(g, plan);
+    const needsUpdate =
+      !plan.noTeaching && !!plan.annual && !!quotaIssue(g, plan);
     const source = needsUpdate ? libraryPlan(plan)! : plan;
     const ppct = filesByGrade[g]?.ppct;
     const issue = documentStatus(g, ppct, source);
@@ -97,12 +103,14 @@ export function ExportPanel({
         other.slice(0, 3).every((v, i) => row[i] === v),
       ),
     );
-    const reason = clash
-      ? "Có tiết trùng giờ với khối khác."
-      : issue ||
-        (needsUpdate
-          ? rosterChange(plan) + " Áp dụng lịch năm học trong Xem trước."
-          : "");
+    const reason = plan.noTeaching
+      ? "Không dạy tuần này"
+      : clash
+        ? "Có tiết trùng giờ với khối khác."
+        : issue ||
+          (needsUpdate
+            ? rosterChange(plan) + " Áp dụng lịch năm học trong Xem trước."
+            : "");
     const items = query.data?.items ?? [];
     const latest = errors[g] ? undefined : items.find((j) => j.current);
     const submission = query.data?.submission;
@@ -123,7 +131,10 @@ export function ExportPanel({
 
       submission,
       selected,
-      category: ppct && source.missing.length ? (1 as const) : (0 as const),
+      category:
+        ppct && (source.missing.length || source.missingPacks?.length)
+          ? (1 as const)
+          : (0 as const),
       fix,
     };
   });
@@ -176,13 +187,14 @@ export function ExportPanel({
         grades.map((g) => client.invalidateQueries({ queryKey: [key(g)] })),
       );
     },
-    mutationFn: async (ids: number[]) => {
+    mutationFn: async (format: "docx" | "zip") => {
       const body = new FormData();
+      body.set("format", format);
       body.set("ids", JSON.stringify(ids));
       const response = await request(weekly + "archive/", body);
       const url = URL.createObjectURL(await response.blob());
       const link = document.createElement("a");
-      link.download = "Bao-giang-Tuan-" + plans[grades[0]].week + ".zip";
+      link.download = "Bao-giang-Tuan-" + plans[grades[0]].week + "." + format;
       link.href = url;
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 30000);
@@ -199,251 +211,309 @@ export function ExportPanel({
     latest?.ready && !errors[g] ? [latest.id] : [],
   );
   const exporting = page === "export";
+  const ready =
+    !!selected.length && ids.length === selected.length && !working && !waiting;
+  const mixed =
+    new Set(
+      selected.map(({ latest }) => latest?.mode + String(!!latest?.activities)),
+    ).size > 1;
+  const noClasses = rows.length > 0 && rows.every((r) => r.plan.noTeaching);
+  const multi = selected.length > 1;
+  const locked = working || waiting || !selected.length;
   return (
-    <Section
-      title={exporting ? "Xuất báo giảng" : "Trạng thái theo khối"}
-      icon={exporting ? FileDown : ClipboardCheck}
-    >
+    <>
       {exporting && (
-        <p className="text-sm">
-          Mỗi khối được chọn sẽ có một tệp Word riêng. Chọn từ hai khối để tải
-          chung dưới dạng ZIP.
-        </p>
-      )}
-      {dirty && exporting && (
-        <Notice tone="warning" title="Lưu thay đổi trước khi xuất Word">
-          Trạng thái bên dưới dựa trên dữ liệu đã lưu.
-        </Notice>
-      )}
-      {rows.map(
-        ({
-          g,
-          plan,
-          query,
-          reason,
-          items,
-          latest,
-
-          selected,
-          fix,
-          category,
-          submission,
-        }) => {
-          const submitting =
-            create.isPending && create.variables.targets.includes(g);
-          const failure = errors[g] ?? (latest?.error ? latest : undefined);
-          return (
-            <section
-              aria-label={"Khối " + g}
-              key={g}
-              className="grid min-w-0 gap-2 rounded-lg border p-3 text-sm"
-            >
-              <div className="flex flex-wrap items-center gap-2">
-                {exporting && (
-                  <Checkbox
-                    aria-label={"Chọn khối " + g}
-                    disabled={working || !!reason || dirty}
-                    checked={selected}
-                    onCheckedChange={(checked) =>
-                      setExcluded((prev) =>
-                        checked ? prev.filter((n) => n !== g) : [...prev, g],
-                      )
-                    }
-                  />
-                )}
-                <h3 className="font-semibold">Khối {g}</h3>
-                <span>
-                  {Object.keys(plan.targets).length} lớp ·{" "}
-                  {plan.schedule.length} tiết
-                  {!!plan.holidays?.length &&
-                    " · " + plan.holidays.length + " tiết nghỉ"}
-                </span>
-                {!reason &&
-                  !dirty &&
-                  (!exporting ||
-                    (!failure &&
-                      !latest &&
-                      !submitting &&
-                      query.isSuccess)) && (
-                    <span className="font-semibold text-success">
-                      Sẵn sàng xuất
-                    </span>
-                  )}
-              </div>
-              {exporting && !reason && rosterChange(plan) && (
-                <p>
-                  {rosterChange(plan)} Word dùng lịch tuần đã lưu. Để cập nhật,
-                  quay lại Xem trước.
-                </p>
-              )}
-              {plan.lessons.some((lesson) => lesson[6]) && (
-                <p>
-                  Các tiết ngoài Unit chỉ ghi tên trong bảng lịch, không kèm
-                  giáo án.
-                </p>
-              )}
-              {!exporting &&
-                plan.lessons.map(([n, u, l, a, b, , label], index) => (
-                  <p key={index}>
-                    {n > 0 && "#" + n + " · "}
-                    {label ??
-                      "Unit " +
-                        u +
-                        " · Lesson " +
-                        l +
-                        " · Activity " +
-                        a +
-                        "–" +
-                        b}
-                  </p>
-                ))}
-              {reason && (exporting || !dirty) && (
-                <Notice
-                  tone="warning"
-                  title={"Khối " + g + " chưa thể xuất Word"}
-                >
-                  <div>{reason}</div>
-                  {fix === "timetable" && plan.saved && (
-                    <div>
-                      Lịch tuần đã lưu giữ nguyên số tiết khi thay đổi thiết lập
-                      năm.
-                    </div>
-                  )}
-                  {(exporting || fix !== "week") && (
-                    <Button
-                      className="mt-2 text-foreground"
-                      variant="outline"
-                      onClick={() =>
-                        fix === "files" ? openFiles(g, category) : navigate(fix)
-                      }
-                    >
-                      {fix === "files"
-                        ? "Mở tài liệu"
-                        : fix === "timetable"
-                          ? "Điều chỉnh lịch dạy"
-                          : "Kiểm tra lịch tuần"}
-                    </Button>
-                  )}
-                </Notice>
-              )}
-              {exporting && (
-                <>
-                  {query.isError && (
-                    <Notice tone="error" title="Không tải được lịch sử xuất">
-                      <Button variant="link" onClick={() => query.refetch()}>
-                        Thử lại
-                      </Button>
-                    </Notice>
-                  )}
-                  {failure && !submitting && (
-                    <ExportStatus
-                      grade={g}
-                      retry={
-                        !reason &&
-                        !dirty &&
-                        !query.isError &&
-                        !working &&
-                        (failure.mode !== "template" || template)
-                          ? () => submit(failure.mode, [g])
-                          : undefined
-                      }
-                      fallback={
-                        failure.mode === "template" &&
-                        !reason &&
-                        !dirty &&
-                        !query.isError &&
-                        !working
-                          ? () => submit("default", [g])
-                          : undefined
-                      }
-                      error={failure.error}
-                      mode={failure.mode}
-                      onTemplate={() => openFiles(g, 2)}
-                    />
-                  )}
-                  {(submitting ||
-                    (latest && !latest.ready && !latest.error)) && (
-                    <p role="status">Đang tạo báo giảng…</p>
-                  )}
-                  <SubmissionControl
-                    grade={g}
-                    week={plan.week}
-                    weekly={weekly}
-                    items={items}
-                    latest={submitting ? undefined : latest}
-                    submission={submission}
-                    disabled={
-                      dirty ||
-                      working ||
-                      query.isError ||
-                      query.isFetching ||
-                      !!reason
-                    }
-                  />
-                </>
-              )}
-            </section>
-          );
-        },
-      )}
-      {exporting ? (
-        <>
-          <p role="status">
-            Đã chọn {selected.length}/{grades.length} khối.
-          </p>
-          <div className="flex items-center gap-2 text-sm">
+        <Section
+          title="Xuất file"
+          icon={FileOutput}
+          summary={`Đã chọn ${selected.length}/${grades.length} khối`}
+        >
+          <div className="flex flex-wrap gap-2">
+            {rows.map(({ g, reason, selected, plan }) => (
+              <Label key={g} className="min-h-10 rounded-lg border px-3 py-2">
+                <Checkbox
+                  aria-label={"Chọn khối " + g}
+                  disabled={working || !!reason || dirty}
+                  checked={selected}
+                  onCheckedChange={(checked) =>
+                    setExcluded((prev) =>
+                      checked ? prev.filter((n) => n !== g) : [...prev, g],
+                    )
+                  }
+                />
+                Khối {g} · {Object.keys(plan.targets).length} lớp{" "}
+                {plan.noTeaching ? " · 0 tiết" : reason && " · Cần kiểm tra"}
+              </Label>
+            ))}
+          </div>
+          <Label>
             <Checkbox
-              id="word-activities"
               checked={includeActivities}
               disabled={working || waiting}
               onCheckedChange={setIncludeActivities}
             />
-            <Label htmlFor="word-activities">
-              Kèm phụ lục hoạt động ngoài PPCT của khối và hoạt động chung (nếu
-              có)
-            </Label>
-          </div>
-          {selected.length >= 2 && ids.length !== selected.length && (
-            <p className="text-sm">
-              Để tải ZIP, chờ các tệp hoàn tất hoặc bỏ chọn khối chưa sẵn sàng.
-              Bạn vẫn có thể tải riêng từng tệp đã tạo.
-            </p>
-          )}
-          <div className="flex flex-wrap gap-2">
+            Kèm phụ lục hoạt động ngoài PPCT (nếu có)
+          </Label>
+          <div className="grid gap-2 sm:flex sm:flex-wrap">
             <Button
-              disabled={working || waiting || !selected.length}
+              variant={template ? "outline" : "default"}
+              disabled={locked}
               onClick={() => submit("default")}
             >
-              Xuất Word mặc định
+              Xuất theo mẫu mặc định
             </Button>
-            {template && (
-              <Button
-                variant="outline"
-                disabled={working || waiting || !selected.length}
-                onClick={() => submit("template")}
-              >
-                Xuất theo mẫu
+            {template ? (
+              <Button disabled={locked} onClick={() => submit("template")}>
+                Xuất theo mẫu đã tải lên
               </Button>
-            )}
-            {selected.length >= 2 && (
+            ) : (
               <Button
                 variant="outline"
-                disabled={working || waiting || ids.length !== selected.length}
-                onClick={() => archive.mutate(ids)}
+                disabled={working || dirty}
+                onClick={() => openFiles(grades[0], 2)}
               >
-                <FileArchive />
-                Tải ZIP ({selected.length} khối)
+                Tải mẫu của trường lên
               </Button>
             )}
           </div>
-          {archive.error && (
-            <Notice tone="error" title="Không tải được ZIP">
-              {archive.error.message}
-            </Notice>
+          {noClasses && (
+            <p role="status">Tuần này không có tiết dạy để xuất.</p>
           )}
-        </>
-      ) : null}
-    </Section>
+          {rows.some((r) => r.reason && !r.plan.noTeaching) && (
+            <p role="status" className="text-sm">
+              Khối cần kiểm tra chưa được chọn. Xem hướng dẫn bên dưới.
+            </p>
+          )}
+        </Section>
+      )}
+      <Section
+        title={exporting ? "Tải file" : "Trạng thái theo khối"}
+        icon={exporting ? FileDown : ClipboardCheck}
+      >
+        {exporting && (
+          <>
+            {multi && (
+              <div className="grid gap-2 sm:flex sm:flex-wrap">
+                <Button
+                  disabled={!ready || mixed}
+                  onClick={() => archive.mutate("docx")}
+                >
+                  <FileDown />
+                  {archive.isPending && archive.variables === "docx"
+                    ? "Đang gộp…"
+                    : "Tải tất cả trong một file Word"}
+                </Button>
+                <Button
+                  variant="outline"
+                  disabled={!ready}
+                  onClick={() => archive.mutate("zip")}
+                >
+                  <FileArchive />
+                  Tải các file riêng (ZIP)
+                </Button>
+              </div>
+            )}
+            <p role="status" className="text-sm text-muted-foreground">
+              {noClasses
+                ? "Không có báo giảng mới cho tuần này."
+                : !selected.length
+                  ? "Chọn khối ở phần Xuất file."
+                  : create.isPending || waiting
+                    ? "Đang kiểm tra kết quả xuất…"
+                    : !ready
+                      ? "Xuất file cho các khối đã chọn để tải báo giảng."
+                      : multi && mixed
+                        ? "Để gộp Word, hãy xuất lại các khối cùng mẫu và cùng tùy chọn phụ lục."
+                        : multi
+                          ? "Gộp lịch các khối đã chọn vào một file Word hoặc tải ZIP gồm một file cho mỗi khối."
+                          : "Chọn Tải Word ở khối đã xuất."}
+            </p>
+            {archive.error && (
+              <Notice tone="error" title="Không tải được báo giảng">
+                {archive.error.message}
+              </Notice>
+            )}
+          </>
+        )}
+        {dirty && exporting && (
+          <Notice tone="warning" title="Lưu thay đổi trước khi xuất Word">
+            Trạng thái bên dưới dựa trên dữ liệu đã lưu.
+          </Notice>
+        )}
+        {rows.map(
+          ({
+            g,
+            plan,
+            query,
+            reason,
+            items,
+            latest,
+
+            fix,
+            category,
+            submission,
+          }) => {
+            const submitting =
+              create.isPending && create.variables.targets.includes(g);
+            const failure = errors[g] ?? (latest?.error ? latest : undefined);
+            return (
+              <section
+                aria-label={"Khối " + g}
+                key={g}
+                className="grid min-w-0 gap-2 rounded-lg border p-3 text-sm"
+              >
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="font-semibold">Khối {g}</h3>
+                  <span>
+                    {Object.keys(plan.targets).length} lớp ·{" "}
+                    {plan.schedule.length} tiết
+                    {!!plan.holidays?.length &&
+                      " · " + plan.holidays.length + " tiết nghỉ"}
+                  </span>
+                  {!reason &&
+                    !dirty &&
+                    (!exporting ||
+                      (!failure &&
+                        !latest &&
+                        !submitting &&
+                        query.isSuccess)) && (
+                      <span className="font-semibold text-success">
+                        Sẵn sàng xuất
+                      </span>
+                    )}
+                </div>
+                {exporting && !reason && rosterChange(plan) && (
+                  <p>
+                    {rosterChange(plan)} Word dùng lịch tuần đã lưu. Để cập
+                    nhật, quay lại Xem trước.
+                  </p>
+                )}
+                {plan.materialWarnings?.map((warning) => (
+                  <Notice key={warning} tone="warning" title={warning} />
+                ))}
+                {plan.lessons.some((lesson) => lesson[6] && !lesson[7]) && (
+                  <p>
+                    Chỉ ghi trên bảng lịch, không kèm giáo án cho các tiết sau
+                    {" — "}
+                    {[
+                      ...new Set(
+                        plan.lessons
+                          .filter((l) => l[6] && !l[7])
+                          .map((l) => l[6]),
+                      ),
+                    ].join(", ")}
+                    .
+                  </p>
+                )}
+                {!exporting &&
+                  plan.lessons.map(([n, u, l, a, b, , label, pack], index) => (
+                    <p key={index}>
+                      {n > 0 && "#" + n + " · "}
+                      {label ??
+                        "Unit " +
+                          u +
+                          " · Lesson " +
+                          l +
+                          " · Activity " +
+                          a +
+                          "–" +
+                          b}
+                      {pack && " · Period " + pack.period}
+                    </p>
+                  ))}
+                {reason && !plan.noTeaching && (exporting || !dirty) && (
+                  <Notice
+                    tone="warning"
+                    title={"Khối " + g + " chưa thể xuất Word"}
+                  >
+                    <div>{reason}</div>
+                    {fix === "timetable" && plan.saved && (
+                      <div>
+                        Lịch tuần đã lưu giữ nguyên số tiết khi thay đổi thiết
+                        lập năm.
+                      </div>
+                    )}
+                    {(exporting || fix !== "week") && (
+                      <Button
+                        className="mt-2 text-foreground"
+                        variant="outline"
+                        onClick={() =>
+                          fix === "files"
+                            ? openFiles(g, category)
+                            : navigate(fix)
+                        }
+                      >
+                        {fix === "files"
+                          ? "Mở tài liệu"
+                          : fix === "timetable"
+                            ? "Điều chỉnh lịch dạy"
+                            : "Kiểm tra lịch tuần"}
+                      </Button>
+                    )}
+                  </Notice>
+                )}
+                {exporting && (
+                  <>
+                    {query.isError && (
+                      <Notice tone="error" title="Không tải được lịch sử xuất">
+                        <Button variant="link" onClick={() => query.refetch()}>
+                          Thử lại
+                        </Button>
+                      </Notice>
+                    )}
+                    {failure && !submitting && (
+                      <ExportStatus
+                        grade={g}
+                        retry={
+                          !reason &&
+                          !dirty &&
+                          !query.isError &&
+                          !working &&
+                          (failure.mode !== "template" || template)
+                            ? () => submit(failure.mode, [g])
+                            : undefined
+                        }
+                        fallback={
+                          failure.mode === "template" &&
+                          !reason &&
+                          !dirty &&
+                          !query.isError &&
+                          !working
+                            ? () => submit("default", [g])
+                            : undefined
+                        }
+                        error={failure.error}
+                        mode={failure.mode}
+                        onTemplate={() => openFiles(g, 2)}
+                      />
+                    )}
+                    {(submitting ||
+                      (latest && !latest.ready && !latest.error)) && (
+                      <p role="status">Đang tạo báo giảng…</p>
+                    )}
+                    <SubmissionControl
+                      grade={g}
+                      week={plan.week}
+                      weekly={weekly}
+                      items={items}
+                      latest={submitting ? undefined : latest}
+                      submission={submission}
+                      disabled={
+                        dirty ||
+                        working ||
+                        query.isError ||
+                        query.isFetching ||
+                        !!reason
+                      }
+                    />
+                  </>
+                )}
+              </section>
+            );
+          },
+        )}
+      </Section>
+    </>
   );
 }
 function Download({ job }: { job: Job }) {

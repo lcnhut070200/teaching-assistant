@@ -35,10 +35,10 @@ try {
   await page.getByText(/Thu hồi lúc/).waitFor();
   await page.goto(base + "/assistant?year=2021&week=14");
   await ask("Báo giảng tuần 14 khối 4");
-  await click("Chọn nhiều khối để xuất ZIP");
-  await click("Xuất theo mẫu");
+  await click("Chọn nhiều khối");
+  await click("Xuất theo mẫu đã tải lên");
   const download = page.waitForEvent("download");
-  await click("Tải ZIP (2 khối)");
+  await click("Tải các file riêng (ZIP)");
   const path = await (await download).path();
   assert.equal(
     execFileSync("unzip", ["-Z1", path], { encoding: "utf8" })
@@ -52,13 +52,13 @@ try {
   await click("Bỏ đánh dấu");
   await click("Xác nhận");
   await page.getByText(/Đã nộp bản #/).waitFor({ state: "hidden" });
-  await click("Xuất Word mặc định");
+  await click("Xuất theo mẫu mặc định");
   await page
-    .getByRole("button", { name: "Tải ZIP (2 khối)" })
+    .getByRole("button", { name: "Tải các file riêng (ZIP)" })
     .evaluate((el) => el.scrollIntoView());
   await page.waitForFunction(() =>
     [...document.querySelectorAll("button")].some(
-      (b) => b.innerText.includes("Tải ZIP") && !b.disabled,
+      (b) => b.innerText.includes("Tải các file riêng") && !b.disabled,
     ),
   );
   await ask("So sánh báo giảng tuần 14 khối 4");

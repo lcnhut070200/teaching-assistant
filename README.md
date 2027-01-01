@@ -17,7 +17,7 @@ createdb teaching_assistant_dev
 
 Skip createdb if the database exists. After switching branches or updating the code, `./dev` lists pending migrations. Verify that the connection points to your personal development database and back it up before running `.venv/bin/python backend/manage.py migrate && ./dev`. Migration `0032_class_archives` moves previously removed rosters to the archive and invalidates their old links. Reverting it requires restoring a backup.
 
-Open [the application](http://127.0.0.1:5188/). Once `./dev` is running, run `./dev --invite` in another terminal to create an invitation for up to 50 registrations within 90 days in that environment. See the [operator guide](docs/ADMIN-VI.md) for single-use codes, account management and two-factor setup. Use `./dev --storybook` to include Storybook. Ctrl+C stops the development processes.
+Open [the teacher application](http://127.0.0.1:5188/) and [the admin site](http://admin.localhost:5188/) in separate tabs. The local launcher enables host isolation and redirects the old admin URL. See [deployment notes](docs/ADMIN-HOST-VI.md) before releasing the two hosts. Once `./dev` is running, run `./dev --invite` in another terminal to create an invitation for up to 50 registrations within 90 days in that environment. See the [operator guide](docs/ADMIN-VI.md) for single-use codes, account management and two-factor setup. Use `./dev --storybook` to include Storybook. Ctrl+C stops the development processes.
 
 Development uses the Django web process for Word exports so layout changes reload with the application. After a layout change, generate a fresh export. Previously downloaded files keep their original formatting.
 

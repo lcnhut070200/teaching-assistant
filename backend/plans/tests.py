@@ -33,7 +33,7 @@ class AccountsTest(TestCase):
             username="teacher",
             code=output.getvalue().strip(),
             password="Test-only-183592!",
-            consent="2027-01-01",
+            consent="2027-01-01.2",
         )
         self.assertEqual(client.post(path, data).status_code, 403)
 
@@ -47,12 +47,12 @@ class AccountsTest(TestCase):
         self.assertEqual(post(password="123").json()["field"], "password")
         self.assertEqual(post().json()["user"], "teacher")
         invitation = Invitation.objects.get()
-        self.assertEqual(invitation.terms_version, "2027-01-01")
+        self.assertEqual(invitation.terms_version, "2027-01-01.2")
         self.assertIsNotNone(invitation.terms_accepted_at)
         self.assertEqual(invitation.accepted_by.username, "teacher")
         del data["consent"]
         self.assertIsNone(post(action="logout").json()["user"])
-        self.assertEqual(post(username="another", consent="2027-01-01").json()["field"], "code")
+        self.assertEqual(post(username="another", consent="2027-01-01.2").json()["field"], "code")
         self.assertEqual(post(action="login").json()["user"], "teacher")
 
     def test_registration_requires_consent(self):
@@ -236,7 +236,17 @@ class PlansTest(TestCase):
                             if "Step " in p.text
                         )
                     )
-                    self.assertEqual(len(doc.inline_shapes), 2 if week == 14 else 0)
+                    # The Week 14 school model omits the optional crossword
+                    # appendix. The default report keeps both images and keys.
+                    expected = 2 if mode == "default" and week == 14 else 0
+                    if mode == "template" and week == 14:
+                        reference = Document(template)
+                        self.assertEqual(len(reference.inline_shapes), 0)
+                        self.assertNotIn("ACROSS", " ".join(
+                            reference._element.body.xpath(".//w:t/text()")
+                        ).upper())
+                    self.assertEqual(len(doc.inline_shapes), expected)
+                    self.assertEqual(sum(p.text == "Key" for p in doc.paragraphs), expected)
                     self.assertEqual(self.client.get(path).json()["notes"], "keep")
 
     def test_thirty_slots_and_weekly_roster(self):
@@ -515,6 +525,12 @@ class TemplateScheduleTest(TestCase):
         self.assertIsNot(table.cell(5, 1)._tc, table.cell(7, 1)._tc)
 
     def test_friday_slots_in_week_fifteen_template(self):
+        self.check_friday_slots("Week 15 *Grade 4 - Template.docx", "Từ ngày 07/12/2026 – 11/12/2026")
+
+    def test_friday_slots_in_week_fourteen_template(self):
+        self.check_friday_slots("Week 14 - Teaching Plan - *.docx", "Từ ngày 07/12/2026- 11/12/2026")
+
+    def check_friday_slots(self, pattern, expected_dates):
         from datetime import date
         from types import SimpleNamespace
         from django.conf import settings
@@ -522,7 +538,7 @@ class TemplateScheduleTest(TestCase):
         from .report import render, identify, template_parts
 
         root = settings.BASE_DIR.parent
-        template = next((root / "samples").glob("Week 15 *Grade 4 - Template.docx"), None)
+        template = next((root / "samples").glob(pattern), None)
         data = root / "data/hoclieu/grade-4"
         if not template or not all(
             (data / name).exists() for name in ("PPCT.pdf", "Unit 8.pdf", "Unit 9.pdf")
@@ -549,7 +565,7 @@ class TemplateScheduleTest(TestCase):
         doc = Document(stream)
         table, sign, heading, _, dates, _ = template_parts(doc)
         self.assertIn("TUẦN 14", heading.text)
-        self.assertEqual(dates.text, "Từ ngày 07/12/2026 – 11/12/2026")
+        self.assertEqual(dates.text, expected_dates)
         self.assertIn("Duyệt của Tổ trưởng", sign.cell(1, 0).text)
         rows = [r for r in table.rows[1:] if r.cells[3].text.strip()]
         self.assertEqual(len(rows), 4)

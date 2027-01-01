@@ -34,7 +34,7 @@ def local_first_setup(request, key):
     return (
         settings.DEBUG and not settings.CLOUD_RUN_APP
         and request.META.get("REMOTE_ADDR") in {"127.0.0.1", "::1"}
-        and request.get_host().split(":")[0] in {"localhost", "127.0.0.1"}
+        and request.get_host().split(":")[0] in {"localhost", "127.0.0.1", "admin.localhost"}
         and (host in {"", "localhost", "127.0.0.1", "::1"} or host.startswith("/"))
         and not key.last_step and not (key.blocked_until and key.blocked_until > timezone.now())
         and not AccountEvent.objects.filter(
@@ -47,6 +47,9 @@ def start_enrollment(request, user):
     request.session.pop("operator_setup", None)
     if not user.is_staff:
         return
+    if getattr(request, "admin_site", False):
+        request.session["admin_site"] = True
+        request.session.set_expiry(1800)
     key = OperatorKey.objects.filter(user=user).first()
     if key and not local_first_setup(request, key):
         return
@@ -105,6 +108,8 @@ def verify(request, key):
         request.session.cycle_key()
         request.session["operator_nonce"] = key.nonce
         request.session["operator_until"] = now.timestamp() + 1800
+        if request.session.get("admin_site"):
+            request.session.set_expiry(now + timedelta(minutes=30))
         return True
     if key.pk is None:
         setup = request.session["operator_setup"]

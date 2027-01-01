@@ -7,7 +7,7 @@
     "build": "npm run check-ui && tsc && vite build",
     "storybook": "storybook dev -p 6006 --no-open",
     "build-storybook": "storybook build",
-    "check": "node check.mjs",
+    "check": "node --test ../deploy/lenlop/worker.test.mjs && node check.mjs",
     "check-student": "node check-student.mjs",
     "check-home": "node check-home.mjs",
     "check-stories": "node check-stories.mjs && node check-form.mjs",

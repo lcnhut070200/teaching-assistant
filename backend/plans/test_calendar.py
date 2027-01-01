@@ -162,6 +162,33 @@ class CalendarTest(TestCase):
                 data = self.setup | {"reserves": json.dumps(bad)}
                 self.assertEqual(self.client.post(self.base, data).status_code, 400)
 
+    def test_missing_fun_time_then_upload_and_export_only_remaining_period(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from .test_review_materials import pack_file, special
+
+        self.ppct.curriculum["14"] = [special(27, "Fun time 1 · Read"), special(28, "Fun time 1 · Write")]
+        self.ppct.save()
+        self.assertEqual(self.save(self.first)["1"]["missingPacks"], ["fun-1"])
+        missing = self.client.post(self.exports, {"mode": "default"})
+        self.assertEqual(missing.status_code, 400)
+        self.assertIn("Fun time 1", missing.json()["error"])
+        reply = self.client.post(self.base + "materials/", {
+            "kind": "unit", "grade": 1,
+            "file": SimpleUploadedFile("Test.docx", pack_file(["FUN TIME 1"] * 2)),
+        })
+        self.assertEqual(reply.json()["key"], "fun-1")
+        self.assertEqual(self.plans()["1"]["missingPacks"], [])
+        job = self.client.post(self.exports, {"mode": "default"})
+        self.assertEqual(job.status_code, 202)
+        self.assertTrue(process_one())
+        response = self.client.get(job.json()["url"])
+        doc = Document(BytesIO(b"".join(response.streaming_content)))
+        text = [p.text for p in doc.paragraphs]
+        self.assertEqual(text.count("Period 2"), 1)
+        self.assertIn("Content 2", text)
+        self.assertNotIn("Content 1", text)
+        self.assertTrue(any(p.startswith("Tiết 28 theo PPCT") for p in text))
+
     def test_word_with_holiday_and_review_in_both_modes(self):
         self.ppct.curriculum["14"][1] = [28, 0, 0, 0, 0, 0, "Review 1 · Self-check"]
         self.ppct.save()

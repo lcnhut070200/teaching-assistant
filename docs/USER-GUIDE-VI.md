@@ -190,14 +190,23 @@ Chọn tuần cạnh tiêu đề **Tiện ích**. Khi mở một công cụ, ch�
 
 ![Thư viện tài liệu](user-guide/screenshots/05-materials.png)
 
-> Lớp học và đề không giới hạn môn. Báo giảng tự động dùng một PPCT cho mỗi khối trong năm học. Tài liệu cần đúng cấu trúc bảng và bài học mà hệ thống hỗ trợ (Unit, Lesson, Activity).
+> Lớp học và đề không giới hạn môn. Báo giảng tự động dùng một PPCT cho mỗi khối trong năm học. Tài liệu cần đúng cấu trúc bảng và bài học mà hệ thống hỗ trợ (Unit, Lesson, Activity, Review và Fun time).
 
 1. Mở **Tiện ích → PPCT và giáo án** và chọn khối lớp.
 2. Chọn **Phân phối chương trình**, **Giáo án** hoặc **Mẫu Word của trường**.
-3. Chọn PDF có văn bản hoặc Word (`.docx`) cho PPCT và giáo án. PPCT cần có bảng phân phối và ghi rõ khối. Mỗi tệp giáo án chứa một Unit đủ các tiết, có tiêu đề Lesson, Period theo khối và mục **I. OBJECTIVES**. Mẫu báo giảng chỉ nhận `.docx`.
-4. Nhấn **Tải lên** dưới ô chọn tệp. Đợi thông báo lưu thành công rồi kiểm tra tên tệp và khối.
-5. Trên thanh phía trên, nhấn **Thời khóa biểu** nếu chưa có thời khóa biểu hoặc **Tiếp tục xem trước** nếu đã xếp lịch.
+3. Chọn PDF có văn bản hoặc Word (`.docx`) cho PPCT và giáo án Unit. PPCT cần có bảng phân phối và ghi rõ khối. Tải một Unit đủ các tiết trong mỗi tệp, có tiêu đề Lesson, Period theo khối và mục **I. OBJECTIVES**. Mẫu báo giảng, Starter, Review và Fun time dùng `.docx`.
+4. Nhấn **Tải lên** dưới ô chọn tệp. Đợi thông báo lưu thành công rồi kiểm tra tên tệp và khối. Sau khi tải PPCT, mở **Giáo án** để xem bài còn thiếu trong tuần và cả năm. Danh sách tự cập nhật sau mỗi lần tải lên.
+5. Trên thanh phía trên, nhấn **Thời khóa biểu** nếu chưa có thời khóa biểu hoặc **Xem trước báo giảng** nếu đã xếp lịch.
 6. Nếu nhiều lớp cùng khối học một bài, chỉ cần tải giáo án một lần.
+
+**Giáo án Starter, Fun time và Review**
+
+- Khối 3–5 tải một tệp Starter có đủ A, B, C hoặc Period 1, 2, 3. Kiểm tra tên ba bài khớp PPCT. Nếu hệ thống báo tệp chứa Unit 1, hãy kiểm tra nội dung và chọn đúng tệp Starter. Tiết làm quen đầu năm được ghi riêng trên bảng lịch.
+
+- Khối 1–2 tải riêng từng bài, ví dụ `Fun time 1.docx` (2 tiết) và `Review 1.docx` (3 tiết, gồm Self-check).
+- Khối 3 tải một tệp gộp, ví dụ `Review 1 & Fun time 1.docx`. Hai tiết đầu là Review, tiết thứ ba là Fun time.
+- Khối 4–5 tải một tệp Review đủ ba tiết, bao gồm Extension activities.
+- Giữ nguyên các mục **I. OBJECTIVES** và số Period. Nếu có cảnh báo sai số bài, hãy đối chiếu tệp với sách hoặc Phụ lục 2 trước khi nộp.
 
 > **Lưu ý:** Mẫu Word là tùy chọn. Khi không có mẫu, hệ thống dùng mẫu mặc định. Hãy luôn mở file Word xuất ra để kiểm tra trước khi gửi.
 
@@ -212,13 +221,15 @@ Chọn tuần cạnh tiêu đề **Tiện ích**. Khi mở một công cụ, ch�
 3. Chọn ô trống theo thứ, buổi và tiết dạy. Chọn lớp rồi nhấn **Áp dụng**.
 4. Kiểm tra các lớp còn thiếu hoặc thừa tiết, sửa lịch và lưu. Chuyển sang xem trước tuần cần báo giảng.
 
-> Khi đổi lịch, kiểm tra lại lớp, tuần và tài liệu trước khi xuất. Danh sách học sinh vẫn thuộc từng lớp.
+**Lịch chung** — Vào **Sửa lớp**, đặt **Số tiết mỗi tuần** về **0**, nhấn **Áp dụng** rồi lưu. Cả khối được bỏ khỏi lịch chung. Lớp, học sinh và các tuần đã lưu vẫn được giữ.
+
+**Nghỉ một tuần** — Trong **Xem trước**, chọn tuần rồi **Đặt 0 tiết** cho khối nghỉ. Khối này không cần tài liệu và được bỏ qua khi xuất Word. **Khôi phục lịch năm** lấy lại lịch chung của khối.
 
 ## 4. Xem trước và xuất báo giảng
 
 ![Bản xem trước báo giảng](user-guide/screenshots/06-weekly-preview.png)
 
-1. Mở **Tiện ích → Mở xuất báo giảng** và chọn tuần.
+1. Mở **Tiện ích → Xem trước báo giảng** và chọn tuần trong phần **Lịch dạy**.
 2. Kiểm tra từng khối, bài học, ngày dạy và số tiết.
 3. Cập nhật ghi chú hoặc ngày nghỉ nếu cần.
 4. Chờ hệ thống lưu thay đổi trước khi chuyển bước.
@@ -227,26 +238,28 @@ Chọn tuần cạnh tiêu đề **Tiện ích**. Khi mở một công cụ, ch�
 
 ## 4.1. Tải báo giảng và ghi nhận đã nộp
 
-![Xuất Word theo khối](user-guide/screenshots/08-export.png)
+![Xuất báo giảng tuần](user-guide/screenshots/08-export.png)
 
-1. Đánh dấu các khối đã sẵn sàng. Có thể bỏ qua khối chưa đủ tài liệu.
-2. Chọn **Xuất Word mặc định** hoặc **Xuất theo mẫu** nếu đã tải mẫu của trường. Bảng mặc định giữ cả tiết trống từ thứ Hai đến thứ Sáu, mỗi ngày 4 tiết sáng và 3 tiết chiều. Bảng tự bổ sung tiết muộn hơn hoặc thứ Bảy khi có lịch dạy. Mẫu mặc định đặt ngày ký và chữ ký ở cuối trang cuối cùng, sau giáo án và phụ lục hoạt động (nếu có).
-3. Khi tệp sẵn sàng, chọn **Tải Word**. Chọn **Tải ZIP** để tải nhiều khối cùng lúc, mỗi khối một tệp Word.
-4. Mở tệp và kiểm tra lớp, tuần, bài học, bố cục và phông chữ.
-5. Sau khi gửi tệp cho trường, chọn **Đánh dấu đã nộp** và **Xác nhận**.
+1. Trong **Xuất file**, chọn các khối và phụ lục hoạt động nếu cần. Bổ sung lịch, PPCT hoặc giáo án còn thiếu theo cảnh báo.
+2. Chọn **Xuất theo mẫu mặc định** hoặc **Xuất theo mẫu đã tải lên**. Chờ các khối hoàn tất.
+3. Trong **Tải file**, chọn **Tải tất cả trong một file Word** để lấy một bảng lịch chung và chữ ký cuối báo giảng. Chọn **Tải các file riêng (ZIP)** để giữ mỗi khối một file. Muốn lấy một khối, chọn **Tải Word** ở khối đó.
+4. Kiểm tra ngày, lớp và ngắt trang trong Word rồi gửi tệp cho trường. Dùng **Đánh dấu đã nộp** để ghi nhận từng khối.
 
-> **Lưu ý** — Thao tác đánh dấu chỉ ghi nhận trạng thái. Giáo viên vẫn cần tự gửi tệp cho trường.
+> **Lưu ý** — Khi gộp, các bản xuất phải cùng mẫu và cùng tùy chọn phụ lục. Báo giảng kèm giáo án Starter, Fun time và Review đúng tiết của tuần. Ví dụ Review 1 khối 2 có thể gồm tiết 1–2 ở tuần 8 và tiết 3 ở tuần 9. Khi mọi lớp cùng nghỉ một tiết, báo giảng bỏ giáo án của tiết đó. Mẫu trường có thể lược phần trình bày bảng và bài tập ô chữ bổ sung nếu mẫu không có các phần này.
 
 ## 5. Quản lý lớp học và học sinh bằng Excel
 
 ![Quản lý học sinh](user-guide/screenshots/03-students.png)
 
 1. Mở **Lớp học → Quản lý học sinh**.
-2. Chọn **Nhập từ Excel** rồi nhấn **Tải mẫu Excel**.
+2. Chọn **Nhập từ Excel** rồi nhấn **Tải mẫu Excel**. Thay toàn bộ dòng ví dụ chữ xám nghiêng ngay dưới tiêu đề hoặc nhập tiếp bên dưới. Hệ thống bỏ qua dòng ví dụ còn nguyên.
 3. Mỗi lần nhập một trang tính. Trong 20 dòng đầu, cần cột **Họ và tên** hoặc `display_name`. Mã học sinh và nhóm là tùy chọn. Hệ thống tự tạo mã nếu thiếu và bỏ qua các cột khác. Kiểm tra kỹ mã trước khi thay thế danh sách. Không tải dữ liệu nhạy cảm lên.
 4. Định dạng cột mã học sinh là **Text** để giữ số 0 ở đầu mã.
 5. Tải một file `.xlsx`, tối đa 5 MB và 500 học sinh.
-6. Nhấn **Xem trước**. Nếu có nhiều trang hiển thị, chọn trang đúng lớp rồi nhấn **Xem trước** lần nữa. Kiểm tra tên trang và lớp đích trước khi lưu. Dùng **Hủy xem trước** để chọn lại.
+6. Nếu được phép, bật **Nhập thêm giới tính và ngày sinh**. Ví dụ, Nguyễn Văn A có giới tính Nam và ngày sinh 04/03/2017. Cột **Năm sinh** cũng cần đủ ngày, tháng và năm. Nếu ngày sinh chia thành hai cột **Nam** và **Nữ**, chỉ điền một cột cho mỗi học sinh.
+7. Nhấn **Xem trước**. Nếu có nhiều trang hiển thị, chọn trang đúng lớp rồi nhấn **Xem trước** lần nữa. Kiểm tra tên trang và lớp đích trước khi lưu. Dùng **Hủy xem trước** để chọn lại.
+
+8. Nếu tệp dùng cột **Nữ**, dấu X, dấu tích hoặc chữ Nữ được hiểu là Nữ. Chỉ bật **Ô trống trong cột Nữ là Nam** khi danh sách lớp dùng đúng quy ước này. Kiểm tra lại danh sách rồi xác nhận.
 
 ## 5.1. Xác nhận danh sách và sửa sai
 
@@ -256,7 +269,7 @@ Chọn tuần cạnh tiêu đề **Tiện ích**. Khi mở một công cụ, ch�
 2. Sửa file rồi xem trước lại nếu có lỗi.
 3. Đánh dấu xác nhận quyền quản lý dữ liệu và nhấn **Xác nhận nhập**.
 
-> **Lưu ý:** Không tải ngày sinh, địa chỉ, số điện thoại, email, mã định danh hoặc thông tin sức khỏe. File có macro sẽ bị từ chối.
+> **Lưu ý:** Danh sách lớp hiển thị giới tính và ngày sinh. Nếu thấy **Chưa cập nhật**, chọn **Sửa** hoặc tải danh sách Excel, bổ sung thông tin và giữ nguyên mã học sinh khi nhập lại. Chỉ bật **Nhập thêm giới tính và ngày sinh** khi được phép. Nhập Nam, Nữ hoặc Khác và ngày/tháng/năm. Ô trống giữ dữ liệu cũ. Muốn xóa, chọn **Sửa** và bỏ thông tin đã nhập. Tệp Excel tải về có cả hai cột, cần giữ riêng tư. Không tải địa chỉ, số điện thoại, email, mã định danh hoặc thông tin sức khỏe. File có macro sẽ bị từ chối.
 
 Mặc định hệ thống giữ học sinh cũ khi bổ sung danh sách. Nếu chọn **Thay thế danh sách**, hãy rà kỹ các dòng **Loại khỏi lớp**. Bài nộp của học sinh bị loại sẽ bị xóa sau lần nhập tiếp theo nếu chưa hoàn tác.
 
@@ -587,4 +600,4 @@ Phần **Tài liệu** nhận PPCT hoặc giáo án PDF/DOCX theo khối. Hệ t
 
 ![Hộp chat nổi](user-guide/screenshots/quick-chat.png)
 
-Nút tròn **Mở trợ lý giáo viên** nằm ở thanh đầu trang trên điện thoại, Trang chủ, trang quản lý học sinh và Thời khóa biểu. Trên các trang khác của máy tính, tìm nút ở góc dưới bên phải. Trên điện thoại, chat mở toàn màn hình. Nhấn dấu × để trở lại hoặc chọn **Mở trang Trợ lý** để chuyển sang trang riêng. Hộp chat có chỉ báo kết nối mạng, câu hỏi gợi ý và ô nhập hỗ trợ Enter để gửi. Chọn **Báo giảng**, nhấn biểu tượng kẹp giấy hoặc nhập “Báo giảng tuần 15 khối 4”. Ngay trong hội thoại, kiểm tra tuần và khối, chọn tệp rồi nhấn **Phân tích tài liệu**. Kiểm tra tệp sẽ thay thế trước khi chọn **Xác nhận lưu vào thư viện**. Nếu đã đủ tài liệu, cuộn xuống để xuất và tải Word. Chọn nhiều khối để tải ZIP khi có ít nhất hai tệp sẵn sàng. Hoàn tất lưu trước khi đóng hộp chat hoặc chuyển khối.
+Nút tròn **Mở trợ lý giáo viên** nằm ở thanh đầu trang trên điện thoại, Trang chủ, trang quản lý học sinh và các tab báo giảng trong Tiện ích. Trên các trang khác của máy tính, tìm nút ở góc dưới bên phải. Trên điện thoại, chat mở toàn màn hình. Nhấn dấu × để trở lại hoặc chọn **Mở trang Trợ lý** để chuyển sang trang riêng. Hộp chat có chỉ báo kết nối mạng, câu hỏi gợi ý và ô nhập hỗ trợ Enter để gửi. Chọn **Báo giảng**, nhấn biểu tượng kẹp giấy hoặc nhập “Báo giảng tuần 15 khối 4”. Ngay trong hội thoại, kiểm tra tuần và khối, chọn tệp rồi nhấn **Phân tích tài liệu**. Kiểm tra tệp sẽ thay thế trước khi chọn **Xác nhận lưu vào thư viện**. Nếu đã đủ tài liệu, cuộn xuống để xuất và tải Word. Chọn nhiều khối để tải ZIP khi có ít nhất hai tệp sẵn sàng. Hoàn tất lưu trước khi đóng hộp chat hoặc chuyển khối.

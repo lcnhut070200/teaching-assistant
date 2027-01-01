@@ -57,18 +57,28 @@ export function quotaIssue(grade: number, plan?: Draft) {
     ? `PPCT khối ${grade} cần ${expected} tiết mỗi lớp mỗi tuần. Lịch tuần ${plan?.week} đang có ${quota} tiết mỗi lớp.`
     : "";
 }
+export function packName(key: string, grade: number) {
+  if (key === "starter") return "Starter";
+  const [type, n] = key.split("-");
+  if (type === "fun") return "Fun time " + n;
+  return grade === 3 ? `Review ${n} & Fun time ${n}` : "Review " + n;
+}
 export function documentStatus(
   grade: number,
   ppct: string | undefined,
   plan?: Draft,
 ) {
   if (!plan) return "Đang kiểm tra lịch…";
+  const missing = [
+    ...plan.missing.map((n) => "Unit " + n),
+    ...(plan.missingPacks ?? []).map((key) => packName(key, grade)),
+  ];
   return !ppct
     ? `Cần PPCT (PDF hoặc Word) cho khối ${grade}.`
     : quotaIssue(grade, plan) ||
         (!plan.lessons.length
           ? `Chưa xác định đủ bài học của khối ${grade} trong PPCT tuần này. Đối chiếu tuần đã chọn với tệp PPCT.`
-          : plan.missing.length
-            ? "Thiếu giáo án " + plan.missing.map((n) => "Unit " + n).join(", ")
+          : missing.length
+            ? "Thiếu giáo án " + missing.join(", ")
             : "");
 }

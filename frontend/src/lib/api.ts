@@ -8,7 +8,10 @@ export class ApiError extends Error {
   }
 }
 export async function request(path: string, body?: FormData) {
-  const csrf = document.cookie.match(/(?:^|; )csrftoken=([^;]+)/)?.[1] ?? "";
+  const csrf =
+    document.cookie.match(/(?:^|; )__Host-csrftoken=([^;]+)/)?.[1] ??
+    document.cookie.match(/(?:^|; )csrftoken=([^;]+)/)?.[1] ??
+    "";
   const response = await fetch(
     "/api/" + path,
     body

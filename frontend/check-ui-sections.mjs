@@ -22,7 +22,14 @@ const folder = mkdtempSync(resolve(".word-e2e-"));
 const env = { HOME: folder, TMPDIR: folder, PATH: process.env.PATH };
 const backend = spawn(
   resolve("../.venv/bin/python"),
-  ["-I", "-B", "-S", resolve("../backend/check_word_export.py"), "--ui"],
+  [
+    "-I",
+    "-B",
+    "-S",
+    resolve("../backend/check_word_export.py"),
+    "--ui",
+    "--split",
+  ],
   { cwd: folder, env, stdio: ["pipe", "pipe", "inherit"] },
 );
 const responses = createInterface({ input: backend.stdout })[
@@ -36,6 +43,7 @@ try {
     logLevel: "error",
   });
   const { origin, token, shareId } = JSON.parse((await responses.next()).value);
+  const adminOrigin = origin.replace("127.0.0.1", "admin.localhost");
   browser = await chromium.launch({
     channel: "chrome",
     env,
@@ -44,13 +52,13 @@ try {
       "--disable-background-networking",
       "--disable-sync",
       "--disable-component-update",
-      "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1",
+      "--host-resolver-rules=MAP admin.localhost 127.0.0.1, MAP * ~NOTFOUND, EXCLUDE 127.0.0.1",
     ],
   });
   // Touch runs use a fresh synthetic exam for each device width.
   const touchWidth = Number(process.env.UI_TOUCH_WIDTH || 0);
   assert([0, 375, 768].includes(touchWidth));
-  const page = await browser.newPage({
+  const context = await browser.newContext({
     hasTouch: !!touchWidth,
     isMobile: !!touchWidth,
     deviceScaleFactor: touchWidth ? 2 : 1,
@@ -58,6 +66,7 @@ try {
     acceptDownloads: true,
     serviceWorkers: "block",
   });
+  const page = await context.newPage();
   page.setDefaultTimeout(8000);
   const errors = [];
   page.on("response", (response) => {
@@ -69,7 +78,7 @@ try {
   });
   page.on("pageerror", (e) => errors.push(e.message));
   await page.route("**/*", (route) =>
-    new URL(route.request().url()).origin === origin
+    [origin, adminOrigin].includes(new URL(route.request().url()).origin)
       ? route.continue()
       : route.abort(),
   );
@@ -447,7 +456,19 @@ try {
               .click();
             await pick.getByText("Tuần 15", { exact: true }).waitFor();
             await visit("/week");
-            await page.getByRole("combobox", { name: "Tuần học" }).waitFor();
+            await bar.getByRole("combobox", { name: "Tuần học" }).waitFor();
+            await bar.getByRole("button", { name: "Thêm hoạt động" }).waitFor();
+            await audit("preview-calendar");
+            for (const route of ["/files", "/timetable"]) {
+              await visit(route);
+              await btn("Xem trước báo giảng").waitFor();
+              assert.equal(await btn("Xem trước báo giảng").count(), 1);
+              assert(
+                await btn("Mở trợ lý giáo viên").evaluate(
+                  (b) => getComputedStyle(b).position !== "fixed",
+                ),
+              );
+            }
           } else {
             const range = bar.locator("strong");
             const initial = await range.innerText();
@@ -1322,6 +1343,221 @@ try {
         await audit("empty-roster");
         assert.equal(await page.getByLabel("Tìm học sinh").count(), 0);
       },
+      rosterExcel: async () => {
+        await visit("/students");
+        await btn("Nhập từ Excel").click();
+        const [download] = await Promise.all([
+          page.waitForEvent("download"),
+          page.getByRole("link", { name: "Tải mẫu Excel" }).click(),
+        ]);
+        await download.saveAs(join(folder, "template.xlsx"));
+        backend.stdin.write(JSON.stringify({ rosterTemplate: true }) + "\n");
+        assert(JSON.parse((await responses.next()).value).ok);
+        const upload = (file) =>
+          page
+            .locator('input[type="file"]')
+            .first()
+            .setInputFiles(join(folder, file));
+        const enable = () =>
+          page.getByRole("checkbox", { name: /Nhập thêm giới tính/ }).click();
+        const confirm = async () => {
+          await page.getByRole("checkbox", { name: /Tôi có quyền/ }).click();
+          await btn("Xác nhận nhập").click();
+          await btn("Nhập từ Excel").waitFor();
+        };
+        await upload("filled.xlsx");
+        await btn("Xem trước").click();
+        await page
+          .getByText("Chưa nhập giới tính và ngày sinh", { exact: true })
+          .waitFor();
+        await btn("Hủy xem trước").click();
+        await enable();
+        await audit("student-excel-form");
+        await btn("Xem trước").click();
+        await page.getByText("21/10/2017").waitFor();
+        assert.equal(await page.getByText("Nguyễn Văn A").count(), 0);
+        await confirm();
+        await btn("Sửa Bình mẫu").waitFor();
+        await btn("Nhập từ Excel").click();
+        await upload("marker.xlsx");
+        await enable();
+        await btn("Xem trước").click();
+        const row = page.getByRole("row").filter({ hasText: "Chi mẫu" });
+        await row.getByText("Chưa cập nhật").waitFor();
+        await page
+          .getByRole("checkbox", { name: /Ô trống trong cột Nữ/ })
+          .click();
+        await row.getByText("Nam", { exact: true }).waitFor();
+        await audit("student-excel-preview");
+        await confirm();
+        await btn("Sửa Chi mẫu").waitFor();
+        await page.reload();
+        await btn("Sửa Chi mẫu").waitFor();
+        for (const [name, gender, date] of [
+          ["Bình mẫu", "Nam", "21/10/2017"],
+          ["An mẫu", "Nữ", "12/03/2017"],
+          ["Chi mẫu", "Nam", "02/04/2017"],
+        ]) {
+          const entry = page
+            .locator("li[id^=student-]")
+            .filter({ hasText: name });
+          assert.deepEqual(await entry.locator("dd").allTextContents(), [
+            gender,
+            date,
+          ]);
+        }
+        assert.deepEqual(errors, []);
+      },
+      rosterDetails: async () => {
+        await visit("/students");
+        const link = page.getByRole("link", { name: "Tải danh sách Excel" });
+        const style = (el) =>
+          el.evaluate((node) => {
+            const s = getComputedStyle(node);
+            return [s.borderColor, s.backgroundColor, s.height, s.borderRadius];
+          });
+        assert.deepEqual(await style(link), await style(btn("Thêm học sinh")));
+        await btn("Thêm học sinh").click();
+        await page.locator("#student-name").fill("Học sinh mẫu");
+        await page.locator("#student-code").fill("HS90");
+        await page.locator("#student-gender").click();
+        await page.getByRole("option", { name: "Nữ", exact: true }).click();
+        await page.locator("#student-birth").fill("31/02/2017");
+        await btn("Xem trước").click();
+        await page.getByText(/Ngày sinh không hợp lệ/).waitFor();
+        await btn("Hủy xem trước").click();
+        await page.locator("#student-birth").fill("04/03/2017");
+        await audit("student-details");
+        await btn("Xem trước").click();
+        await page.getByRole("checkbox", { name: /Tôi có quyền/ }).click();
+        await btn("Xác nhận nhập").click();
+        await btn("Sửa Học sinh mẫu").waitFor();
+        await page.reload();
+        const row = page
+          .locator("li[id^=student-]")
+          .filter({ hasText: "HS90" });
+        await row.getByText("04/03/2017").waitFor();
+        assert.deepEqual(await row.locator("dt, dd").allTextContents(), [
+          "Giới tính",
+          "Nữ",
+          "Ngày sinh",
+          "04/03/2017",
+        ]);
+        assert(
+          (await page
+            .locator("li[id^=student-] dd")
+            .getByText("Chưa cập nhật")
+            .count()) ||
+            (await page
+              .locator("li[id^=student-] dd")
+              .filter({ hasText: "Chưa cập nhật" })
+              .count()),
+        );
+        await row.scrollIntoViewIfNeeded();
+        await audit("student-details-saved");
+        await btn("Sửa Học sinh mẫu").click();
+        assert.equal(
+          await page.locator("#student-birth").inputValue(),
+          "04/03/2017",
+        );
+        await page.keyboard.press("Escape");
+      },
+      missingUnits: async () => {
+        backend.stdin.write(JSON.stringify({ missingUnits: true }) + "\n");
+        assert(JSON.parse((await responses.next()).value).ok);
+        await visit("/files");
+        const category = (name) =>
+          page
+            .getByRole("navigation", { name: "Loại tài liệu" })
+            .getByRole("button", { name: new RegExp(name) })
+            .click();
+        const upload = async (name) => {
+          await page
+            .locator("input[type=file]:visible")
+            .first()
+            .setInputFiles(join(folder, name));
+          await btn("Tải lên").click();
+          await page.getByText("Đã lưu 1 tệp.", { exact: true }).waitFor();
+        };
+        await category("Giáo án");
+        await page.getByText("Tuần 14 cần bổ sung Unit 8.").waitFor();
+        const list = page.getByRole("list", { name: "Unit còn thiếu cả năm" });
+        assert.deepEqual(await list.locator("li").allTextContents(), [
+          "Unit 8 · Tuần 14, 15",
+          "Unit 10 · Tuần 15",
+        ]);
+        const gradeTabs = page.getByRole("tablist", { name: "Khối lớp" });
+        assert.equal(await gradeTabs.locator("svg").count(), 0);
+        await audit("missing-units");
+        await page.getByRole("combobox", { name: "Tuần học" }).click();
+        await page
+          .getByRole("option", { name: "Tuần 17", exact: true })
+          .click();
+        await page.getByText("Tuần 17 cần bổ sung Review 2.").waitFor();
+        assert.equal(await gradeTabs.locator("svg").count(), 0);
+        await audit("review-units");
+        await upload("Unit 8.docx");
+        assert.deepEqual(await list.locator("li").allTextContents(), [
+          "Unit 10 · Tuần 15",
+        ]);
+        await upload("Unit 10.docx");
+        await page.getByText("Đã đủ giáo án Unit theo PPCT cả năm.").waitFor();
+        await page.getByRole("tab", { name: "Khối 2" }).click();
+        await btn("Bổ sung PPCT").click();
+        await upload("PPCT.docx");
+        await btn("Xem 1 Unit còn thiếu trong năm").click();
+        await list.getByText("Unit 1 · Tuần 1", { exact: true }).waitFor();
+        await page
+          .getByText("Khối 2 chưa xếp lịch dạy", { exact: true })
+          .waitFor();
+        await audit("unscheduled-units");
+        await btn("Xếp lịch dạy").click();
+        await page.waitForURL("**/timetable**");
+        backend.stdin.write(JSON.stringify({ restoreUnits: true }) + "\n");
+        assert(JSON.parse((await responses.next()).value).ok);
+        assert.deepEqual(errors, []);
+      },
+      combinedWord: async () => {
+        const send = async (data) => {
+          backend.stdin.write(JSON.stringify(data) + "\n");
+          return JSON.parse((await responses.next()).value);
+        };
+        assert((await send({ combined: true })).ok);
+        await visit("/export");
+        const merged = btn("Tải tất cả trong một file Word");
+        const zip = btn("Tải các file riêng (ZIP)");
+        await merged.waitFor();
+        assert((await merged.isDisabled()) && (await zip.isDisabled()));
+        await audit("export-before");
+        for (const action of [
+          "Xuất theo mẫu đã tải lên",
+          "Xuất theo mẫu mặc định",
+        ]) {
+          await btn(action).click();
+          await page.waitForFunction(
+            () =>
+              document.querySelectorAll('a[download][href*="/exports/"]')
+                .length >= 2,
+          );
+          const [download] = await Promise.all([
+            page.waitForEvent("download"),
+            merged.click(),
+          ]);
+          assert(download.suggestedFilename().endsWith(".docx"));
+          await download.saveAs(join(folder, "merged.docx"));
+          assert.deepEqual(await send({ merged: "merged.docx" }), {
+            sections: 1,
+          });
+        }
+        const [archive] = await Promise.all([
+          page.waitForEvent("download"),
+          zip.click(),
+        ]);
+        assert(archive.suggestedFilename().endsWith(".zip"));
+        await audit("combined-word");
+        await page.getByRole("checkbox", { name: "Chọn khối 2" }).click();
+        assert.equal(await merged.count(), 0);
+      },
       admin: async () => {
         const login = async (name, path = "/admin") => {
           await page.context().clearCookies();
@@ -1400,7 +1636,15 @@ try {
         await page.getByText("Hỗ trợ thử nghiệm", { exact: true }).waitFor();
         await audit("inbox");
         await page.goto(origin + "/admin");
-        await page.getByText("Chỉ dành cho quản trị viên.").waitFor();
+        await btn("Đăng nhập").waitFor();
+        assert.equal(page.url(), adminOrigin + "/");
+        assert.equal(
+          await page.evaluate(
+            async (base) => (await fetch(base + "/api/admin/")).status,
+            adminOrigin,
+          ),
+          403,
+        );
         await staff("operator");
         await btn("Tài khoản").click();
         await page.getByLabel("Tìm tài khoản").fill("demo");
@@ -1415,9 +1659,10 @@ try {
         await btn("Gửi trả lời").first().click();
         await page.getByText("Đã cập nhật.").waitFor();
         await staff("supervisor");
-        await page.goto(origin + "/classes?year=2026");
+        await page.goto(adminOrigin + "/accounts");
         await btn("Mã mời").waitFor();
-        assert.equal(page.url(), origin + "/admin");
+        assert.equal(page.url(), adminOrigin + "/accounts");
+        await btn("Tổng quan").click();
         assert.equal(await btn("Trang chủ").count(), 0);
         assert.equal(
           await page.getByText("ĐIỀU HƯỚNG", { exact: true }).count(),
@@ -1552,6 +1797,96 @@ try {
           await btn("Tài khoản giáo viên").waitFor();
         }
       },
+      parallelSessions: async () => {
+        await page.context().clearCookies();
+        await page.setViewportSize({ width: 1366, height: 850 });
+        await page.goto(origin + "/");
+        await page.locator("#username").fill("parallel-teacher");
+        await page.locator("#password").fill("sample-only");
+        await btn("Đăng nhập").click();
+        await btn("Tài khoản giáo viên").waitFor();
+        const other = await page.context().newPage();
+        other.setDefaultTimeout(8000);
+        await other.route("**/*", (route) =>
+          [origin, adminOrigin].includes(new URL(route.request().url()).origin)
+            ? route.continue()
+            : route.abort(),
+        );
+        const button = (name) =>
+          other.getByRole("button", { name, exact: true });
+        try {
+          await other.goto(origin + "/admin");
+          await button("Đăng nhập").waitFor();
+          assert.equal(other.url(), adminOrigin + "/");
+          await other.locator("#username").fill("parallel-admin");
+          await other.locator("#password").fill("sample-only");
+          await button("Đăng nhập").click();
+          backend.stdin.write(JSON.stringify({ otp: "parallel-admin" }) + "\n");
+          const code = JSON.parse((await responses.next()).value).otp;
+          await other
+            .getByLabel("Mã xác thực hai bước", { exact: true })
+            .fill(code);
+          await button("Xác thực").click();
+          await button("Tài khoản").click();
+          await button("Mã mời").click();
+          assert.equal(other.url(), adminOrigin + "/invitations");
+          await other.goBack();
+          await other
+            .getByRole("heading", { name: "Tài khoản", exact: true })
+            .first()
+            .waitFor();
+          assert.equal(other.url(), adminOrigin + "/accounts");
+          await other.reload();
+          await button("Mã mời").waitFor();
+          const who = (p) =>
+            p.evaluate(
+              async () => (await (await fetch("/api/session/")).json()).user,
+            );
+          assert.equal(await who(page), "parallel-teacher");
+          assert.equal(await who(other), "parallel-admin");
+          assert.equal(
+            await page.evaluate(
+              async () => (await fetch("/api/admin/")).status,
+            ),
+            403,
+          );
+          assert.equal(
+            await other.evaluate(
+              async () => (await fetch("/api/years/")).status,
+            ),
+            403,
+          );
+          await page
+            .getByRole("button", { name: "Tài khoản giáo viên", exact: true })
+            .click();
+          await btn("Đăng xuất").click();
+          await btn("Đăng nhập").waitFor();
+          assert.equal(await who(other), "parallel-admin");
+          assert.equal(await who(page), null);
+          for (const [label, path] of [
+            ["Hỗ trợ", "/support"],
+            ["Nhật ký", "/audit-logs"],
+            ["Tổng quan", "/"],
+          ]) {
+            await button(label).click();
+            assert.equal(other.url(), adminOrigin + path);
+            await other.reload();
+            await button("Mã mời").waitFor();
+          }
+          await other.clock.install();
+          await other.reload();
+          await button("Mã mời").waitFor();
+          await context.clearCookies({
+            domain: "admin.localhost",
+            name: "sessionid",
+          });
+          await other.clock.fastForward(1801000);
+          await button("Đăng nhập").waitFor();
+          console.log("Independent teacher and admin sessions verified");
+        } finally {
+          await other.close();
+        }
+      },
       activation: async () => {
         await page.context().clearCookies();
         backend.stdin.write(JSON.stringify({ activate: true }) + "\n");
@@ -1622,6 +1957,59 @@ try {
         await btn("Đặt lại mật khẩu").click();
         await btn("Tài khoản giáo viên").waitFor();
       },
+      zeroPeriods: async () => {
+        const yearURL = origin + "/api/years/2026/";
+        const overview = (week) => yearURL + "weeks/" + week + "/overview/";
+        const plan = async (week) =>
+          (await (await page.request.get(overview(week))).json()).plans["1"];
+        async function save(label, url) {
+          const response = page.waitForResponse(
+            (r) => r.url() === url && r.request().method() === "POST",
+          );
+          await btn(label).click();
+          assert.equal((await response).status(), 200);
+        }
+        await page.goto(origin + "/week?year=2026&week=15&class=1B");
+        await btn("Khối 1 · Đặt 0 tiết").waitFor();
+        assert.deepEqual((await plan(15)).lessons, []);
+        await save("Khối 1 · Đặt 0 tiết", overview(15));
+        await page.reload();
+        await btn("Khối 1 · Khôi phục lịch năm").waitFor();
+        assert.equal((await plan(15)).noTeaching, true);
+        assert.doesNotMatch(
+          await main.innerText(),
+          /Chưa xác định đủ bài học|Thiếu giáo án|Cần PPCT/,
+        );
+        await save("Khối 1 · Khôi phục lịch năm", overview(15));
+        await visit("/week");
+        await btn("Khối 1 · Đặt 0 tiết").waitFor();
+        const original = await plan(14);
+        assert.equal(original.schedule.length, 2);
+        await save("Khối 1 · Đặt 0 tiết", overview(14));
+        await page.reload();
+        await btn("Khối 1 · Khôi phục lịch năm").waitFor();
+        await audit("zero-week");
+        assert.equal((await plan(14)).noTeaching, true);
+        assert.deepEqual((await plan(14)).schedule, []);
+        assert.deepEqual((await plan(15)).schedule, original.schedule);
+        await visit("/export");
+        await page.getByText("Tuần này không có tiết dạy để xuất.").waitFor();
+        assert(await btn("Xuất theo mẫu mặc định").isDisabled());
+        await visit("/week");
+        await save("Khối 1 · Khôi phục lịch năm", overview(14));
+        assert.deepEqual((await plan(14)).schedule, original.schedule);
+        await visit("/timetable");
+        await btn("Sửa lớp 1B").click();
+        await page.locator("#class-quota").fill("0");
+        await audit("zero-dialog");
+        await btn("Áp dụng").click();
+        await save("Lưu thời khóa biểu", yearURL);
+        await page.reload();
+        await btn("Sửa lớp 1B").click();
+        assert.equal(await page.locator("#class-quota").inputValue(), "0");
+        assert.deepEqual((await plan(14)).schedule, original.schedule);
+        assert.deepEqual(errors, []);
+      },
       account: async () => {
         await page.context().clearCookies();
         await page.goto(origin + "/");
@@ -1661,7 +2049,12 @@ try {
     if (touchWidth) {
       await touchExam();
     } else {
+      // This scenario clears the fixture timetable and requires its original roster.
       const selected = process.argv.slice(2);
+      if (!selected.length)
+        selected.push(
+          ...Object.keys(groups).filter((key) => key !== "zeroPeriods"),
+        );
       for (const key of selected.length ? selected : Object.keys(groups)) {
         assert(Object.hasOwn(groups, key), "Unknown screen group " + key);
         await groups[key]();

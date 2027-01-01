@@ -1,3 +1,4 @@
+import { adminHost } from "./lib/adminRoutes";
 import { Brand } from "./Brand";
 import { Component, type ReactNode } from "react";
 import {
@@ -147,7 +148,7 @@ export function PageState({
             </div>
             <div className="flex flex-wrap justify-center gap-2">
               <a
-                href="/home"
+                href={adminHost ? "/" : "/home"}
                 className={buttonVariants({
                   variant: backHome ? "default" : "outline",
                   size: "lg",

@@ -1,6 +1,6 @@
 # Privacy Policy
 
-*Effective date: 1 January 2027*
+*Effective date: 1 January 2027 (revision 2)*
 
 Lên Lớp is a community project that helps teachers prepare weekly teaching reports. This policy describes how the MVP handles data and is not legal advice.
 
@@ -14,7 +14,7 @@ We use this data to authenticate teachers, document registration, and prepare an
 
 ## Storage and security
 
-Files are stored in private object storage. Connections use HTTPS and application requests check account ownership. The student workspace stores only teacher-provided display names, optional class codes and groups, assignments and submissions. Do not upload addresses, dates of birth, government identifiers, health data or other sensitive information.
+Files are stored in private object storage. Connections use HTTPS and application requests check account ownership. The student workspace stores only teacher-provided display names, optional class codes, groups, gender and date of birth, assignments and submissions. Do not upload addresses, government identifiers, health data or other sensitive information.
 
 ## Deletion and support
 

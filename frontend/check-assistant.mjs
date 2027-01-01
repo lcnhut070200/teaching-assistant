@@ -37,7 +37,7 @@ try {
     ]);
   await click("Phân tích tài liệu");
   await click("Xác nhận lưu vào thư viện");
-  await click("Xuất Word mặc định");
+  await click("Xuất theo mẫu mặc định");
   const download = page.waitForEvent("download");
   await page
     .getByRole("link", { name: "Tải Word", exact: true })

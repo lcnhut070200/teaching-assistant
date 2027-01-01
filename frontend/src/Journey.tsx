@@ -1,10 +1,8 @@
 import { HelpPanel } from "./HelpCenter";
-import { ArrowRight } from "lucide-react";
 import { Button } from "./components/ui/button";
 import { pageTabs } from "./components/layout/PageChrome";
 
 type Props = {
-  showPreview?: boolean;
   uploading?: boolean;
   grades: number[];
   complete: number[];
@@ -32,7 +30,6 @@ export const steps = [
   { page: "export", title: "Xuất Word" },
 ];
 export function Journey({
-  showPreview,
   uploading,
   grades,
   complete,
@@ -123,17 +120,6 @@ export function Journey({
         {prep && !configured && (
           <Button variant="link" onClick={() => navigate("classes")}>
             Tạo lớp học
-          </Button>
-        )}
-        {prep && (showPreview || (active === "timetable" && scheduled)) && (
-          <Button
-            type="button"
-            className="ml-auto min-h-11"
-            disabled={uploading}
-            onClick={() => navigate("week")}
-          >
-            {active === "files" ? "Tiếp tục xem trước" : "Xem trước báo giảng"}
-            <ArrowRight aria-hidden />
           </Button>
         )}
       </div>

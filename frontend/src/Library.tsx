@@ -13,11 +13,12 @@ import {
 } from "lucide-react";
 import { FileUploader } from "./components/shared/FileUploader";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./components/ui/tabs";
+import { Disclosure } from "./components/shared/Disclosure";
 import { Section } from "./components/shared/Section";
 import { api } from "./lib/api";
 import { Notice } from "./Notice";
 import type { Draft } from "./PlanForm";
-import { quotaIssue, libraryPlan, rosterChange } from "./gradeStatus";
+import { quotaIssue, libraryPlan, rosterChange, packName } from "./gradeStatus";
 import { cn } from "./lib/utils";
 
 const sources = [
@@ -29,7 +30,7 @@ const sources = [
   },
   {
     name: "Giáo án",
-    hint: "Chọn các tệp giáo án theo Unit của cùng một khối (PDF hoặc Word).",
+    hint: "Chọn giáo án cùng khối. Unit dùng PDF hoặc Word. Starter, Fun time và Review dùng Word (.docx). Tải đủ các tiết trong một tệp cho mỗi bài.",
     icon: BookMarked,
     ext: ".docx,.pdf",
   },
@@ -44,9 +45,15 @@ const sources = [
 export function Library({
   base,
   files,
+  week,
+  curriculumUnits,
+  curriculumPacks,
+  curriculumWarning,
+  materialWarnings,
   grade,
   grades,
   gradeLocked,
+  unscheduled,
   readiness,
   chooseGrade,
   template,
@@ -59,9 +66,15 @@ export function Library({
 }: {
   base: string;
   files: Record<string, string>;
+  week: number;
+  curriculumPacks?: Record<number, string[]>;
+  curriculumWarning?: string;
+  materialWarnings?: Record<string, string>;
+  curriculumUnits?: Record<number, number[]>;
   grade: number;
   grades: number[];
   gradeLocked: boolean;
+  unscheduled: boolean;
   readiness: Record<number, string | undefined>;
   chooseGrade: (grade: number) => void;
   template?: string;
@@ -105,11 +118,62 @@ export function Library({
   const saved = Object.entries(files);
   const categories = [
     saved.filter(([key]) => key === "ppct"),
-    saved.filter(([key]) => key.startsWith("unit-")),
+    saved.filter(
+      ([key]) => key === "starter" || /^(unit|review|fun)-/.test(key),
+    ),
     template ? [["template", template]] : [],
   ];
   const preview = libraryPlan(plan);
-  const units = (preview?.missing ?? []).map((n) => "Unit " + n).join(", ");
+  const required = [
+    ...new Set(Object.values(curriculumUnits ?? {}).flat()),
+  ].sort((a, b) => a - b);
+  const missing = required.filter((n) => !files["unit-" + n]);
+  const hasLessons = !!preview?.lessons.length;
+  const weekly = plan?.noTeaching
+    ? undefined
+    : hasLessons
+      ? preview.missing
+      : curriculumUnits?.[week]?.filter((n) => !files["unit-" + n]);
+  const allPacks = [...new Set(Object.values(curriculumPacks ?? {}).flat())];
+  const packLabel = [
+    allPacks.includes("starter") && "Starter",
+    allPacks.some((key) => key.startsWith("review-")) && "Review",
+    (grade === 3 || allPacks.some((key) => key.startsWith("fun-"))) &&
+      "Fun time",
+  ]
+    .filter(Boolean)
+    .join(", ")
+    .replace(/, ([^,]+)$/, " và $1");
+  const missingPacks = allPacks.filter((key) => !files[key]);
+  const missingCount = missing.length + missingPacks.length;
+  const weeklyPacks = plan?.noTeaching
+    ? []
+    : hasLessons
+      ? (preview.missingPacks ?? [])
+      : (curriculumPacks?.[week] ?? []).filter((key) => !files[key]);
+  const units = [
+    ...(weekly ?? []).map((n) => "Unit " + n),
+    ...weeklyPacks.map((key) => packName(key, grade)),
+  ].join(", ");
+  const special =
+    hasLessons && preview.lessons.every((lesson) => !lesson[1])
+      ? [
+          ...new Set(
+            preview.lessons
+              .map((lesson) => lesson[6]?.split(" · ")[0])
+              .filter(Boolean),
+          ),
+        ].join(", ")
+      : "";
+  const noUnit = hasLessons
+    ? preview.lessons.every((lesson) => !lesson[1] && !lesson[7])
+    : curriculumUnits?.[week]?.length === 0 && !curriculumPacks?.[week]?.length;
+  const annualLabel =
+    "Còn thiếu " +
+    missing.length +
+    "/" +
+    required.length +
+    " Unit theo PPCT cả năm";
   function selectCategory(i: number) {
     setIndex(i);
     setNotice("");
@@ -120,15 +184,42 @@ export function Library({
   const scope = scopes[index];
   const groups = scopes.map((key) => pending[key] ?? []);
   const source = sources[index];
-  const mismatch = files.ppct && quotaIssue(grade, preview);
+  const mismatch =
+    !plan?.noTeaching && files.ppct && quotaIssue(grade, preview);
   const panel = (
     <Section key={scope} title={source.name} icon={source.icon}>
       <div>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
           {source.hint}
+          {index === 1 &&
+            grade >= 3 &&
+            " Starter gồm ba phần A, B, C, tương ứng Period 1, 2, 3."}
+          {index === 1 && grade === 3 && " Dùng tệp gộp Review & Fun time."}
         </p>
       </div>
-      {index !== 2 && plan?.annual && (
+      {index !== 2 && curriculumWarning && (
+        <Notice tone="warning" title={curriculumWarning} />
+      )}
+      {index !== 2 && !plan && unscheduled && (
+        <Notice tone="info" title={`Khối ${grade} chưa xếp lịch dạy`}>
+          <p>
+            Bạn có thể tải tài liệu trước. Hãy xếp lịch để xem trước báo giảng.
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            className="mt-2 text-foreground"
+            disabled={busy}
+            onClick={onTimetable}
+          >
+            Xếp lịch dạy
+          </Button>
+        </Notice>
+      )}
+      {index !== 2 && plan?.noTeaching && (
+        <p className="text-sm font-medium">Tuần {week} · Không có tiết dạy.</p>
+      )}
+      {index !== 2 && !plan?.noTeaching && plan?.annual && (
         <Notice
           tone="info"
           title={"Tài liệu khối " + grade + " theo lịch năm học"}
@@ -149,22 +240,28 @@ export function Library({
           </Button>
         </Notice>
       )}
-      {index !== 2 && !mismatch && readiness[grade] && !units && plan && (
-        <Notice tone="warning" title={readiness[grade]}>
-          {index === 1 && !files.ppct && (
-            <Button
-              variant="outline"
-              className="mt-2 text-foreground"
-              onClick={() => selectCategory(0)}
-            >
-              Bổ sung PPCT
-            </Button>
-          )}
-        </Notice>
-      )}
-      {units &&
+      {index !== 2 &&
+        !plan?.noTeaching &&
+        !mismatch &&
+        readiness[grade] &&
+        !units &&
+        plan && (
+          <Notice tone="warning" title={readiness[grade]}>
+            {index === 1 && !files.ppct && (
+              <Button
+                variant="outline"
+                className="mt-2 text-foreground"
+                onClick={() => selectCategory(0)}
+              >
+                Bổ sung PPCT
+              </Button>
+            )}
+          </Notice>
+        )}
+      {index !== 2 &&
+        units &&
         (index === 1 ? (
-          <Notice tone="warning" title={`Tuần này cần bổ sung ${units}.`} />
+          <Notice tone="warning" title={`Tuần ${week} cần bổ sung ${units}.`} />
         ) : (
           <Button
             type="button"
@@ -176,6 +273,102 @@ export function Library({
             Bổ sung {units}
             <ArrowRight aria-hidden />
           </Button>
+        ))}
+      {index !== 2 && files.ppct && !units && weekly && !mismatch && (
+        <p className="text-sm font-medium">
+          Tuần {week}
+          {special ? " · " + special : ""} ·{" "}
+          {noUnit ? "Không cần giáo án Unit." : "Đã đủ giáo án cần thiết."}
+        </p>
+      )}
+      {index === 0 && !!missingCount && !units && (
+        <Button
+          type="button"
+          variant="link"
+          disabled={busy}
+          className="h-auto justify-self-start px-0 text-left whitespace-normal"
+          onClick={() => selectCategory(1)}
+        >
+          Xem {missingCount} {missingPacks.length ? "giáo án" : "Unit"} còn
+          thiếu trong năm <ArrowRight aria-hidden />
+        </Button>
+      )}
+      {index === 1 && !files.ppct && !plan && (
+        <Notice tone="info" title="Tải PPCT để xem giáo án còn thiếu">
+          <Button
+            variant="outline"
+            disabled={busy}
+            onClick={() => selectCategory(0)}
+          >
+            Bổ sung PPCT
+          </Button>
+        </Notice>
+      )}
+      {index === 1 &&
+        !!required.length &&
+        (missing.length ? (
+          <Disclosure title={annualLabel} defaultOpen>
+            <ul
+              aria-label="Unit còn thiếu cả năm"
+              className="flex flex-wrap gap-2"
+            >
+              {missing.map((n) => {
+                const weeks = Object.entries(curriculumUnits ?? {})
+                  .filter(([, list]) => list.includes(n))
+                  .map(([w]) => Number(w))
+                  .sort((a, b) => a - b);
+                return (
+                  <li
+                    key={n}
+                    className={cn(
+                      "rounded-md border px-2 py-1",
+                      weekly?.includes(n) &&
+                        "border-warning-border bg-warning-surface text-warning",
+                    )}
+                  >
+                    <strong>Unit {n}</strong> · Tuần {weeks.join(", ")}
+                  </li>
+                );
+              })}
+            </ul>
+          </Disclosure>
+        ) : (
+          <Notice tone="success" title="Đã đủ giáo án Unit theo PPCT cả năm." />
+        ))}
+      {index === 1 &&
+        !!allPacks.length &&
+        (missingPacks.length ? (
+          <Disclosure
+            title={`Còn thiếu ${missingPacks.length}/${allPacks.length} giáo án ${packLabel} cả năm`}
+            defaultOpen={weeklyPacks.length > 0}
+          >
+            <ul
+              aria-label={packLabel + " còn thiếu cả năm"}
+              className="flex flex-wrap gap-2"
+            >
+              {missingPacks.map((key) => (
+                <li
+                  key={key}
+                  className={cn(
+                    "rounded-md border px-2 py-1",
+                    weeklyPacks.includes(key) &&
+                      "border-warning-border bg-warning-surface text-warning",
+                  )}
+                >
+                  <strong>{packName(key, grade)}</strong> · Tuần{" "}
+                  {Object.entries(curriculumPacks ?? {})
+                    .filter(([, keys]) => keys.includes(key))
+                    .map(([week]) => week)
+                    .join(", ")}
+                </li>
+              ))}
+            </ul>
+          </Disclosure>
+        ) : (
+          <Notice
+            tone="success"
+            title={`Đã đủ giáo án ${packLabel} theo PPCT cả năm.`}
+          />
         ))}
       <FileUploader
         key={scope}
@@ -190,7 +383,7 @@ export function Library({
         <Info size={16} className="mt-0.5 shrink-0" />
         {index === 2
           ? "Mẫu mới sẽ áp dụng cho mọi khối trong năm học này. Các tệp đã xuất vẫn được giữ nguyên."
-          : `Tệp mới cùng loại hoặc cùng Unit sẽ thay thế tệp đang dùng của khối ${grade}.`}
+          : `PPCT mới thay PPCT cũ. Giáo án mới chỉ thay giáo án cùng bài của khối ${grade}.`}
       </p>
       <Button
         type="button"
@@ -211,6 +404,9 @@ export function Library({
           {categories[index].map(([key, name]) => (
             <li className="break-all" key={key}>
               {name}
+              {materialWarnings?.[key] && (
+                <Notice tone="warning" title={materialWarnings[key]} />
+              )}
             </li>
           ))}
         </ul>
@@ -249,11 +445,16 @@ export function Library({
                     ? "Tùy chọn · Dùng chung · "
                     : `Khối ${grade} · Word hoặc PDF · `}
                   {categories[i].length} tệp đã lưu
+                  {i === 1 &&
+                    !!missingCount &&
+                    " · Thiếu " + missingCount + " giáo án cả năm"}
                   {groups[i].length > 0 &&
                     " · " + groups[i].length + " tệp đã chọn"}
                 </span>
               </span>
-              {categories[i].length ? (
+              {i === 1 && missingCount ? (
+                <CircleAlert aria-hidden size={18} className="text-warning" />
+              ) : categories[i].length ? (
                 <CircleCheck size={18} />
               ) : (
                 <ChevronRight size={18} />
@@ -298,17 +499,6 @@ export function Library({
                       Khối
                     </span>
                     {g}
-                    {status === "" ? (
-                      <CircleCheck
-                        aria-hidden
-                        className={g === grade ? "" : "text-success"}
-                      />
-                    ) : status && status !== "Đang kiểm tra lịch…" ? (
-                      <CircleAlert
-                        aria-hidden
-                        className={g === grade ? "" : "text-warning"}
-                      />
-                    ) : null}
                   </TabsTrigger>
                 );
               })}

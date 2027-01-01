@@ -43,7 +43,16 @@ import {
 } from "./components/ui/select";
 
 export type Slot = [number, number, number, string];
-export type Lesson = [number, number, number, number, number, number, string?];
+export type Lesson = [
+  number,
+  number,
+  number,
+  number,
+  number,
+  number,
+  string?,
+  { key: string; period: number }?,
+];
 const days = names.slice(0, 6);
 export function Choice({
   id,
@@ -141,6 +150,7 @@ export function Schedule({
   change,
   lessons = [],
   missing = [],
+  missingPacks = [],
   targets,
 }: {
   rows: Slot[];
@@ -151,10 +161,14 @@ export function Schedule({
   blocked?: Slot[];
   lessonGrade?: number;
   filesByGrade?: Record<string, Record<string, string>>;
-  plans?: Record<string, { lessons: Lesson[]; missing: number[] }>;
+  plans?: Record<
+    string,
+    { lessons: Lesson[]; missing: number[]; missingPacks?: string[] }
+  >;
   change: (rows: Slot[]) => void;
   lessons?: Lesson[];
   missing?: number[];
+  missingPacks?: string[];
   targets: Record<string, number>;
 }) {
   const mobile = useIsMobile();
@@ -184,7 +198,9 @@ export function Schedule({
     return counts[cls] > targets[cls];
   });
   const excessSlots = new Set(excess);
-  const curricula = plans ?? { [lessonGrade]: { lessons, missing } };
+  const curricula = plans ?? {
+    [lessonGrade]: { lessons, missing, missingPacks },
+  };
   const overlaps = new Set<number>();
   const ordinals: Record<string, number> = {};
   const slots = new Map<
@@ -298,13 +314,19 @@ export function Schedule({
     const supplied = lesson && lessonPresentation(lesson);
     const detail = off ? "Nghỉ" : supplied?.detail;
     const missingLesson =
-      !off && lesson?.[1] && curricula[grade]?.missing.includes(lesson[1]);
+      !off &&
+      lesson &&
+      (lesson[7]
+        ? curricula[grade]?.missingPacks?.includes(lesson[7].key)
+        : lesson[1] && curricula[grade]?.missing.includes(lesson[1]));
     const issue = collision
       ? "Trùng " + collision
       : extra
         ? "Tiết thừa"
         : missingLesson
-          ? "Thiếu giáo án"
+          ? lesson?.[7]
+            ? "Thiếu " + supplied?.label
+            : "Thiếu giáo án"
           : undefined;
     const unmatched =
       plans && !supplied && !off && !extra
@@ -468,7 +490,7 @@ export function Schedule({
           change={(n) => setClass(available[n - 1] ?? "")}
         />
         <span role="status" className="text-sm text-muted-foreground">
-          {visible.length} tiết · {available.filter(matches).length} lớp
+          {visible.length} tiết · {new Set(visible.map((r) => r[3])).size} lớp
         </span>
       </div>
       {overlaps.size > 0 && (

@@ -29,6 +29,7 @@ def page_items(page, top, bottom):
     """Assign each PDF line exactly once, even on pages with partial tables."""
     rows = list(_rows(page))
     items = []
+    prose = []
     for y, x, text in _lines(page, top, bottom):
         if text in {"School:", "Grade:", "Week:", "Period:"} or re.fullmatch(
             r"_+", text
@@ -43,7 +44,19 @@ def page_items(page, top, bottom):
                 columns[nearest].append(text)
                 break
         else:
-            items.append((y, [text], None))
+            prose.append((y, x, text))
+    # Justified PDF text may be reported as a separate line for every word.
+    # Join by baseline only after assigning table cells, never across columns.
+    line = []
+    for y, x, text in sorted(prose):
+        if line and y - baseline > 2:
+            items.append((baseline, [" ".join(t for _, t in sorted(line))], None))
+            line = []
+        if not line:
+            baseline = y
+        line.append((x, text))
+    if line:
+        items.append((baseline, [" ".join(t for _, t in sorted(line))], None))
     for bbox, boxes, columns in rows:
         if any(columns):
             items.append((bbox[1], ["\n".join(c) for c in columns], None))
@@ -58,7 +71,21 @@ def page_items(page, top, bottom):
         ):
             picture = page.get_pixmap(clip=box, matrix=pdf.Matrix(2, 2)).tobytes()
             items.append((box.y0, [], picture))
-    return sorted(items, key=lambda item: item[0])
+    ordered = []
+    for item in sorted(items, key=lambda item: item[0]):
+        y, values, picture = item
+        # A wrapped bullet is one Word paragraph. Keep headings, lists, tables
+        # and pictures as boundaries even if the preceding text lacks a period.
+        if ordered and not picture and len(values) == 1 and len(ordered[-1][1]) == 1:
+            prev_y, prev, _ = ordered[-1]
+            if (0 < y - prev_y <= 20 and prev[0].startswith(("-", "–", "•"))
+                    and re.match(r"^[a-z]", values[0])
+                    and not re.match(r"^[a-z][.)] ", values[0])
+                    and not prev[0].endswith((".", ":", "!", "?"))):
+                ordered[-1] = (y, [prev[0] + " " + values[0]], None)
+                continue
+        ordered.append(item)
+    return ordered
 
 
 def lesson_items(source, starts, period):

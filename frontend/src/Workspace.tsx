@@ -368,19 +368,25 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
   const [blockedSetup, setBlockedSetup] = useState<
     "edit-classes" | "timetable"
   >();
+  const unscheduled = (g: number) =>
+    !!saved &&
+    !plans[g] &&
+    !Object.entries(config.data?.targets ?? {}).some(
+      ([c, n]) => Number(c[0]) === g && n,
+    );
   const readiness = Object.fromEntries(
     grades.map((g) => [
       g,
       saved
-        ? !plans[g] &&
-          !Object.entries(config.data?.targets ?? {}).some(
-            ([c, n]) => Number(c[0]) === g && n,
-          )
-          ? "Chưa xếp lịch khối " + g + "."
-          : documentStatus(g, filesByGrade[g]?.ppct, libraryPlan(plans[g]))
+        ? plans[g]?.noTeaching
+          ? "Tuần " + week + " không có tiết dạy."
+          : unscheduled(g)
+            ? "Chưa xếp lịch khối " + g + "."
+            : documentStatus(g, filesByGrade[g]?.ppct, libraryPlan(plans[g]))
         : undefined,
     ]),
   );
+  const teachingGrades = grades.filter((g) => !plans[g]?.noTeaching);
   const complete = grades.filter((g) => readiness[g] === "");
   // Subscribe to the same queries as ExportPanel. Only that panel polls.
   const jobs = useQueries({
@@ -654,7 +660,7 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
         files: "Thư viện tài liệu",
         timetable: "Thời khóa biểu",
         week: "Xem trước báo giảng tuần " + week,
-        export: "Xuất Word theo khối",
+        export: "Xuất báo giảng tuần " + week,
       } as Record<string, string>
     )[active] ?? "Tiện ích";
   const pageLabel =
@@ -691,7 +697,7 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
     <Choice
       label="Tuần học"
       className={
-        active === "timetable"
+        active === "timetable" || active === "week"
           ? "max-sm:w-full data-[size=default]:h-10"
           : undefined
       }
@@ -745,7 +751,15 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
               active !== "assistant" &&
               active !== "years" && (
                 <QuickChat
-                  inHeader={["home", "students", "timetable"].includes(active)}
+                  inHeader={[
+                    "home",
+                    "students",
+                    "utilities",
+                    "files",
+                    "timetable",
+                    "week",
+                    "export",
+                  ].includes(active)}
                   key={base}
                   base={base}
                   week={week}
@@ -974,43 +988,53 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
                       : undefined
               }
               actions={
-                active !== "timetable" && (
-                  <>
-                    {weekPicker}
-                    {scheduled &&
-                      ["week", "export", "utilities"].includes(active) && (
-                        <SubmissionOverview
-                          base={base}
-                          year={year}
-                          disabled={busy || setup || uploading}
-                          grades={[
-                            ...new Set([
-                              ...grades,
-                              ...Object.values(
-                                config.data?.draftGrades ?? {},
-                              ).flat(),
-                            ]),
-                          ].sort()}
-                          week={week}
-                          choose={async (next) => {
-                            if (!(await canLeave())) return;
-                            setCategory(undefined);
-                            setSelectedGrade(
-                              resolveGrade(
-                                gradeOptions(config.data, next),
-                                grade,
-                              ),
-                            );
-                            setWeek(next);
-                            save.reset();
-                            setCurrentPage("export");
-                            remember(year, next, "export");
-                            window.scrollTo(0, 0);
-                          }}
-                        />
-                      )}
-                  </>
-                )
+                <>
+                  {active !== "timetable" &&
+                    (active !== "week" || !plan) &&
+                    weekPicker}
+                  {scheduled &&
+                    (active === "files" || active === "timetable") && (
+                      <Button
+                        className="min-h-11 min-w-40"
+                        disabled={uploading || busy || setup || scheduleDirty}
+                        onClick={() => navigate("week")}
+                      >
+                        Xem trước báo giảng
+                      </Button>
+                    )}
+                  {scheduled &&
+                    ["week", "export", "utilities"].includes(active) && (
+                      <SubmissionOverview
+                        base={base}
+                        year={year}
+                        disabled={busy || setup || uploading}
+                        grades={[
+                          ...new Set([
+                            ...grades,
+                            ...Object.values(
+                              config.data?.draftGrades ?? {},
+                            ).flat(),
+                          ]),
+                        ].sort()}
+                        week={week}
+                        choose={async (next) => {
+                          if (!(await canLeave())) return;
+                          setCategory(undefined);
+                          setSelectedGrade(
+                            resolveGrade(
+                              gradeOptions(config.data, next),
+                              grade,
+                            ),
+                          );
+                          setWeek(next);
+                          save.reset();
+                          setCurrentPage("export");
+                          remember(year, next, "export");
+                          window.scrollTo(0, 0);
+                        }}
+                      />
+                    )}
+                </>
               }
             />
           )}
@@ -1047,7 +1071,7 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
                 configured={saved && !classDirty}
                 scheduled={!needsTimetable && !scheduleDirty}
                 hasPPCT={grades.some((g) => !!filesByGrade[g]?.ppct)}
-                grades={grades}
+                grades={teachingGrades}
                 complete={complete}
                 failed={currentJobs.filter((j) => j?.error).length}
                 pending={
@@ -1059,9 +1083,11 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
                     ? draft.error
                       ? "Chưa tải được lịch tuần."
                       : "Đang kiểm tra lịch…"
-                    : grades.length === 1 && active !== "files"
-                      ? readiness[grades[0]]
-                      : undefined
+                    : grades.length && !teachingGrades.length
+                      ? "Không có tiết dạy."
+                      : teachingGrades.length === 1 && active !== "files"
+                        ? readiness[teachingGrades[0]]
+                        : undefined
                 }
                 saved={
                   !!plan &&
@@ -1074,9 +1100,6 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
                 }
                 dirty={edits}
                 output={output}
-                showPreview={
-                  active === "files" && saved && !setup && !!plans[grade]
-                }
                 uploading={uploading}
               />
             )}
@@ -1237,6 +1260,7 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
                   <PlanForm
                     key={base + "timetable"}
                     weekPicker={active === "timetable" ? weekPicker : undefined}
+                    annualPreview={plan}
                     year={year}
                     config={config.data}
                     submit={saveYear.mutateAsync}
@@ -1379,13 +1403,20 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
                   grades={grades}
                   chooseGrade={chooseGrade}
                   gradeLocked={busy}
+                  unscheduled={unscheduled(grade)}
                   readiness={readiness}
                   files={files}
+                  week={week}
+                  curriculumPacks={config.data.curriculumPacks?.[grade]}
+                  curriculumWarning={config.data.curriculumWarnings?.[grade]}
+                  materialWarnings={config.data.materialWarnings?.[grade]}
+                  curriculumUnits={config.data.curriculumUnits?.[grade]}
                   template={config.data.files?.template}
                   initialCategory={
                     category ??
                     (files.ppct &&
                     (libraryPlan(plans[grade])?.missing.length ||
+                      libraryPlan(plans[grade])?.missingPacks?.length ||
                       (scheduled && !plan))
                       ? 1
                       : 0)
@@ -1483,6 +1514,7 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
                     year={year}
                     config={config.data}
                     draft={plan}
+                    weekPicker={weekPicker}
                     flushRef={flushRef}
                     submit={save.mutateAsync}
                     onDirty={setEdits}

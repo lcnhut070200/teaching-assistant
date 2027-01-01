@@ -5,7 +5,7 @@ cd "$(dirname "$0")/.."
 image=teaching-assistant-cloudrun:check
 docker build -f Dockerfile.cloudrun -t "$image" .
 container=$(docker run -d --memory 512m -p 127.0.0.1::8080 \
-  -e SECRET_KEY="$(openssl rand -hex 48)" -e ALLOWED_HOSTS=localhost \
+  -e ADMIN_PROXY_SECRET="$(openssl rand -hex 32)" -e SECRET_KEY="$(openssl rand -hex 48)" -e ALLOWED_HOSTS=localhost \
   -e POSTGRES_HOST=postgres.invalid -e POSTGRES_USER=test -e POSTGRES_DB=test \
   -e POSTGRES_PASSWORD=test -e S3_ENDPOINT=https://storage.invalid -e S3_BUCKET=test \
   -e AWS_ACCESS_KEY_ID=test -e AWS_SECRET_ACCESS_KEY=test "$image")
@@ -21,6 +21,7 @@ for route in assistant help help/classes terms privacy licenses home classes stu
   test "$(request "/$route")" = "$html"
 done
 test "$(curl -s -H 'X-Forwarded-Proto: https' -o /dev/null -w '%{http_code}' "$url/paper")" = 404
+curl -fsSI -H 'X-Forwarded-Proto: https' "$url/admin" | tr -d '\r' | grep -Fixq 'Location: https://admin.lenlop.dpdns.org/'
 request /favicon.svg | grep -q '<svg'
 asset=$(printf '%s' "$html" | grep -Eo '/assets/index-[^"]+\.js' | head -1)
 for path in / /admin /settings /years /edit-classes '/assistant?week=8' "$asset" /api/session/; do

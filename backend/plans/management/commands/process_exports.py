@@ -12,7 +12,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from plans.models import Export
-from plans.calendar_rules import required_units
+from plans.calendar_rules import required_units, required_packs
 from plans.report import TemplateError, render
 
 
@@ -47,6 +47,8 @@ def process_one(job_id=None):
             data["schedule"], data["lessons"], data.get("holidays", [])
         )
         sources = {u: read(f"unit-{u}") for u in units}
+        for key in required_packs(data["schedule"], data["lessons"], data.get("holidays", [])):
+            sources[key] = read(key)
         template = read("template") if snapshot["mode"] == "template" else None
         stream = render(SimpleNamespace(**snapshot), data, sources, template)
         job.result.save(uuid4().hex + ".docx", File(stream), save=False)

@@ -41,6 +41,32 @@ class ClassroomTest(TestCase):
             self.path, dict(action="confirm", approved="yes", token=data["token"])
         )
 
+    def test_optional_details_roundtrip_edit_and_undo(self):
+        fields = dict(action="preview", code="001", name="An", gender="Nữ", birthDate="29/02/2016")
+        def preview(**values):
+            return self.client.post(self.path, fields | values).json()
+        for bad in [{"gender": "invalid"}, {"birthDate": "31/02/2018"}, {"birthDate": "2100-01-01"}]:
+            self.assertFalse(preview(**bad)["token"])
+        saved = self.confirm(preview()).json()["students"][0]
+        self.assertEqual((saved["gender"], saved["birthDate"]), ("Nữ", "2016-02-29"))
+        access = self.client.get(self.tasks).json()
+        for token in ("", access["credentials"][0]["token"]):
+            public = Client().post("/api/work/", dict(join=access["join"], action="read", token=token))
+            self.assertEqual(public.status_code, 200)
+            self.assertNotIn("birthDate", public.json())
+            self.assertNotIn("gender", public.json())
+            self.assertNotIn(b"2016-02-29", public.content)
+        self.assertEqual(self.confirm(self.preview(["001", "An"])).json()["students"][0], saved)
+        data = self.client.get(self.path+"&xlsx=1").content
+        result = self.client.post(self.path, dict(action="preview", details="1",
+            file=SimpleUploadedFile("students.xlsx", data))).json()
+        self.assertEqual(result["rows"][0]["status"], "unchanged")
+        self.assertEqual(result["rows"][0]["birthDate"], saved["birthDate"])
+        cleared = self.confirm(preview(edit="1", gender="", birthDate="")).json()
+        self.assertEqual(cleared["students"][0]["birthDate"], "")
+        restored = self.client.post(self.path, dict(action="undo", version=cleared["version"])).json()
+        self.assertEqual(restored["students"], [saved])
+
     def test_year_counts_active_students_in_current_classes_only(self):
         url = "/api/years/2026/"
         expected = {"4A": 0, "4B": 0}
@@ -74,8 +100,8 @@ class ClassroomTest(TestCase):
         headers = next(load_workbook(BytesIO(template.content)).active.values)
         first, *rows = sheet.values
         self.assertEqual(first, headers)
-        self.assertCountEqual(rows, [("001", "Thảo", "01"), ("=1", "=2", "=3")])
-        self.assertTrue(all(cell.data_type == "s" for row in sheet for cell in row))
+        self.assertCountEqual(rows, [("001", "Thảo", "01", None, None), ("=1", "=2", "=3", None, None)])
+        self.assertTrue(all(cell.data_type == "s" for row in sheet for cell in row if cell.value is not None))
 
     def test_export_empty_class_is_read_only_and_requires_access(self):
         url = self.path + "&xlsx=1"

@@ -60,3 +60,102 @@ test("keep sessions, request body, CSRF protection and public redirects", async 
   assert.equal(result.headers.getSetCookie().length, 2);
   assert.equal(result.headers.get("Cache-Control"), "private, no-store");
 });
+
+const admin = "https://admin.lenlop.dpdns.org";
+const env = { ADMIN_PROXY_SECRET: "synthetic".repeat(5) };
+
+test("legacy links redirect and cross-host actions never reach Django", async (t) => {
+  t.mock.method(globalThis, "fetch", () => assert.fail());
+  for (const path of ["/admin", "/admin/?next=https://example.org"]) {
+    const response = await worker.fetch(new Request(site + path));
+    assert.equal(response.status, 302);
+    assert.equal(response.headers.get("Location"), admin + "/");
+  }
+  for (const url of [
+    site + "/api/admin/",
+    admin + "/api/support/",
+    admin + "/api/years/2026/",
+  ])
+    assert.equal((await worker.fetch(new Request(url), env)).status, 403);
+  for (const headers of [
+    { origin: site },
+    { origin: target },
+    { referer: site + "/" },
+    {},
+  ])
+    assert.equal(
+      (
+        await worker.fetch(
+          new Request(admin + "/api/session/", { method: "POST", headers }),
+          env,
+        )
+      ).status,
+      403,
+    );
+  assert.equal(
+    (await worker.fetch(new Request(admin + "/api/session/"))).status,
+    503,
+  );
+  assert.equal(
+    (await worker.fetch(new Request(admin + "/classes"), env)).status,
+    404,
+  );
+});
+
+test("only admin APIs get the server credential", async (t) => {
+  for (const [base, path, withProof] of [
+    [site, "/api/session/", false],
+    [admin, "/api/admin/", true],
+    [admin, "/api/session/", true],
+    [admin, "/assets/app.js", false],
+    [admin, "/accounts", false],
+    [admin, "/support", false],
+    [admin, "/audit-logs", false],
+    [admin, "/invitations", false],
+  ]) {
+    const stub = t.mock.method(
+      globalThis,
+      "fetch",
+      async (url, { headers }) => {
+        assert.equal(
+          url,
+          target + (/^\/(api|assets)\//.test(path) ? path : "/"),
+        );
+        assert.equal(
+          headers.get("x-lenlop-admin"),
+          withProof ? env.ADMIN_PROXY_SECRET : null,
+        );
+        assert.equal(headers.get("x_lenlop_admin"), null);
+        return new Response("OK");
+      },
+    );
+    const result = await worker.fetch(
+      new Request(base + path, {
+        headers: { "x-lenlop-admin": "untrusted", x_lenlop_admin: "untrusted" },
+      }),
+      env,
+    );
+    assert.equal(result.status, 200);
+    assert.equal(stub.mock.callCount(), 1);
+    stub.mock.restore();
+  }
+});
+
+test("throttle admin session submissions before contacting Cloud Run", async (t) => {
+  t.mock.method(globalThis, "fetch", () => assert.fail());
+  const request = new Request(admin + "/api/session/", {
+    method: "POST",
+    headers: { origin: admin, "CF-Connecting-IP": "192.0.2.1" },
+  });
+  const result = await worker.fetch(request, {
+    ...env,
+    ADMIN_LOGIN_LIMIT: {
+      limit: async ({ key }) => {
+        assert.equal(key, "192.0.2.1");
+        return { success: false };
+      },
+    },
+  });
+  assert.equal(result.status, 429);
+  assert.equal(result.headers.get("Retry-After"), "60");
+});

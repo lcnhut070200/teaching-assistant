@@ -1,5 +1,7 @@
 from hashlib import sha256
+from secrets import compare_digest
 
+from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model, login, logout
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
@@ -15,7 +17,7 @@ from .account_security import activate, teacher_security
 from .models import AccountEvent, Invitation, Redemption, SchoolProfile, TeacherRecord, TeacherRecovery
 
 User = get_user_model()
-TERMS_VERSION = "2027-01-01"
+TERMS_VERSION = "2027-01-01.2"
 
 
 def error(message, status=400, *, field=None):
@@ -29,6 +31,22 @@ def operator_scope(get_response):
     """Keep staff sessions inside the administration and session APIs."""
     def middleware(request):
         path = request.path_info
+        if path.startswith("/api/") and (settings.CLOUD_RUN_APP or settings.LOCAL_ADMIN_HOST):
+            if settings.CLOUD_RUN_APP:
+                proof = request.META.pop("HTTP_X_LENLOP_ADMIN", "")
+                admin = bool(proof) and compare_digest(proof.encode(), settings.ADMIN_PROXY_SECRET.encode())
+                if proof and not admin:
+                    return error("Yêu cầu không hợp lệ.", 403)
+            else:
+                admin = request.get_host().split(":")[0] == "admin.localhost"
+            request.admin_site = admin
+            if (admin and path not in ("/api/admin/", "/api/session/")) or (
+                    not admin and path.startswith("/api/admin")):
+                return error("Không thể truy cập từ trang này.", 403)
+            if request.user.is_authenticated and (
+                    request.user.is_staff != admin or bool(request.session.get("admin_site")) != admin):
+                # A role change or a cookie copied from the other host cannot grant access.
+                return error("Phiên đăng nhập không thuộc trang này.", 403)
         if (path.startswith("/api/") and path not in ("/api/admin/", "/api/session/")
                 and request.user.is_staff):
             return error("Tài khoản quản trị chỉ dùng cho trang quản trị.", 403)
@@ -43,6 +61,9 @@ def operator_scope(get_response):
 def session(request):
     if request.method == "POST":
         action = request.POST.get("action")
+        site = getattr(request, "admin_site", None)
+        if site is not None and action != "logout" and site != (action in ("admin-login", "activate")):
+            return error("Thao tác không thuộc trang này.", 403)
         name = request.POST.get("username", "").strip()
         password = request.POST.get("password", "")
         if request.user.is_staff and action not in ("login", "logout"):
@@ -91,7 +112,8 @@ def session(request):
             login(request, user)
         elif action in ("login", "admin-login"):
             user = authenticate(request, username=name, password=password)
-            if user is None or (action == "admin-login" and not user.is_staff):
+            if (user is None or (action == "admin-login" and not user.is_staff)
+                    or (site is False and user.is_staff)):
                 return error("Tên đăng nhập hoặc mật khẩu không đúng.", 401)
             login(request, user)
             start_enrollment(request, user)

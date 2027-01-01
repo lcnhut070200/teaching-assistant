@@ -131,7 +131,7 @@ async function check(browser, width) {
   await grade(4)
     .getByText(/Đang tạo báo giảng/)
     .waitFor();
-  assert(await button("Tải ZIP (3 khối)").isDisabled());
+  assert(await button("Tải các file riêng (ZIP)").isDisabled());
   assert.equal(await link(3).count(), 0);
   assert.equal(await link(4).count(), 0);
   await download(link(1), "word-11");
@@ -140,7 +140,7 @@ async function check(browser, width) {
     .getByText(/Đang tạo báo giảng/)
     .waitFor();
   await page.getByRole("checkbox", { name: "Chọn khối 4" }).click();
-  const zip = button("Tải ZIP (2 khối)");
+  const zip = button("Tải các file riêng (ZIP)");
   assert(await zip.isDisabled());
   jobs[3][0].ready = true;
   await link(3).waitFor();

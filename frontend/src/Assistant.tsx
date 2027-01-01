@@ -824,7 +824,7 @@ export function ChatReport({
           />
         </Section>
         <Button variant="outline" disabled={busy} onClick={() => setAll(!all)}>
-          {all ? "Chỉ khối " + grade : "Chọn nhiều khối để xuất ZIP"}
+          {all ? "Chỉ khối " + grade : "Chọn nhiều khối"}
         </Button>
         {query.error ? (
           <Notice tone="error" title="Không tải được lịch tuần">

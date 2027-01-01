@@ -2,6 +2,8 @@
 
 from collections import Counter
 
+from .review_materials import annotate_packs
+
 END_OF_YEAR = [69, 70]
 
 
@@ -37,7 +39,7 @@ def week_lessons(ppct, week, grade, reserves):
     if not ppct:
         return []
     if grade > 2 or (reserves == END_OF_YEAR and week < 35):
-        return ppct.get(str(week), [])
+        return annotate_packs(ppct, grade, ppct.get(str(week), []))
     by_number = {row[0]: row for group in ppct.values() for row in group}
     result = []
     for pos in (2 * week - 1, 2 * week):
@@ -48,7 +50,7 @@ def week_lessons(ppct, week, grade, reserves):
             if n not in by_number:
                 return []
             result.append(by_number[n])
-    return result
+    return annotate_packs(ppct, grade, result)
 
 
 def assigned_slots(rows, lessons, holidays):
@@ -68,3 +70,9 @@ def required_units(rows, lessons, holidays):
     if not holidays:
         return {item[1] for item in lessons if item[1]}
     return {item[1] for _, item in assigned_slots(rows, lessons, holidays) if item[1]}
+
+
+def required_packs(rows, lessons, holidays):
+    if not lessons:
+        return set()
+    return {item[7]["key"] for _, item in assigned_slots(rows, lessons, holidays) if len(item) > 7}

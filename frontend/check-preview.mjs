@@ -76,8 +76,8 @@ try {
   const notes = page.locator("#notes");
   await page.goto("http://127.0.0.1:5188/?year=2026&week=14&step=week");
   await next.click();
-  await button("Xuất Word mặc định").waitFor();
-  assert(await button("Xuất Word mặc định").isEnabled());
+  await button("Xuất theo mẫu mặc định").waitFor();
+  assert(await button("Xuất theo mẫu mặc định").isEnabled());
   assert.deepEqual(saves, []);
   assert.deepEqual(await tabs.getByRole("button").allTextContents(), [
     "Xem trước",

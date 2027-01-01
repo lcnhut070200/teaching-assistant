@@ -58,6 +58,72 @@ class WordMaterialsTest(TestCase):
             "kind": kind, "grade": 4, "file": SimpleUploadedFile(name, content)
         })
 
+    def test_grade_three_without_attendance_and_grade_four_with_it(self):
+        doc = Document(BytesIO(lesson_plan()))
+        doc.paragraphs[0].text = "School: "
+        for table in doc.tables:
+            table.cell(1, 0).text = "Language"
+            table.cell(1, 1).text = "By the end of the lesson"
+        self.assertEqual(identify("unit", save(doc), 3)[0], "unit-1")
+        with self.assertRaises(ValueError):
+            identify("unit", save(doc), 4)
+        doc.paragraphs[0].text = "School: Attendance:"
+        for table in doc.tables:
+            table.cell(1, 0).text = "By the end of the lesson"
+        self.assertEqual(identify("unit", save(doc), 4)[0], "unit-1")
+
+    def test_missing_unit_number_requires_consistent_complete_periods(self):
+        doc = Document(BytesIO(lesson_plan(5)))
+        doc.paragraphs[4].text = "UNIT "
+        self.assertEqual(identify("unit", save(doc), 5)[0], "unit-1")
+        doc.paragraphs[7].text = "UNIT 2: Another"
+        with self.assertRaises(ValueError):
+            identify("unit", save(doc), 5)
+
+    def test_starter_rechecks_topics_when_ppct_changes(self):
+        from .test_review_materials import starter_file
+
+        def upload(kind, name, data):
+            return self.client.post(self.base + "materials/", {
+                "kind": kind, "grade": 5, "file": SimpleUploadedFile(name, data),
+            })
+
+        starter = starter_file()
+        self.assertEqual(upload("unit", "Starter.docx", starter).json()["key"], "starter")
+        ppct = Document()
+        ppct.add_paragraph("Khối 5")
+        table = ppct.add_table(rows=4, cols=4)
+        for i, title in enumerate(["Làm quen với sách", "A. Back to school",
+                                   "B. Last summer", "C. Classroom instructions"]):
+            row = table.rows[i].cells
+            row[0].text = "" if i else "Tuần 1"
+            row[1].text = str(i + 1)
+            row[2].text = "STARTER" if i else ""
+            row[3].text = title
+        self.assertEqual(upload("ppct", "PPCT.docx", save(ppct)).status_code, 200)
+        config = self.client.get(self.base).json()
+        self.assertIn("Starter", config["curriculumWarnings"]["5"])
+        self.assertNotIn("starter", config["filesByGrade"]["5"])
+        self.assertEqual(upload("unit", "Starter.docx", starter).status_code, 400)
+        matching = starter_file(("Back to school", "Last summer", "Classroom instructions"))
+        self.assertEqual(upload("unit", "TA5_Starter.docx", matching).status_code, 200)
+        self.assertIn("starter", self.client.get(self.base).json()["filesByGrade"]["5"])
+
+    def test_special_file_cannot_replace_a_unit(self):
+        self.assertEqual(self.upload("unit", lesson_plan(), "Starter.docx").status_code, 400)
+        self.assertFalse(Material.objects.exists())
+
+    def test_curriculum_units_before_scheduling(self):
+        self.assertEqual(self.upload("ppct", timetable()).status_code, 200)
+        data = self.client.get(self.base).json()
+        self.assertEqual(data["curriculumUnits"], {"4": {"1": [1]}})
+        self.assertIsNone(data["year"])
+        self.assertEqual(self.client.get("/api/years/2027/").json().get("curriculumUnits"), None)
+        self.assertEqual(self.upload("unit", lesson_plan()).status_code, 200)
+        data = self.client.get(self.base).json()
+        self.assertIn("unit-1", data["filesByGrade"]["4"])
+        self.assertEqual(data["curriculumUnits"]["4"]["1"], [1])
+
     def test_upload_preview_and_export_selected_periods(self):
         schedule = '[[0,0,1,"4A"],[1,0,2,"4A"],[2,0,3,"4A"],[3,0,4,"4A"]]'
         response = self.client.post(self.base, dict(schedule=schedule, school="School", name="Teacher"))

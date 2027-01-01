@@ -49,6 +49,15 @@ class SheetTest(SimpleTestCase):
         with self.assertRaises(ValueError):
             parse_sheet(self.upload(["name"], [["An"]], "students.xls"))
 
+    def test_opt_in_student_details(self):
+        from datetime import date
+        rows = parse_sheet(self.upload(["Họ tên", "Giới tính", "Ngày tháng năm sinh"],
+                                      [["An", "Nu", date(2017, 3, 4)], ["Ba", "other", "31/11/2017"]]),
+                           details=True)
+        self.assertEqual(rows[0]["birthDate"], "2017-03-04")
+        self.assertEqual(rows[0]["gender"], "Nữ")
+        self.assertTrue(rows[1]["issues"])
+
     def test_wide_roster_and_header_limit(self):
         headers = ["Ghi chú"] * 35 + ["Ho va ten", "Ma HS"]
         row = [None] * 35 + ["An", "001"]
@@ -75,7 +84,7 @@ class SheetTest(SimpleTestCase):
             actual,
             [
                 {
-                    "row": 2,
+                    "row": 3,
                     "code": "007",
                     "name": "Nguyễn An",
                     "group": "1",
@@ -114,6 +123,48 @@ class SheetTest(SimpleTestCase):
                     zf.writestr(name, content)
                 with self.assertRaises(ValueError):
                     parse_sheet(SimpleUploadedFile("book.xlsx", stream.getvalue()))
+
+    def test_examples_are_not_students(self):
+        from openpyxl import load_workbook
+        data = template().content
+        wb = load_workbook(BytesIO(data))
+        self.assertEqual(wb.sheetnames, ["Học sinh"])
+        self.assertEqual(wb.active["B2"].value, "Nguyễn Văn A")
+        self.assertTrue(wb.active["B2"].font.italic)
+        wb.active["B2"] = "Nguyễn An"
+        stream = BytesIO()
+        wb.save(stream)
+        imported = parse_sheet(SimpleUploadedFile("filled.xlsx", stream.getvalue()), details=True)
+        self.assertEqual(imported[0]["name"], "Nguyễn An")
+        with self.assertRaisesMessage(ValueError, "chưa có dòng học sinh"):
+            parse_sheet(SimpleUploadedFile("blank.xlsx", data), details=True)
+
+    def test_split_birth_dates_and_marker_column(self):
+        from datetime import date
+        meta = {}
+        rows = parse_sheet(self.upload(["", "HỌ VÀ TÊN HS", "NĂM SINH"],
+            [["STT", None, "NAM", "NỮ"], [1, "An", "04/03.2017"],
+             [2, "Bình", None, date(2018, 3, 2)], [3, "Chi", "01/01/2018", "01/02/2018"]]),
+            meta, details=True)
+        self.assertEqual((rows[0]["gender"], rows[0]["birthDate"], rows[0]["row"]), ("Nam", "2017-03-04", 3))
+        self.assertEqual((rows[1]["gender"], rows[1]["birthDate"]), ("Nữ", "2018-03-02"))
+        self.assertTrue(rows[2]["issues"])
+        self.assertEqual(meta["columns"]["birthDate"], "C (Nam), D (Nữ)")
+        for blank in (False, True):
+            rows = parse_sheet(self.upload(["HỌ & TÊN", "Ngày, tháng, năm, sinh", "Nữ", "SĐT"],
+                [["An", "02.01.2017", "x ", "ignored"], ["Bình"], ["Chi", 2018, "?"], ["Dung", None, "Nữ"]]),
+                details=True, blank_male=blank)
+            self.assertEqual(rows[0]["gender"], "Nữ")
+            self.assertEqual(rows[0]["birthDate"], "2017-01-02")
+            self.assertEqual(rows[1].get("gender"), "Nam" if blank else None)
+            self.assertEqual(len(rows[2]["issues"]), 2)
+            self.assertEqual(rows[3]["gender"], "Nữ")
+            self.assertNotIn("ignored", str(rows))
+        meta = {}
+        row = parse_sheet(self.upload(["Họ & tên", "Năm sinh", "Nữ"], [["An", "2017", "x"]]), meta)[0]
+        self.assertTrue(meta["skippedDetails"])
+        self.assertNotIn("gender", row)
+        self.assertNotIn("birthDate", row)
 
     def test_header_and_row_limits(self):
         for headers, rows in [

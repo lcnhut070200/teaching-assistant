@@ -7,6 +7,7 @@ type WeekValues = {
   monday: string;
   holidays: Slot[];
   annualGrades: number[];
+  noTeachingGrades: number[];
   notesByGrade: Record<string, string>;
 };
 export type Flush = () => Promise<boolean>;
@@ -18,6 +19,7 @@ function payload(values: WeekValues) {
     "schedule",
     "holidays",
     "annualGrades",
+    "noTeachingGrades",
     "notesByGrade",
   ] as const)
     data.set(key, JSON.stringify(values[key]));

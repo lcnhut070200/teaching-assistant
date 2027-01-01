@@ -174,6 +174,8 @@ class Student(models.Model):
     )
     student_code = models.CharField(max_length=64)
     display_name = models.CharField(max_length=150)
+    gender = models.CharField(max_length=8, blank=True, db_default="")
+    birth_date = models.DateField(null=True, blank=True)
     group = models.CharField(max_length=64, blank=True)
     active = models.BooleanField(default=True)
 

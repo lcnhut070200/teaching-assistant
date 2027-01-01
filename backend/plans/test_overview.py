@@ -37,6 +37,49 @@ class OverviewTest(TestCase):
             notesByGrade=json.dumps({"1": "first", "4": "fourth"}),
         )
 
+    def test_zero_periods_are_explicit_and_week_specific(self):
+        partial = dict(self.payload, schedule=json.dumps(self.swapped[1:]))
+        for invalid in ("[]", "[true]", "[3]", "null"):
+            response = self.client.post(self.overview, dict(partial, noTeachingGrades=invalid))
+            self.assertEqual(response.status_code, 400)
+        response = self.client.post(self.overview, dict(partial, noTeachingGrades="[1]"))
+        self.assertEqual(response.status_code, 200, response.content)
+        plans = self.client.get(self.overview).json()["plans"]
+        self.assertTrue(plans["1"]["noTeaching"])
+        self.assertEqual(plans["1"]["targets"], {"1A": 0})
+        self.assertEqual(plans["1"]["annual"]["schedule"], self.original[:1])
+        self.assertEqual(plans["4"]["schedule"], self.swapped[1:])
+        other = self.client.get(self.overview.replace("/14/", "/15/")).json()["plans"]
+        self.assertEqual(other["1"]["schedule"], self.original[:1])
+        empty = dict(self.payload, schedule="[]", noTeachingGrades="[4]")
+        self.assertEqual(self.client.post(self.overview, empty).status_code, 200)
+        for plan in self.client.get(self.overview).json()["plans"].values():
+            self.assertTrue(plan["noTeaching"])
+            self.assertEqual(plan["schedule"], [])
+            self.assertEqual(plan["lessons"], [])
+            self.assertEqual(plan["missing"], [])
+        restore = dict(self.payload, schedule=json.dumps(self.original), annualGrades="[1,4]")
+        self.assertEqual(self.client.post(self.overview, restore).status_code, 200)
+        restored = self.client.get(self.overview).json()["plans"]
+        self.assertEqual(restored["1"]["notes"], "first")
+        self.assertEqual(restored["4"]["schedule"], self.original[1:])
+
+    def test_clear_annual_schedule_preserves_classes_and_saved_week(self):
+        self.client.post(self.overview, self.payload)
+        url = "/api/years/2026/"
+        targets = {"1A": 0, "4A": 0}
+        data = dict(targets=json.dumps(targets), schedule="[]")
+        self.assertEqual(self.client.post(url, data).status_code, 400)
+        data["clearSchedule"] = "1"
+        self.assertEqual(self.client.post(url, dict(data, targets='{"1A":0}')).status_code, 400)
+        result = self.client.post(url, data)
+        self.assertEqual(result.status_code, 200, result.content)
+        self.year.refresh_from_db()
+        self.assertEqual(self.year.targets, targets)
+        self.assertEqual(self.year.schedule, [])
+        plans = self.client.get(self.overview).json()["plans"]
+        self.assertEqual(plans["1"]["schedule"], self.swapped[:1])
+
     def test_customized_reasons_only_show_meaningful_changes(self):
         fresh = self.client.get(self.overview).json()["plans"]
         self.assertFalse(fresh["1"]["customized"])
@@ -169,6 +212,35 @@ class OverviewTest(TestCase):
                 [archive.read(n) for n in archive.namelist()],
                 [str(pk).encode() for pk in ids],
             )
+
+    def test_combined_word(self):
+        from docx import Document
+        payload = {"format": "weekly", "mode": "default", "grades": "[1,4]"}
+        self.client.post(self.overview, self.payload)
+        self.assertEqual(self.client.post(self.archive, payload).status_code, 400)
+        for g in [1, 4]:
+            self.provide_materials(g)
+        Material.objects.filter(key="ppct").update(curriculum={"14": [[1, 0, 0, 0, 0, 0, "Ôn tập"]]})
+        self.assertEqual(self.client.post(self.archive, dict(payload, grades="[1]")).status_code, 409)
+        response = self.client.post(self.archive, payload)
+        self.assertEqual(response.status_code, 200)
+        data = BytesIO(b"".join(response.streaming_content))
+        self.assertIsNone(ZipFile(data).testzip())
+        doc = Document(data)
+        self.assertEqual(len(doc.sections), 1)
+        self.assertEqual(doc.sections[0].footer.paragraphs[0].text, "Báo giảng tuần 14\t")
+        text = " ".join(doc._element.body.xpath(".//w:t/text()"))
+        self.assertLess(text.index("4A"), text.index("1A"))
+        self.assertEqual(text.count("Ngày dạy"), 1)
+        self.assertEqual(text.count("Giáo viên giảng dạy"), 1)
+        ids = [self.export(g) for g in (4, 1)]
+        self.year.schedule = self.swapped
+        self.year.save()
+        Material.objects.filter(year=self.year, grade=1, key="ppct").update(source="changed.pdf")
+        self.assertEqual(self.client.post(self.archive, {"ids": json.dumps(ids), "format": "docx"}).status_code, 409)
+        self.teacher.is_active = False
+        self.teacher.save()
+        self.assertEqual(self.client.post(self.archive, {"ids": json.dumps(ids), "format": "docx"}).status_code, 401)
 
     def test_archive_only_own_ready_jobs_from_requested_week(self):
         ids = self.prepare_exports()

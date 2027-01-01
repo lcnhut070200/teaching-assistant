@@ -260,12 +260,12 @@ export function ClassForm({
       ? z.string()
       : z
           .string()
-          .regex(/^(?:[1-9]|[1-5]\d|60)$/, "Nhập số nguyên từ 1 đến 60."),
+          .regex(/^(?:[0-9]|[1-5]\d|60)$/, "Nhập số nguyên từ 0 đến 60."),
   });
   const form = useForm({
     defaultValues: {
       name: original,
-      quota: targets[original] ? String(targets[original]) : "",
+      quota: targets[original] !== undefined ? String(targets[original]) : "",
     },
     validators: { onChange: schema },
     onSubmitInvalid: () =>
@@ -291,9 +291,11 @@ export function ClassForm({
           if (other[0] === name[0]) next[other] = next[name];
       change(
         next,
-        rows.map((row) =>
-          row[3] === original ? [row[0], row[1], row[2], name] : row,
-        ),
+        !classesOnly && next[name] === 0
+          ? rows.filter((row) => row[3][0] !== name[0])
+          : rows.map((row) =>
+              row[3] === original ? [row[0], row[1], row[2], name] : row,
+            ),
       );
       close();
     },
@@ -434,7 +436,7 @@ export function ClassForm({
                             required
                             id={id}
                             inputMode={isName ? "text" : "numeric"}
-                            placeholder={isName ? "Ví dụ 4C1" : "Từ 1 đến 60"}
+                            placeholder={isName ? "Ví dụ 4C1" : "Từ 0 đến 60"}
                             value={field.state.value}
                             aria-invalid={!!message}
                             aria-describedby={
@@ -482,8 +484,11 @@ export function ClassForm({
                           )}
                           {!isName && (
                             <FieldDescription id="quota-help">
-                              Thay đổi số tiết sẽ áp dụng cho mọi lớp trong khối
-                              này.
+                              {field.state.value === "0"
+                                ? `Khi lưu, lịch chung sẽ bỏ ${rows.filter((row) => row[3][0] === original[0]).length} tiết của khối ${original[0]}. Lớp, học sinh và các tuần đã lưu được giữ lại.`
+                                : "Áp dụng cho tất cả lớp cùng khối trong lịch chung."}{" "}
+                              Nếu chỉ nghỉ một tuần, vào Xem trước và chọn
+                              “Không dạy tuần này”.
                             </FieldDescription>
                           )}
                           {message && (

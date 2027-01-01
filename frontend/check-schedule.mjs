@@ -396,7 +396,7 @@ try {
         .waitFor();
       assert.equal(await step(n).getAttribute("aria-current"), "page");
       await button("Thiết lập năm học").first().waitFor();
-      for (const action of ["Lưu nháp", "Xuất Word mặc định", "Xuất theo mẫu"])
+      for (const action of ["Lưu nháp", "Xuất theo mẫu mặc định", "Xuất theo mẫu đã tải lên"])
         assert.equal(await button(action).count(), 0);
       await noOverflow();
     }

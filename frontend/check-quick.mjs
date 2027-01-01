@@ -128,7 +128,7 @@ try {
         ]);
       await click("Phân tích tài liệu");
       await click("Xác nhận lưu vào thư viện");
-      await card.getByRole("button", { name: "Xuất Word mặc định" }).click();
+      await card.getByRole("button", { name: "Xuất theo mẫu mặc định" }).click();
       const download = page.waitForEvent("download");
       await card
         .getByRole("link", { name: "Tải Word", exact: true })

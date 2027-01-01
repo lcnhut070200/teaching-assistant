@@ -103,7 +103,7 @@ async function checkReports() {
   }
   let zipPath = "";
   if (multi) {
-    const zip = await downloadFrom(button("Tải ZIP (2 khối)"));
+    const zip = await downloadFrom(button("Tải các file riêng (ZIP)"));
     assert.match(zip.suggestedFilename(), /\.zip$/i);
     zipPath = await zip.path();
   }
@@ -159,7 +159,7 @@ try {
     await saved.waitFor();
     await page.getByText("Đã lưu 1 tệp.", { exact: true }).waitFor();
   };
-  const toDraft = button("Tiếp tục xem trước");
+  const toDraft = button("Xem trước báo giảng");
   const selectGrade4 = async () => {
     const tab = page.getByRole("tab", { name: "Khối 4" });
     await tab.click();
@@ -177,7 +177,7 @@ try {
     await ppct.waitFor();
     await button("Tiện ích").click(); await button("Mở xuất báo giảng").click();
     await page
-      .getByRole("heading", { name: "Chưa có thời khóa biểu" })
+      .getByRole("heading", { name: "Chưa thiết lập năm học" })
       .waitFor();
     await audit();
     await button("Thiết lập năm học").last().click();
@@ -197,6 +197,10 @@ try {
   await button("Lớp 4C1").waitFor();
   await button("Tiện ích").click();
   await page.getByRole("region", {name:"Tiện ích"}).getByRole("button",{name:/^Thời khóa biểu/}).click();
+  // Saving the school year suggests the current week. This fixture covers week 14.
+  const weekPicker = page.getByRole("combobox", { name: "Tuần học" });
+  await weekPicker.click();
+  await page.getByRole("option", { name: "Tuần 14", exact: true }).click();
   async function setQuota(name, quota) {
     await button("Sửa lớp " + name).click();
     await page.locator("#class-quota").fill(String(quota));
@@ -277,6 +281,7 @@ WeeklyDraft.objects.create(year=year, grade=1, week=14, monday="2026-12-07",
   await assertCategory("Mẫu Word");
   assert.equal(await ppct.count(), 0);
   assert.equal(await unit8.count(), 0);
+  await openCategory(/Phân phối/);
   await button("Bổ sung Unit 9").click();
   await assertCategory("Giáo án");
   await unit8.waitFor();
@@ -310,7 +315,10 @@ WeeklyDraft.objects.create(year=year, grade=1, week=14, monday="2026-12-07",
     assert.equal(await page.locator("#notes").inputValue(), "Khối một");
     const apply = button("Dùng lịch năm cho khối 1");
     await button("Xem thay đổi").click();
-    assert(await apply.evaluate((el) => document.activeElement === el));
+    await page.waitForFunction(
+      (el) => document.activeElement === el,
+      await apply.elementHandle(),
+    );
     await apply.click();
     const added = button("Thứ bảy, Sáng, tiết 1, lớp 1B");
     await added.waitFor();
@@ -345,7 +353,7 @@ WeeklyDraft.objects.create(year=year, grade=1, week=14, monday="2026-12-07",
     await checkbox.waitFor();
     if (!(await checkbox.isChecked())) await checkbox.click();
   }
-  await button("Xuất Word mặc định").click();
+  await button("Xuất theo mẫu mặc định").click();
   await checkReports();
   await guideShot("08-export");
   if (multi) {
@@ -393,9 +401,9 @@ print(WeeklyDraft.objects.filter(year__teacher__username='${user}',week=15).coun
         .split("\n")
         .at(-1);
     await page.getByRole("navigation", { name:"Các bước lập báo giảng" }).getByRole("button",{name:"Xuất Word",exact:true}).click();
-    await button("Xuất Word mặc định").waitFor();
+    await button("Xuất theo mẫu mặc định").waitFor();
     assert.equal(stored(), "0");
-    await button("Xuất Word mặc định").click();
+    await button("Xuất theo mẫu mặc định").click();
     await wordLinks().first().waitFor({ timeout: 45000 });
     assert.equal(stored(), "1");
     assert.match(
@@ -421,7 +429,10 @@ print(WeeklyDraft.objects.filter(year__teacher__username='${user}',week=15).coun
   await downloadFrom(wordLinks().first());
   await audit();
   if (multi) {
-    await button("Mở menu").click(); await button("Tiện ích").click(); await page.getByRole("region",{name:"Tiện ích"}).getByRole("button",{name:"PPCT và giáo án Mở tài liệu theo khối và mẫu Word chung"}).click(); await button("Thời khóa biểu").click();
+    await button("Mở menu").click();
+    await button("Tiện ích").click();
+    await page.getByRole("region", { name: "Tiện ích" })
+      .getByRole("button", { name: /^Thời khóa biểu/ }).click();
     const toggle = button("Thay đổi tuần dự phòng");
     assert.equal(await toggle.getAttribute("aria-expanded"), "false");
     await page.getByText("Đã bố trí cả hai tiết vào tuần 35").waitFor();

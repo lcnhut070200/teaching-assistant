@@ -33,6 +33,10 @@ export type Year = {
   files: Record<string, string>;
   filesByGrade?: Record<string, Record<string, string>>;
   draftGrades?: Record<string, number[]>;
+  curriculumPacks?: Record<number, Record<number, string[]>>;
+  curriculumWarnings?: Record<number, string>;
+  materialWarnings?: Record<number, Record<string, string>>;
+  curriculumUnits?: Record<number, Record<number, number[]>>;
   schedule?: Slot[];
   targets?: Record<string, number>;
   reserves?: Record<string, number[]>;
@@ -52,6 +56,7 @@ export type Year = {
 export type Draft = {
   week: number;
   holidays?: Slot[];
+  noTeaching?: boolean;
   reserves?: number[];
   notes: string;
   monday: string;
@@ -62,10 +67,19 @@ export type Draft = {
   customized?: boolean;
   resetChanges?: string[];
   missing: number[];
+  missingPacks?: string[];
+  materialWarnings?: string[];
   blocked?: Slot[];
   annual?: Pick<
     Draft,
-    "targets" | "schedule" | "lessons" | "missing" | "reserves"
+    | "targets"
+    | "schedule"
+    | "lessons"
+    | "missing"
+    | "missingPacks"
+    | "materialWarnings"
+    | "reserves"
+    | "holidays"
   >;
   plans?: Record<string, Draft>;
 };
@@ -74,11 +88,12 @@ function checkSchedule(
   rows: Slot[],
   targets: Record<string, number>,
   classesOnly = false,
+  allowEmpty = false,
 ) {
   const totals = Object.entries(targets);
   if (classesOnly) return "";
   if (!totals.length) return "Thêm ít nhất một lớp.";
-  if (totals.every(([, v]) => !v))
+  if (!allowEmpty && totals.every(([, v]) => !v))
     return "Chọn lớp để nhập số tiết theo phân phối chương trình.";
   if (totals.reduce((n, [, v]) => n + v, 0) > 60)
     return "Lịch chỉ có 60 khung giờ. Kiểm tra số tiết của các khối.";
@@ -115,6 +130,7 @@ type Props = {
   year: number;
   config: Year;
   draft?: Draft;
+  annualPreview?: Draft;
   submit: (body: FormData) => Promise<Year | Draft>;
   onDirty: (dirty: boolean) => void;
   error?: string;
@@ -128,6 +144,7 @@ export function PlanForm({
   year,
   config,
   draft,
+  annualPreview,
   submit,
   onDirty,
   error,
@@ -152,10 +169,12 @@ export function PlanForm({
       plan.monday === draft?.monday ? (plan.holidays ?? []) : [],
     ),
     annualGrades: [] as number[],
+    noTeachingGrades: [] as number[],
     schedule: source.schedule ?? [],
     targets: source.targets ?? {},
     homeroomClass: config.homeroomClass ?? "",
   };
+  const allowEmpty = !!draft || !!config.schedule?.length;
   const schema = z
     .object({
       monday: !draft
@@ -178,12 +197,18 @@ export function PlanForm({
       reserves: z.record(z.string(), z.array(z.number())),
       holidays: z.custom<Slot[]>(),
       annualGrades: z.array(z.number()),
+      noTeachingGrades: z.array(z.number()),
       schedule: z.custom<Slot[]>(),
       targets: z.custom<Record<string, number>>(),
       homeroomClass: z.string(),
     })
     .superRefine((v, ctx) => {
-      const message = checkSchedule(v.schedule, v.targets, classesOnly);
+      const message = checkSchedule(
+        v.schedule,
+        v.targets,
+        classesOnly,
+        allowEmpty,
+      );
       if (message)
         ctx.addIssue({ code: "custom", path: ["schedule"], message });
     });
@@ -200,6 +225,8 @@ export function PlanForm({
       const data = new FormData();
       data.set("schedule", JSON.stringify(value.schedule));
       if (draft) return;
+      if (!classesOnly && !value.schedule.length && allowEmpty)
+        data.set("clearSchedule", "1");
       if (classesOnly) {
         data.set("mode", "classes");
         data.set(
@@ -223,7 +250,7 @@ export function PlanForm({
   });
   const applied = useStore(form.store, (s) => s.values.annualGrades);
   const previews = Object.entries(draft?.plans ?? {}).filter(
-    ([, plan]) => plan.annual,
+    ([, plan]) => plan.annual && !plan.noTeaching,
   );
   const pendingGrades = previews
     .filter(([g]) => !applied.includes(Number(g)))
@@ -273,6 +300,7 @@ export function PlanForm({
         ),
         notesByGrade: gradeNotes(saved.plans),
         annualGrades: [],
+        noTeachingGrades: [],
       });
     },
   });
@@ -439,7 +467,12 @@ export function PlanForm({
               {(classes) => {
                 const rows = slots.state.value,
                   targets = classes.state.value;
-                const problem = checkSchedule(rows, targets, classesOnly);
+                const problem = checkSchedule(
+                  rows,
+                  targets,
+                  classesOnly,
+                  allowEmpty,
+                );
                 return (
                   <>
                     {!draft && (
@@ -472,62 +505,148 @@ export function PlanForm({
                         )}
                       </form.Field>
                     )}
-                    {previews.map(([g, plan]) =>
-                      applied.includes(Number(g)) ? (
-                        <Notice
-                          key={g}
-                          tone="info"
-                          title={"Đang xem lịch năm học của khối " + g}
-                        >
-                          Lịch mới sẽ tự lưu khi các tiết hợp lệ.
-                        </Notice>
-                      ) : (
-                        <Notice
-                          key={g}
-                          tone="warning"
-                          title={
-                            "Khối " + g + " có thay đổi trong lịch năm học"
-                          }
-                        >
-                          <p>
-                            {rosterChange(plan)} Để cập nhật, chọn “Dùng lịch
-                            năm cho khối {g}”. Ghi chú sẽ được giữ lại.
-                          </p>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            data-annual=""
-                            className="mt-2 text-foreground"
-                            disabled={busy}
-                            onClick={() => {
-                              const annual = plan.annual!;
-                              form.setFieldValue("annualGrades", [
-                                ...applied,
-                                Number(g),
-                              ]);
-                              if (sameTargets(plan.targets, annual.targets))
-                                return;
-                              classes.handleChange({
-                                ...Object.fromEntries(
-                                  Object.entries(targets).filter(
-                                    ([c]) => !c.startsWith(g),
-                                  ),
-                                ),
-                                ...annual.targets,
-                              });
-                              const revised = [
-                                ...rows.filter((r) => !r[3].startsWith(g)),
-                                ...annual.schedule,
-                              ];
-                              syncHolidays(revised);
-                              slots.handleChange(revised);
-                            }}
-                          >
-                            Dùng lịch năm cho khối {g}
-                          </Button>
-                        </Notice>
-                      ),
+                    {draft?.plans && (
+                      <div className="grid gap-2 text-sm">
+                        <p className="font-medium">Không dạy tuần này</p>
+                        <p className="text-muted-foreground">
+                          Chọn khối để bỏ các tiết riêng tuần {draft.week}. Lịch
+                          các tuần khác và danh sách lớp được giữ nguyên. Khi
+                          khôi phục, khối sẽ dùng lịch chung của năm học.
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          {Object.entries(draft.plans).map(([g, p]) => {
+                            const paused =
+                              (p.noTeaching && !applied.includes(Number(g))) ||
+                              values.noTeachingGrades.includes(Number(g));
+                            return (
+                              <Button
+                                key={g}
+                                type="button"
+                                variant={paused ? "secondary" : "outline"}
+                                aria-pressed={!!paused}
+                                disabled={
+                                  busy ||
+                                  auto.saving ||
+                                  applied.includes(Number(g)) ||
+                                  (paused && !p.annual && !!p.noTeaching)
+                                }
+                                onClick={() => {
+                                  const restore = p.noTeaching ? p.annual : p;
+                                  if (!restore) return;
+                                  const group = Object.keys(targets).filter(
+                                    (c) => c.startsWith(g),
+                                  );
+                                  const revised = rows.filter(
+                                    (r) => !r[3].startsWith(g),
+                                  );
+                                  const next = { ...targets };
+                                  for (const c of group) delete next[c];
+                                  if (paused) {
+                                    Object.assign(next, restore.targets);
+                                    revised.push(...restore.schedule);
+                                    if (p.noTeaching)
+                                      form.setFieldValue("annualGrades", [
+                                        ...applied,
+                                        Number(g),
+                                      ]);
+                                  } else {
+                                    for (const c of group) next[c] = 0;
+                                  }
+                                  form.setFieldValue(
+                                    "noTeachingGrades",
+                                    paused
+                                      ? values.noTeachingGrades.filter(
+                                          (n) => n !== Number(g),
+                                        )
+                                      : [...values.noTeachingGrades, Number(g)],
+                                  );
+                                  classes.handleChange(next);
+                                  slots.handleChange(revised);
+                                  form.setFieldValue("holidays", [
+                                    ...holidays.filter(
+                                      (h) => !h[3].startsWith(g),
+                                    ),
+                                    ...((paused && restore.holidays) || []),
+                                  ]);
+                                }}
+                              >
+                                {paused
+                                  ? p.noTeaching && !p.annual
+                                    ? "Khối " + g + " · 0 tiết"
+                                    : "Khối " +
+                                      g +
+                                      (p.noTeaching
+                                        ? " · Khôi phục lịch năm"
+                                        : " · Hoàn tác")
+                                  : "Khối " + g + " · Đặt 0 tiết"}
+                              </Button>
+                            );
+                          })}
+                        </div>
+                      </div>
                     )}
+                    {previews
+                      .filter(
+                        ([g, p]) =>
+                          !p.noTeaching &&
+                          !values.noTeachingGrades.includes(Number(g)),
+                      )
+                      .map(([g, plan]) =>
+                        applied.includes(Number(g)) ? (
+                          <Notice
+                            key={g}
+                            tone="info"
+                            title={"Đang xem lịch năm học của khối " + g}
+                          >
+                            Lịch mới sẽ tự lưu khi các tiết hợp lệ.
+                          </Notice>
+                        ) : (
+                          <Notice
+                            key={g}
+                            tone="warning"
+                            title={
+                              "Khối " + g + " có thay đổi trong lịch năm học"
+                            }
+                          >
+                            <p>
+                              {rosterChange(plan)} Để cập nhật, chọn “Dùng lịch
+                              năm cho khối {g}”. Ghi chú sẽ được giữ lại.
+                            </p>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              data-annual=""
+                              className="mt-2 text-foreground"
+                              disabled={busy}
+                              onClick={() => {
+                                const annual = plan.annual!;
+                                form.setFieldValue("annualGrades", [
+                                  ...applied,
+                                  Number(g),
+                                ]);
+                                if (sameTargets(plan.targets, annual.targets))
+                                  return;
+                                classes.handleChange({
+                                  ...Object.fromEntries(
+                                    Object.entries(targets).filter(
+                                      ([c]) => !c.startsWith(g),
+                                    ),
+                                  ),
+                                  ...annual.targets,
+                                });
+                                const revised = [
+                                  ...rows.filter((r) => !r[3].startsWith(g)),
+                                  ...annual.schedule,
+                                ];
+                                syncHolidays(revised);
+                                slots.handleChange(revised);
+                              }}
+                            >
+                              Dùng lịch năm cho khối {g}
+                            </Button>
+                          </Notice>
+                        ),
+                      )}
                     {reserveGrades.length > 0 && (
                       <Notice
                         tone="info"
@@ -546,7 +665,7 @@ export function PlanForm({
                           {problem}
                         </FieldError>
                       )}
-                    {draft && (
+                    {draft && rows.length > 0 && (
                       <HolidayPanel
                         monday={monday}
                         rows={rows}
@@ -554,37 +673,61 @@ export function PlanForm({
                         change={(next) => form.setFieldValue("holidays", next)}
                       />
                     )}
-                    {!classesOnly && (
-                      <Schedule
-                        weekPicker={weekPicker}
-                        activityAction={
-                          !draft
-                            ? (code) => (
-                                <TimetableActivityAction
-                                  year={year}
-                                  classes={Object.keys(config.targets ?? {})}
-                                  code={code}
-                                  dirty={dirty}
-                                  firstMonday={config.firstMonday}
-                                />
-                              )
-                            : undefined
-                        }
-                        filesByGrade={config.filesByGrade}
-                        holidays={holidays}
-                        rows={rows}
-                        savedRows={source.schedule}
-                        lessonGrade={grade}
-                        plans={draft?.plans ? curricula : undefined}
-                        blocked={draft?.plans ? undefined : draft?.blocked}
-                        change={(next) => {
-                          syncHolidays(next);
-                          slots.handleChange(next);
-                        }}
-                        lessons={draft?.lessons}
-                        missing={draft?.missing}
-                        targets={targets}
-                      />
+                    {draft && !Object.values(targets).some(Boolean) ? (
+                      <>
+                        {weekPicker}
+                        <p className="text-sm">
+                          Tuần {draft.week} không có tiết dạy.
+                        </p>
+                      </>
+                    ) : (
+                      !classesOnly && (
+                        <Schedule
+                          weekPicker={weekPicker}
+                          activityAction={(code) => (
+                            <TimetableActivityAction
+                              year={year}
+                              classes={Object.keys(config.targets ?? {})}
+                              code={code}
+                              dirty={dirty}
+                              firstMonday={config.firstMonday}
+                              selectedMonday={(draft ?? annualPreview)?.monday}
+                            />
+                          )}
+                          filesByGrade={config.filesByGrade}
+                          holidays={holidays}
+                          rows={rows}
+                          savedRows={source.schedule}
+                          lessonGrade={grade}
+                          plans={
+                            draft?.plans
+                              ? curricula
+                              : annualPreview?.plans &&
+                                Object.fromEntries(
+                                  Object.entries(annualPreview.plans).map(
+                                    ([g, p]) => [g, { ...p, ...p.annual }],
+                                  ),
+                                )
+                          }
+                          blocked={draft?.plans ? undefined : draft?.blocked}
+                          change={(next) => {
+                            syncHolidays(next);
+                            slots.handleChange(next);
+                          }}
+                          lessons={draft?.lessons}
+                          missing={draft?.missing}
+                          missingPacks={draft?.missingPacks}
+                          targets={
+                            draft
+                              ? Object.fromEntries(
+                                  Object.entries(targets).filter(
+                                    ([, n]) => n > 0,
+                                  ),
+                                )
+                              : targets
+                          }
+                        />
+                      )
                     )}
                   </>
                 );

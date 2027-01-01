@@ -6,7 +6,7 @@ Dùng dữ liệu giả trong cơ sở dữ liệu tạm. Trình duyệt Chrome 
 | --- | --- | --- |
 | Đăng nhập | Giáo viên bị từ chối tại /admin. Quản trị viên thiết lập bằng QR hoặc khóa thủ công, tải lại, xác nhận TOTP, đăng nhập lại chỉ yêu cầu OTP. Quản trị cấp cao quét QR cho khóa cấp trước chưa từng xác nhận trên localhost. Sau khi xác nhận, không hiển thị lại khóa | Đạt |
 | [Tổng quan](admin-1366.png) | Biểu đồ, thống kê và tiêu đề. Thu gọn nút giao diện để tách khỏi nút menu trên [điện thoại](admin-375.png) | Đạt |
-| [Menu quản trị](admin-menu-375.png) | Mở trực tiếp /classes trở về /admin. Đổi tên trên điện thoại và đăng xuất qua menu. Kiểm tra cả hai vai trò bị từ chối tại API giáo viên | Đạt |
+| [Menu quản trị](admin-menu-375.png) | Từ v1.8.2, kiểm tra đường dẫn /admin chuyển đến host riêng và giáo viên vẫn đăng nhập được ở tab khác. Đổi tên trên điện thoại và đăng xuất qua menu. Kiểm tra cả hai vai trò bị từ chối tại API giáo viên | Đạt |
 | [Cấp quyền](admin-promote.png) | Nhập tên người cấp thì báo sai và nút bị vô hiệu. Nhập đúng tài khoản nhận quyền thì nút hoạt động. Đóng hộp thoại sẽ xóa nội dung xác nhận trước khi thực hiện thao tác khác | Đạt |
 | [Tài khoản](admin-profile-375.png) | Tìm kiếm, chi tiết, phân quyền nút xóa, lưu nhóm, cấp và sử dụng mã đặt lại | Đạt |
 | [Mã mời](admin-codes-1366.png) | Kiểm tra căn hàng, bật và tắt [không giới hạn lượt](admin-unlimited.png), giữ giá trị khi đổi lại. Tạo mã, xem một lần, đăng ký hai người bằng cùng mã | Đạt |
@@ -14,7 +14,7 @@ Dùng dữ liệu giả trong cơ sở dữ liệu tạm. Trình duyệt Chrome 
 | Thông báo quản trị | Đã hoãn. Kiểm tra không có nút gửi và API từ chối gửi hàng loạt | Đạt |
 | Nhật ký | Hiển thị các thao tác, kiểm tra đóng mở mục | Đạt |
 
-Chạy lại từ thư mục frontend bằng `node check-ui-sections.mjs admin account`. Phần kiểm tra bố cục dùng độ rộng 320, 375, 768 và 1366 px. Tương tác chính chạy ở kích thước máy tính. Đã kiểm tra QR được vẽ trên trình duyệt và xác nhận mã TOTP tính từ khóa nhập tay. Chưa quét bằng điện thoại vật lý.
+Chạy lại từ thư mục frontend bằng `node check-ui-sections.mjs parallelSessions activation admin security account`. Phần kiểm tra bố cục dùng độ rộng 320, 375, 768 và 1366 px. Tương tác chính chạy ở kích thước máy tính. Đã kiểm tra QR được vẽ trên trình duyệt và xác nhận mã TOTP tính từ khóa nhập tay. Chưa quét bằng điện thoại vật lý.
 
 ## Kiểm thử bổ sung
 

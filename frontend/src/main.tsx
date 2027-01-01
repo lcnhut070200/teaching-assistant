@@ -1,3 +1,4 @@
+import { adminHost, adminPage } from "./lib/adminRoutes";
 import { appName } from "./Brand";
 import { usePageTitle } from "./usePageTitle";
 import { createRoot } from "react-dom/client";
@@ -40,6 +41,12 @@ function App() {
           : undefined
       : undefined,
   );
+  if (adminHost)
+    return adminPage() ? (
+      <SessionApp />
+    ) : (
+      <PageState error={new ApiError("", undefined, 404)} />
+    );
   if (exam && location.pathname === "/")
     return (
       <Suspense fallback={<PageState loading="Đang tải đề thi…" />}>
@@ -71,12 +78,12 @@ function App() {
   return <SessionApp />;
 }
 function SessionApp() {
-  const admin = /^\/admin\/?$/.test(location.pathname);
+  const admin = adminHost || /^\/admin\/?$/.test(location.pathname);
   const [activation, setActivation] = useState(() =>
     admin ? new URLSearchParams(location.hash.slice(1)).get("activate") : null,
   );
   useEffect(() => {
-    if (activation) history.replaceState(null, "", "/admin");
+    if (activation) history.replaceState(null, "", adminHost ? "/" : "/admin");
   }, [activation]);
   const [staff, setStaff] = useState(false);
   const [user, setUser] = useState<string | null>();
@@ -93,7 +100,7 @@ function SessionApp() {
         "session/",
         action ? body : undefined,
       );
-      if (result.staff && location.pathname !== "/admin") {
+      if (!adminHost && result.staff && location.pathname !== "/admin") {
         history.replaceState(null, "", "/admin");
       }
       if (action === "activate") setActivation(null);
@@ -133,7 +140,7 @@ function SessionApp() {
   if (user && !activation)
     return (
       <Suspense fallback={<PageState loading={`Đang mở ${appName}…`} />}>
-        {staff || /^\/admin\/?$/.test(location.pathname) ? (
+        {staff || admin ? (
           <AdminPortal
             user={user}
             staff={staff}
@@ -188,7 +195,7 @@ function SessionApp() {
           />
         </Suspense>
       </AppLayout>
-      {user === null && <LegalLinks />}
+      {!adminHost && user === null && <LegalLinks />}
     </>
   );
 }

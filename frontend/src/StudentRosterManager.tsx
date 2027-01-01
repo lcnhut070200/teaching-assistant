@@ -52,7 +52,37 @@ import { StudentLink } from "./StudentLink";
 import { TaskShare } from "./TaskShare";
 import { PageHeader } from "./components/layout/PageChrome";
 
-type Student = { code: string; name: string; group: string };
+type Student = {
+  code: string;
+  name: string;
+  group: string;
+  gender: string;
+  birthDate: string;
+};
+const genders = ["Chưa cung cấp", "Nam", "Nữ", "Khác"];
+const displayDate = (value: string) =>
+  value?.split("-").reverse().join("/") ?? "";
+function studentInfo(s: Student) {
+  return [s.code, s.group].filter(Boolean).join(" · ");
+}
+function StudentDetails({
+  student: s,
+}: {
+  student: Pick<Student, "gender" | "birthDate">;
+}) {
+  return (
+    <dl className="flex flex-wrap gap-x-5 gap-y-1 text-sm whitespace-nowrap">
+      <div className="flex gap-1">
+        <dt className="text-muted-foreground">Giới tính</dt>
+        <dd>{s.gender || "Chưa cập nhật"}</dd>
+      </div>
+      <div className="flex gap-1">
+        <dt className="text-muted-foreground">Ngày sinh</dt>
+        <dd>{displayDate(s.birthDate) || "Chưa cập nhật"}</dd>
+      </div>
+    </dl>
+  );
+}
 const labels = {
   added: "Thêm mới",
   changed: "Cập nhật",
@@ -67,18 +97,22 @@ type Row = Student & {
   warnings: string[];
 };
 type Preview = {
+  femaleMarker?: boolean;
+  skippedDetails?: boolean;
+  skippedExample?: boolean;
+  blankMale?: boolean;
   sheet?: string;
   rows: Row[];
   token: string;
   header?: number;
-  columns?: { name: string; code?: string; group?: string };
+  columns?: Partial<Record<keyof Student, string>>;
 };
 type Data = {
   students: (Student & { id: number })[];
   version: number;
   canUndo: boolean;
 };
-const empty = { code: "", name: "", group: "" };
+const empty = { code: "", name: "", group: "", gender: "", birthDate: "" };
 
 export function StudentRosterManager({
   base,
@@ -167,6 +201,7 @@ function ClassRoster({
     setSheet("");
     setError("");
   }
+  const [details, setDetails] = useState(false);
   const [student, setStudent] = useState(empty);
   const [manual, setManual] = useState(false);
   const [edit, setEdit] = useState(false);
@@ -240,8 +275,17 @@ function ClassRoster({
     reset();
     setEditing(true);
     setManual(next);
+    setDetails(false);
     setStudent(
-      item ? { code: item.code, name: item.name, group: item.group } : empty,
+      item
+        ? {
+            code: item.code,
+            name: item.name,
+            group: item.group,
+            gender: item.gender ?? "",
+            birthDate: displayDate(item.birthDate),
+          }
+        : empty,
     );
     setEdit(!!item);
     setReplace(false);
@@ -249,9 +293,11 @@ function ClassRoster({
   }
   async function submit(
     action: "preview" | "confirm" | "undo" | "clear" | "remove",
+    blankMale = false,
   ) {
     if (!data || busy) return;
     setBusy(true);
+    if (action === "preview") setApproved(false);
     setNotice("");
     setError("");
     try {
@@ -266,11 +312,12 @@ function ClassRoster({
           if (edit) b.set("edit", "1");
         } else {
           if (!files.length || (sheets.length && !sheet)) return;
+          if (details) b.set("details", "1");
+          if (blankMale) b.set("blankMale", "1");
           b.set("file", files[0]);
           if (sheet) b.set("sheet", sheet);
         }
         const result = await api<Preview | { sheets: string[] }>(path, b);
-        setApproved(false);
         if ("sheets" in result) {
           setSheets(result.sheets);
           const matches = result.sheets.filter(
@@ -279,7 +326,7 @@ function ClassRoster({
           setSheet(matches.length === 1 ? matches[0] : "");
           return;
         }
-        setPreview(result);
+        setPreview({ ...result, blankMale });
         return;
       }
       if (action === "confirm" && preview && approved) {
@@ -451,8 +498,57 @@ function ClassRoster({
                             " · Mã HS ở cột " + preview.columns.code}
                           {preview.columns.group &&
                             " · Nhóm ở cột " + preview.columns.group}
+                          {preview.columns.gender &&
+                            " · Giới tính ở cột " + preview.columns.gender}
+                          {preview.columns.birthDate &&
+                            " · Ngày sinh ở cột " + preview.columns.birthDate}
                           . Các cột khác được bỏ qua.
                         </p>
+                        {preview.skippedExample && (
+                          <p>Đã bỏ qua dòng ví dụ của file mẫu.</p>
+                        )}
+                        {preview.skippedDetails && (
+                          <Notice
+                            tone="warning"
+                            title="Chưa nhập giới tính và ngày sinh"
+                          >
+                            Tệp có thông tin này. Nếu được phép nhập, chọn Hủy
+                            xem trước, bật “Nhập thêm giới tính và ngày sinh”
+                            rồi xem trước lại.
+                          </Notice>
+                        )}
+                        {details && !preview.columns.birthDate && (
+                          <p>
+                            Không tìm thấy cột ngày sinh. Dùng tiêu đề “Ngày
+                            sinh” và nhập đủ ngày/tháng/năm.
+                          </p>
+                        )}
+                        {details &&
+                          !preview.columns.gender &&
+                          !preview.columns.birthDate?.includes("(Nam)") && (
+                            <p>
+                              Không tìm thấy cột giới tính. Dùng tiêu đề “Giới
+                              tính” hoặc “Nữ”.
+                            </p>
+                          )}
+                        {preview.femaleMarker && (
+                          <div className="grid gap-2 rounded-md border p-3">
+                            <p>
+                              Cột Nữ có dấu X, dấu tích hoặc chữ Nữ được hiểu là
+                              Nữ. Mặc định ô trống giữ thông tin cũ.
+                            </p>
+                            <Label>
+                              <Checkbox
+                                disabled={busy}
+                                checked={!!preview.blankMale}
+                                onCheckedChange={(value) =>
+                                  void submit("preview", value)
+                                }
+                              />
+                              Ô trống trong cột Nữ là Nam
+                            </Label>
+                          </div>
+                        )}
                         {!preview.columns.code && (
                           <Notice
                             tone="warning"
@@ -511,8 +607,8 @@ function ClassRoster({
                       </Button>
                     )}
                     <div className="max-h-96 min-w-0 overflow-auto">
-                      <Table>
-                        <TableHeader>
+                      <Table className="max-sm:block">
+                        <TableHeader className="max-sm:sr-only">
                           <TableRow>
                             <TableHead>Dòng</TableHead>
                             <TableHead>Học sinh</TableHead>
@@ -520,18 +616,30 @@ function ClassRoster({
                             <TableHead>Trạng thái</TableHead>
                           </TableRow>
                         </TableHeader>
-                        <TableBody>
+                        <TableBody className="max-sm:block">
                           {preview.rows.map((r, i) => (
-                            <TableRow key={i}>
-                              <TableCell>{r.row ?? "—"}</TableCell>
-                              <TableCell className="whitespace-normal wrap-anywhere">
-                                {r.name}
+                            <TableRow
+                              key={i}
+                              className="max-sm:grid max-sm:grid-cols-2 max-sm:py-2 max-sm:[&>td]:py-1"
+                            >
+                              <TableCell>
+                                <span className="sm:hidden">Dòng </span>
+                                {r.row ?? "—"}
+                              </TableCell>
+                              <TableCell className="whitespace-normal wrap-anywhere max-sm:col-span-2 max-sm:row-start-2">
+                                <strong className="font-medium">
+                                  {r.name}
+                                </strong>
                                 <div className="text-muted-foreground">
                                   {r.code}
+                                  <StudentDetails student={r} />
                                 </div>
                               </TableCell>
-                              <TableCell>{r.group || "—"}</TableCell>
-                              <TableCell className="min-w-36 whitespace-normal">
+                              <TableCell className="whitespace-normal wrap-anywhere max-sm:col-start-2 max-sm:row-start-1 max-sm:text-right">
+                                <span className="sm:hidden">Nhóm </span>
+                                {r.group || "—"}
+                              </TableCell>
+                              <TableCell className="min-w-36 whitespace-normal wrap-anywhere max-sm:col-span-2">
                                 {labels[r.status]}
                                 <div className="text-error">
                                   {r.issues.join(" · ")}
@@ -577,9 +685,16 @@ function ClassRoster({
                     }}
                   >
                     {manual ? (
-                      <div className="grid gap-3 sm:grid-cols-3">
+                      <div className="grid gap-3 sm:grid-cols-2">
                         {(["name", "code", "group"] as const).map((key, i) => (
-                          <div key={key} className="grid gap-2">
+                          <div
+                            key={key}
+                            className={
+                              i === 0
+                                ? "grid gap-2 sm:col-span-2"
+                                : "grid gap-2"
+                            }
+                          >
                             <Label htmlFor={"student-" + key}>
                               {["Họ và tên", "Mã học sinh", "Nhóm"][i]}
                             </Label>
@@ -601,6 +716,44 @@ function ClassRoster({
                             />
                           </div>
                         ))}
+                        <div className="grid gap-2">
+                          <Label htmlFor="student-gender">Giới tính</Label>
+                          <Choice
+                            id="student-gender"
+                            label="Giới tính"
+                            className="w-full"
+                            options={genders}
+                            value={Math.max(0, genders.indexOf(student.gender))}
+                            disabled={busy}
+                            change={(i) =>
+                              setStudent({
+                                ...student,
+                                gender: i ? genders[i] : "",
+                              })
+                            }
+                          />
+                        </div>
+                        <div className="grid gap-2">
+                          <Label htmlFor="student-birth">Ngày sinh</Label>
+                          <Input
+                            id="student-birth"
+                            placeholder="Ngày/tháng/năm"
+                            value={student.birthDate}
+                            maxLength={10}
+                            disabled={busy}
+                            onChange={(e) =>
+                              setStudent({
+                                ...student,
+                                birthDate: e.target.value,
+                              })
+                            }
+                          />
+                        </div>
+                        <p className="text-sm text-muted-foreground sm:col-span-2">
+                          Giới tính và ngày sinh là tùy chọn. Chỉ nhập khi được
+                          phép. Hai trường này sẽ có trong danh sách Excel tải
+                          về.
+                        </p>
                       </div>
                     ) : (
                       <>
@@ -610,9 +763,10 @@ function ClassRoster({
                             thiết. Với tệp nhiều trang, chọn một trang sau khi
                             nhấn Xem trước. Tối đa 500 học sinh mỗi lần nhập.
                             Cần cột Họ và tên trong 20 dòng đầu. Mã học sinh và
-                            Nhóm là tùy chọn. Hệ thống tự tạo mã nếu thiếu và bỏ
-                            qua các cột khác. Nên bỏ dữ liệu nhạy cảm trước khi
-                            tải lên. Đặt mã ở dạng văn bản để giữ số 0 đầu.
+                            Nhóm là tùy chọn. Hệ thống tự tạo mã nếu thiếu. Mặc
+                            định bỏ qua các cột khác. Nên bỏ dữ liệu nhạy cảm
+                            trước khi tải lên. Đặt mã ở dạng văn bản để giữ số 0
+                            đầu.
                           </p>
                           <a
                             href={"/api/" + path + "&template=1"}
@@ -621,6 +775,11 @@ function ClassRoster({
                             <Download size={15} />
                             Tải mẫu Excel
                           </a>
+                          <p className="text-sm">
+                            Dòng chữ xám nghiêng là ví dụ. Thay toàn bộ dòng đó
+                            hoặc nhập tiếp bên dưới. Hệ thống bỏ qua dòng ví dụ
+                            còn nguyên.
+                          </p>
                         </div>
                         <FileUploader
                           extension=".xlsx"
@@ -661,6 +820,22 @@ function ClassRoster({
                                 : "Chọn một trang để xem trước. Các trang khác sẽ được bỏ qua."}
                             </p>
                           </div>
+                        )}
+                        <Label>
+                          <Checkbox
+                            checked={details}
+                            disabled={busy}
+                            onCheckedChange={setDetails}
+                          />
+                          Nhập thêm giới tính và ngày sinh (nếu có)
+                        </Label>
+                        {details && (
+                          <p className="text-sm text-muted-foreground">
+                            Chỉ nhập khi được phép. Ví dụ Nguyễn Văn A · Nam ·
+                            04/03/2017. Chấp nhận cột Nữ đánh dấu X hoặc ngày
+                            sinh chia thành hai cột Nam và Nữ. Ô trống giữ thông
+                            tin cũ.
+                          </p>
                         )}
                         {data.students.length > 0 && (
                           <Label>
@@ -843,6 +1018,13 @@ function ClassRoster({
                     </Button>
                   </EmptyState>
                 )}
+                {filtered.some((s) => !s.gender || !s.birthDate) && (
+                  <p className="text-sm text-muted-foreground">
+                    Chọn Sửa để bổ sung hồ sơ. Để cập nhật nhiều em, tải danh
+                    sách Excel, giữ nguyên mã học sinh và chọn nhập thêm giới
+                    tính, ngày sinh khi nhập lại.
+                  </p>
+                )}
                 <ul className="max-h-96 divide-y overflow-auto">
                   {filtered.map((s) => (
                     <li
@@ -857,12 +1039,12 @@ function ClassRoster({
                       key={s.code}
                       className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
                     >
-                      <div className="wrap-anywhere">
-                        {s.name}
+                      <div className="wrap-anywhere max-sm:w-full">
+                        <strong className="font-medium">{s.name}</strong>
                         <p className="text-muted-foreground">
-                          {s.code}
-                          {s.group ? " · " + s.group : ""}
+                          {studentInfo(s)}
                         </p>
+                        <StudentDetails student={s} />
                       </div>
                       <div className="flex flex-wrap gap-1">
                         <StudentLink

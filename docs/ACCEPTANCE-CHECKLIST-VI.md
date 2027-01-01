@@ -56,7 +56,7 @@ Checklist này dùng cho một giáo viên nghiệm thu trên dữ liệu mẫu.
 - [ ] Nhập 3–5 học sinh mẫu, giữ mã có số 0 ở đầu.
 - [ ] Xem trước và xác nhận quyền quản lý dữ liệu.
 - [ ] Kiểm tra trạng thái thêm mới, cập nhật, giữ nguyên và lỗi từng dòng.
-- [ ] Thử một file có mã trùng, họ tên trống, macro hoặc cột ngày sinh. Không lỗi nào được lưu.
+- [ ] Thử một file có mã trùng, họ tên trống, macro hoặc ngày sinh sai khi đã chọn nhập ngày sinh. Không lỗi nào được lưu.
 - [ ] Thử nhập thủ công, sửa một học sinh và xem trước lại.
 - [ ] Thử merge và replace. Xác nhận các dòng bị loại trước khi lưu.
 - [ ] Hoàn tác lần nhập cuối và xác nhận danh sách quay về bản trước.

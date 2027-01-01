@@ -40,8 +40,8 @@ export function Utilities({ onNavigate, grades, readiness }: Props) {
       </div>
       <Section title="Xuất file báo giảng" icon={FileDown}>
         <p className="text-sm text-muted-foreground">
-          Chọn tuần ở đầu trang. Mỗi khối có một tệp Word riêng. Có thể dùng mẫu
-          mặc định hoặc mẫu của trường.
+          Chọn tuần ở đầu trang. Tải một tệp Word cho tất cả các lớp theo mẫu
+          của trường hoặc mẫu mặc định.
         </p>
         {grades.map((g) => (
           <p key={g} className="text-sm">

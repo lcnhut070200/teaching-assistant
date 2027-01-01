@@ -1,3 +1,4 @@
+import { adminHost, adminPaths, adminPage } from "./lib/adminRoutes";
 import { useState, useEffect, type ReactNode } from "react";
 import {
   Activity,
@@ -237,7 +238,12 @@ function Overview({ data }: { data: Data }) {
 type Setup = { username: string; secret: string; seconds: number };
 
 function Enrollment({ setup }: { setup: Setup }) {
-  const issuer = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)
+  const issuer = [
+    "localhost",
+    "admin.localhost",
+    "127.0.0.1",
+    "[::1]",
+  ].includes(location.hostname)
     ? "Lên Lớp Local"
     : "Lên Lớp";
   const label =
@@ -301,7 +307,9 @@ export default function AdminPortal({
 }) {
   const [menu, setMenu] = useState(false);
   const [settings, setSettings] = useState(false);
-  const [page, setPage] = useState("overview");
+  const [page, setPage] = useState(() =>
+    adminHost ? (adminPage() ?? "overview") : "overview",
+  );
   const [data, setData] = useState<Data>();
   const [verify, setVerify] = useState(false);
   const [setup, setSetup] = useState<Setup>();
@@ -329,7 +337,20 @@ export default function AdminPortal({
   const [unlimited, setUnlimited] = useState(false);
   const title = pages.find((p) => p.id === page)!.label;
   usePageTitle("Quản trị · " + title);
+  useEffect(() => {
+    if (!adminHost) return;
+    const back = () => showPage(adminPage() ?? "overview");
+    window.addEventListener("popstate", back);
+    return () => window.removeEventListener("popstate", back);
+  }, []);
   function navigate(next: string) {
+    if (adminHost && page !== next)
+      history.pushState(null, "", adminPaths[next]);
+    showPage(next);
+  }
+  function showPage(next: string) {
+    setSecret("");
+    setSettings(false);
     setPage(next);
     setSelected(undefined);
     setPending(undefined);
@@ -360,6 +381,11 @@ export default function AdminPortal({
     if (!data) return;
     const timeout = window.setTimeout(
       () => {
+        // The host-bound Django session expires with the second factor.
+        if (adminHost) {
+          location.reload();
+          return;
+        }
         setData(undefined);
         setSettings(false);
         setSecret("");

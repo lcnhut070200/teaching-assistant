@@ -41,4 +41,7 @@ storybook-static/
 /frontend/.calendar-review/
 /frontend/.word-e2e-*/
 
+/.local/
+/deploy/lenlop/Library/
 /.release-local/
+/.worktrees/

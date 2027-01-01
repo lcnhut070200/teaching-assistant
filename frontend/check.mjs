@@ -172,7 +172,7 @@ try {
       return { width, height };
     };
     const uploadSize = await buttonSize("Tải lên");
-    const previewSize = await buttonSize("Tiếp tục xem trước");
+    const previewSize = await buttonSize("Xem trước báo giảng");
     // Upload spans the document panel. The journey action keeps its intrinsic
     // toolbar width. Both controls retain the same touch target height.
     assert.equal(uploadSize.height, previewSize.height);

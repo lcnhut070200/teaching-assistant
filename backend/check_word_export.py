@@ -17,7 +17,8 @@ from django.conf import settings
 
 folder = Path.cwd().resolve()
 assert folder.parent == root / "frontend" and folder.name.startswith(".word-e2e-")
-settings.ALLOWED_HOSTS = ["127.0.0.1"]
+settings.LOCAL_ADMIN_HOST = "--split" in sys.argv
+settings.ALLOWED_HOSTS = ["127.0.0.1", "admin.localhost"]
 settings.DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": folder / "test.sqlite3"}}
 settings.MEDIA_ROOT = folder / "media"
 settings.STORAGES = {"default": {"BACKEND": "django.core.files.storage.FileSystemStorage"}}
@@ -59,7 +60,8 @@ unit.save(content)
 assert identify("unit", content.getvalue(), 1)[0] == "unit-7"
 Material.objects.create(year=year, grade=1, key="unit-7", original="Unit 7.docx",
                         source=ContentFile(content.getvalue(), name="Unit 7.docx"))
-ScheduleActivity.objects.create(year=year, title="Tập kèn trống", kind="arts", session=1, first=1, last=2,
+if "--school-template" not in sys.argv:
+    ScheduleActivity.objects.create(year=year, title="Tập kèn trống", kind="arts", session=1, first=1, last=2,
                                 starts=date(2026, 12, 7), until=date(2026, 12, 7))
 
 
@@ -149,6 +151,9 @@ application = get_wsgi_application()
 
 def serve(environ, start_response):
     path = environ["PATH_INFO"]
+    if settings.LOCAL_ADMIN_HOST and path.rstrip("/") == "/admin":
+        start_response("302 Found", [("Location", "http://admin.localhost:" + environ["SERVER_PORT"] + "/")])
+        return [b""]
     if path.startswith("/api/"):
         return application(environ, start_response)
     static = folder / "dist"
@@ -166,6 +171,12 @@ if "--ui" in sys.argv:
     session = seed_tasks(year)
     from plans.operator_auth import provision, totp
     get_user_model().objects.create_user("security-test", password="sample-only")
+    from plans.models import AccountEvent
+    # The admin reset scenario changes the password of the demo teacher.
+    get_user_model().objects.create_user("parallel-teacher", password="sample-only")
+    parallel = get_user_model().objects.create_user("parallel-admin", password="sample-only", is_staff=True)
+    provision(parallel)
+    AccountEvent.objects.create(actor=parallel.pk, action="Bật xác thực hai bước")
     for username in ("operator", "supervisor"):
         member = get_user_model().objects.create_user(
             username, password="sample-only", is_staff=True, is_superuser=username == "supervisor")
@@ -198,6 +209,179 @@ with make_server("127.0.0.1", 0, serve, server_class=BrowserTestServer, handler_
                 import time
                 key = get_user_model().objects.get(username=data["otp"]).operatorkey
                 result = {"otp": totp(key, max(key.last_step + 1, int(time.time()) // 30))}
+            elif "--ui" in sys.argv and "restoreUnits" in data:
+                year.refresh_from_db()
+                year.targets.pop("2A")
+                year.save()
+                year.material_set.filter(grade=2, key="ppct").delete()
+                year.material_set.filter(grade=1, key__in=["unit-8", "unit-10"]).delete()
+                year.material_set.filter(grade=1, key="ppct").update(curriculum=original_ppct)
+                result = {"ok": True}
+            elif "--ui" in sys.argv and "missingUnits" in data:
+                original_ppct = year.material_set.get(grade=1, key="ppct").curriculum
+                year.refresh_from_db()
+                year.targets["2A"] = 0
+                year.save()
+                Material.objects.filter(year=year, grade=1, key="ppct").update(curriculum={
+                    "14": [[27, 7, 2, 3, 5, 2], [28, 8, 1, 1, 2, 1]],
+                    "15": [[29, 8, 2, 3, 5, 2], [30, 10, 1, 1, 2, 1]],
+                    "17": [[33, 0, 0, 0, 0, 0, "Review 2 · Self-check · 1. Listen."],
+                           [34, 0, 0, 0, 0, 0, "Review 2 · Self-check · 4. Read."]],
+                })
+                for number in (8, 10):
+                    lesson = Document(BytesIO(content.getvalue()))
+                    for paragraph in lesson.paragraphs:
+                        if paragraph.text.startswith("UNIT 7:"):
+                            paragraph.text = f"UNIT {number}: School"
+                    lesson.save(folder / f"Unit {number}.docx")
+                ppct = Document()
+                ppct.add_paragraph("Khối 2")
+                table = ppct.add_table(rows=0, cols=3)
+                for values in (("", "Unit 1", "School"), ("1", "Lesson 1", "1. Sing\n2. Read"),
+                               ("2", "Lesson 2", "3. Talk\n4. Listen\n5. Write")):
+                    for cell, value in zip(table.add_row().cells, values):
+                        cell.text = value
+                ppct.save(folder / "PPCT.docx")
+                result = {"ok": True}
+            elif "--ui" in sys.argv and "rosterTemplate" in data:
+                from openpyxl import Workbook, load_workbook
+                book = load_workbook(folder / "template.xlsx")
+                assert len(book.worksheets) == 1 and book.active["B2"].value == "Nguyễn Văn A"
+                book.active.append(["HS92", "Bình mẫu", "Tổ 2", "Nam", "21/10/2017"])
+                book.save(folder / "filled.xlsx")
+                legacy = Workbook()
+                legacy.active.append(["HỌ & TÊN", "NĂM SINH", "NỮ", "SĐT"])
+                legacy.active.append(["An mẫu", "12/03.2017", "x", "ignored"])
+                legacy.active.append(["Chi mẫu", date(2017, 4, 2)])
+                legacy.save(folder / "marker.xlsx")
+                result = {"ok": True}
+            elif "--ui" in sys.argv and "combined" in data:
+                settings.EXPORT_INLINE = True
+                year.refresh_from_db()
+                year.schedule += [[1, 0, 2, "2A"], [2, 0, 2, "2A"]]
+                year.targets["2A"] = 2
+                year.save()
+                Material.objects.create(year=year, grade=2, key="ppct", original="ppct2.docx",
+                    source="ppct2.docx", curriculum={"14": [[27, 7, 2, 3, 5, 2], [28, 7, 3, 6, 8, 3]]})
+                grade2 = Document()
+                grade2.add_paragraph("Grade: 2")
+                for n in range(1, 4):
+                    grade2.add_paragraph(f"UNIT 7: Sample\nLesson {n} - Period {n}")
+                    grade2.add_paragraph("I. OBJECTIVES")
+                    grade2.add_paragraph(f"Grade two content {n}")
+                content = BytesIO()
+                grade2.save(content)
+                Material.objects.create(year=year, grade=2, key="unit-7", original="Unit 7.docx",
+                    source=ContentFile(content.getvalue(), name="Grade2.docx"))
+                result = {"ok": True}
+            elif "--ui" in sys.argv and "merged" in data:
+                path = folder / Path(data["merged"]).name
+                with ZipFile(path) as archive:
+                    assert archive.testzip() is None
+                doc = Document(path)
+                text = " ".join(doc._element.body.xpath(".//w:t/text()"))
+                assert all(label in text for label in ("1B", "2A", "Listen and chant", "Grade two content 2"))
+                assert text.count("Duyệt của Tổ trưởng") == 1
+                assert text.count("Ngày dạy") == 1
+                assert "KHỐI " not in text.split("Ngày dạy")[0]
+                assert text.index("GRADE 1") < text.index("GRADE 2") < text.index("Duyệt của Tổ trưởng")
+                table = next(t for t in doc.tables if t.cell(0, 0).text.strip() == "Ngày dạy")
+                assert {"1B", "2A"} <= {row.cells[3].text.strip() for row in table.rows[1:]}
+                result = {"sections": len(doc.sections)}
+            elif "referenceSchedule" in data or "week14" in data:
+                from plans.report import DAYS
+                template = Document(next((root / "samples").glob("Week 14 - Teaching Plan - *.docx")))
+                def timetable(d):
+                    return [[cell.text.strip().replace(" –", "–") for cell in row.cells] for row in d.tables[0].rows]
+                reference = timetable(template)
+                if "referenceSchedule" in data:
+                    result = {"schedule": [[DAYS.index(d), int(s == "Chiều"), int(n), code]
+                                            for d, s, n, code, *_ in reference[1:] if code]}
+                else:
+                    output = Document(folder / "school.docx")
+                    assert output.tables[0]._tbl.getnext().xpath(".//w:t/text()") == ["GRADE 1"]
+                    actual = timetable(output)
+                    assert [r[:5] for r in actual] == [r[:5] for r in reference]
+                    assert [(r[3], r[5]) for r, s in zip(actual, reference) if r[5] != s[5]] == [
+                        ("5C2", "Lesson 3– Activity 1 - 3"), ("5C1", "Lesson 3– Activity 1 - 3")
+                    ]
+                    assert len(output.sections) == 1
+                    assert "Duyệt của Tổ trưởng" in output.tables[-1]._tbl.xml
+                    result = {"week": 14, "rows": len(reference), "tables": len(output.tables)}
+            elif "starter" in data:
+                output = Document(folder / "starter.docx")
+                titles = [p.text for p in output.paragraphs if p.text.startswith("STARTER · ")]
+                assert titles == [
+                    "STARTER · A. Numbers", "STARTER · B. The Alphabet", "STARTER · C. Fun Time",
+                    "STARTER · A. Hello again!", "STARTER · B. Classroom activities",
+                    "STARTER · C. Outdoor activities",
+                ], titles
+                assert [p.text for p in output.paragraphs if p.text.startswith("Period ")] == [
+                    "Period 1", "Period 2", "Period 3"
+                ] * 2
+                assert len(output.tables) >= 14
+                assert not year.material_set.filter(grade=5, key__in=("starter", "unit-1")).exists()
+                result = {"periods": len(titles)}
+            elif "mixedWeek" in data:
+                week = data["mixedWeek"]
+                assert week in (9, 10)
+                output = Document(folder / f"report-{week}.docx")
+                grades = {}
+                for p in output.paragraphs:
+                    if p.text.startswith("GRADE "):
+                        current = p.text
+                        grades[current] = []
+                    if p.text.startswith(("REVIEW ", "FUN TIME ", "Period ")):
+                        grades[current].append(p.text)
+                for g in (1, 2):
+                    assert grades[f"GRADE {g}"] == (["REVIEW 1", "Period 3"] if week == 9 else [])
+                for g in (3, 4, 5):
+                    expected = (["REVIEW 1", "Period 1", "REVIEW 1", "Period 2"] if week == 9
+                                else ["FUN TIME 1" if g == 3 else "REVIEW 1", "Period 3"])
+                    assert grades[f"GRADE {g}"] == expected, grades
+                assert sum(bool(r.cells[3].text.strip()) for r in output.tables[0].rows[1:]) == 24
+                result = {"grades": len(grades)}
+            elif "reviewWeek" in data:
+                week = data["reviewWeek"]
+                assert week in (4, 8)
+                output = Document(folder / f"report-{week}.docx")
+                if week == 4:
+                    activity, = [t for t in output.tables if "Activity 1. Find and circle. Then say."
+                                 in "".join(t._tbl.xpath(".//w:t/text()"))]
+                    borders = activity._tbl.xpath("./w:tblPr/w:tblBorders/*[@w:val='single']")
+                    assert len(borders) == 6
+                    assert activity._tbl.xpath("./w:tr[1]/w:trPr/w:tblHeader")
+                    assert activity._tbl.getprevious().xpath("./w:pPr/w:keepNext")
+                    assert activity.cell(1, 0).grid_span == 3
+                title = "Fun time 1" if week == 4 else "Review 1"
+                table = output.tables[int(week == 8)]
+                slots = [r.cells for r in table.rows[1:] if r.cells[3].text.strip()]
+                assert len(slots) == 4
+                assert all(c[4].text == title and c[5].text.startswith("Period ") for c in slots)
+                assert sum(p.text == title.upper() for p in output.paragraphs) == 4
+                periods = [p.text for p in output.paragraphs if p.text.startswith("Period ")]
+                assert periods == ["Period 1", "Period 2"] * 2
+                assert table._tbl.getnext().xpath(".//w:t/text()") == ["GRADE 1"]
+                result = {"periods": len(periods)}
+            elif "school" in data:
+                path = folder / "school.docx"
+                with ZipFile(path) as archive:
+                    assert archive.testzip() is None
+                doc = Document(path)
+                table = doc.tables[0]
+                assert sum(bool(row.cells[3].text.strip()) for row in table.rows[1:]) == 16
+                for row in table.rows[1:]:
+                    for cell in row.cells[3:]:
+                        for run in cell.paragraphs[0].runs:
+                            if run.text.strip():
+                                assert run.font.name == "Calibri" and run.font.size.pt == 11
+                paragraphs = [p.text.strip() for p in doc.paragraphs]
+                assert [s for s in paragraphs if s.startswith("GRADE ")] == [f"GRADE {g}" for g in range(1, 6)]
+                assert paragraphs[paragraphs.index("Lesson 1") + 1] == ""
+                assert any("choosing the words that contain that sound." in s for s in paragraphs)
+                assert "- Divide the class into four groups and give each group five cards." in paragraphs
+                assert "Duyệt của Tổ trưởng" in doc.tables[-1]._tbl.xml
+                result = {"grades": 5, "slots": 16, "template": "Week 14", "week": 15}
             elif "check" in data:
                 result = check_file(folder / Path(data["check"]).name, data["appendix"])
             elif "legacy" in data:

@@ -464,12 +464,14 @@ export function TimetableActivityAction({
   classes,
   code,
   firstMonday,
+  selectedMonday,
   dirty,
 }: {
   year: number;
   classes: string[];
   code: string;
   firstMonday?: string | null;
+  selectedMonday?: string;
   dirty: boolean;
 }) {
   const [entry, edit] = useState<Activity>();
@@ -505,7 +507,15 @@ export function TimetableActivityAction({
             today >= year + "-08-01" && today <= year + 1 + "-07-31"
               ? today
               : firstMonday || year + "-08-01";
-          edit(newEntry(day, code));
+          edit(
+            newEntry(
+              selectedMonday &&
+                (day < selectedMonday || day > shift(selectedMonday, 6))
+                ? selectedMonday
+                : day,
+              code,
+            ),
+          );
         }}
       >
         <Plus aria-hidden />

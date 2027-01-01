@@ -149,8 +149,8 @@ export function TeacherHome({
         grades.every(
           (g) =>
             !!config.filesByGrade?.[g]?.ppct &&
-            Object.keys(config.filesByGrade[g]).some((key) =>
-              key.startsWith("unit-"),
+            Object.keys(config.filesByGrade[g]).some(
+              (key) => key === "starter" || /^(unit|review|fun)-/.test(key),
             ),
         ),
       page: "files",

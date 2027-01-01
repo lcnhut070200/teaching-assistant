@@ -35,7 +35,24 @@ export function lessonPresentation(lesson: Lesson): {
       detail: `Unit ${unit} · Lesson ${number} · Activity ${first}–${last}`,
     };
 
-  const detail = title ?? "";
+  const pack = lesson[7];
+  const detail = pack ? title + " · Period " + pack.period : (title ?? "");
+  if (pack) {
+    if (pack.key === "starter")
+      return {
+        kind: "activity",
+        label: "Starter " + "ABC"[pack.period - 1],
+        detail,
+      };
+    const number = pack.key.split("-")[1];
+    const fun = /^fun time/i.test(detail);
+    const extension = /extension activities/i.test(detail);
+    return {
+      kind: fun || extension ? "activity" : "review",
+      label: (fun ? "Fun time " : "Review ") + number + " · T" + pack.period,
+      detail,
+    };
+  }
   if (/^Nghỉ/i.test(detail)) return { kind: "holiday", label: "Nghỉ", detail };
   if (/^Tiết dự phòng/i.test(detail))
     return { kind: "reserve", label: "Dự phòng", detail };

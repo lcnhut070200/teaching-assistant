@@ -102,6 +102,7 @@ def main():
                 sys.exit("Invitation failed. Check the ./dev terminal.")
             print(code)
         return
+    os.environ["LOCAL_ADMIN_HOST"] = "1"
     services = [
         ("Django", ROOT, 8000, MANAGE + ["runserver", HOST + ":8000"]),
         (
@@ -158,6 +159,7 @@ def main():
                 f"Starting {name}" + (f" at http://{HOST}:{port}" if port else ""),
                 flush=True,
             )
+        print("Admin at http://admin.localhost:5188/", flush=True)
         print(
             "Press Ctrl+C to stop the app services. PostgreSQL stays running.",
             flush=True,

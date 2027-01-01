@@ -80,7 +80,7 @@ def _early_rows(rows):
             if match and unit:
                 active = []
                 lessons[n] = (unit, int(match[1]), active)
-            elif section and not name and re.match(r"\d+\.", content):
+            elif section and not name and content and (section.lower().startswith("fun time") or re.match(r"\d+\.", content)):
                 label = " · ".join(
                     s for s in (section, subtitle, " ".join(content.split())) if s
                 )
@@ -126,13 +126,15 @@ def _period(num, unit, title):
 
 
 def _columns(row):
-    nums, units, titles = [list(map(str.strip, c.splitlines())) for c in row[1:4]]
+    nums, units, titles = [[s.strip() for s in c.splitlines() if s.strip()] for c in row[1:4]]
     # The first introductory period and final tests have blank Unit cells.
-    if titles and titles[0].startswith("Làm quen với "):
+    if len(titles) >= 4 and titles[0].startswith("Làm quen với "):
         titles = [" ".join(titles[:-3]), *titles[-3:]]
         units.insert(0, "")
-    if titles and titles[-1] == "Chữa bài":
+    if len(titles) >= 2 and titles[-1] == "Chữa bài":
         units += ["", ""]
+    if len(nums) == len(titles) == 1 and not units:
+        units = [""]
     return nums, units, titles
 
 
