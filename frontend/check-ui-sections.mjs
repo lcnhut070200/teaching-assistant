@@ -7,6 +7,17 @@ import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { join, resolve } from "node:path";
 
+function otp(secret, delta = 0) {
+  const bits = Array.from(secret, (c) =>
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".indexOf(c).toString(2).padStart(5, "0"),
+  ).join("");
+  const key = Buffer.from(bits.match(/.{8}/g).map((b) => parseInt(b, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000) + delta));
+  const digest = createHmac("sha1", key).update(counter).digest();
+  const code = (digest.readUInt32BE(digest[19] & 15) & 0x7fffffff) % 1000000;
+  return String(code).padStart(6, "0");
+}
 const folder = mkdtempSync(resolve(".word-e2e-"));
 const env = { HOME: folder, TMPDIR: folder, PATH: process.env.PATH };
 const backend = spawn(
@@ -1361,23 +1372,9 @@ try {
             });
             await page.getByText("Không quét được mã QR?").click();
             const secret = await page.locator("code").innerText();
-            const bits = Array.from(secret, (c) =>
-              "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
-                .indexOf(c)
-                .toString(2)
-                .padStart(5, "0"),
-            ).join("");
-            const key = Buffer.from(
-              bits.match(/.{8}/g).map((b) => parseInt(b, 2)),
-            );
-            const counter = Buffer.alloc(8);
-            counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
-            const digest = createHmac("sha1", key).update(counter).digest();
-            const code =
-              (digest.readUInt32BE(digest[19] & 15) & 0x7fffffff) % 1000000;
             await page
               .getByLabel("Mã xác thực hai bước", { exact: true })
-              .fill(String(code).padStart(6, "0"));
+              .fill(otp(secret));
             await btn("Bật xác thực hai bước").click();
             await page.setViewportSize({ width: 1366, height: 850 });
             await btn("Mã mời").waitFor();
@@ -1540,26 +1537,97 @@ try {
         };
         await page.context().clearCookies();
         await visit("/students");
-        await btn("Đã có mã đặt lại mật khẩu").click();
+        await btn("Quên mật khẩu").click();
+        await btn("Dùng mã do quản trị viên cấp").click();
         await credentials("demo", reset);
         await btn("Đặt lại mật khẩu").click();
         await btn("Tài khoản giáo viên").waitFor();
         for (const username of ["gioithieu1", "gioithieu2"]) {
           await page.context().clearCookies();
           await page.goto(origin + "/");
-          await btn("Đăng ký bằng mã mời").click();
+          await btn("Đăng ký").click();
           await credentials(username, invite);
           await page.getByRole("checkbox", { name: /Tôi đồng ý/ }).click();
           await btn("Đăng ký").click();
           await btn("Tài khoản giáo viên").waitFor();
         }
       },
+      activation: async () => {
+        await page.context().clearCookies();
+        backend.stdin.write(JSON.stringify({ activate: true }) + "\n");
+        const { activation } = JSON.parse((await responses.next()).value);
+        await page.goto(origin + "/admin#activate=" + activation);
+        await page.locator("#password").fill("Synthetic-fixture-52943");
+        assert.equal(new URL(page.url()).hash.length, 0);
+        await page.locator("#confirm").fill("Synthetic-fixture-52943");
+        await btn("Kích hoạt quản trị").click();
+        await page
+          .getByRole("img", { name: "Mã QR thiết lập xác thực hai bước" })
+          .waitFor();
+        await page.getByText("Không quét được mã QR?").click();
+        const secret = await page.locator("code").innerText();
+        await page
+          .getByLabel("Mã xác thực hai bước", { exact: true })
+          .fill(otp(secret));
+        await btn("Bật xác thực hai bước").click();
+        await btn("Mã mời").waitFor();
+      },
+      security: async () => {
+        await page.context().clearCookies();
+        await page.setViewportSize({ width: 375, height: 812 });
+        await page.goto(origin + "/admin");
+        await btn("Đăng nhập").waitFor();
+        for (const label of ["Đăng ký", "Quên mật khẩu"])
+          assert.equal(await btn(label).count(), 0);
+        await page.goto(origin + "/");
+        await btn("Đăng ký").waitFor();
+        const [a, b] = await Promise.all(
+          ["Đăng ký", "Quên mật khẩu"].map((label) => btn(label).boundingBox()),
+        );
+        assert.equal(a.y, b.y);
+        assert(a.height >= 44 && b.height >= 44);
+        const fill = (id, value) => page.locator("#" + id).fill(value);
+        const name = "security-test";
+        await fill("username", name);
+        await fill("password", "sample-only");
+        await btn("Đăng nhập").click();
+        await btn("Tài khoản giáo viên").click();
+        await btn("Mật khẩu và bảo mật").click();
+        const password = "New-synthetic-985";
+        await fill("current", "sample-only");
+        await fill("password", password);
+        await fill("confirm", password);
+        await btn("Đổi mật khẩu").click();
+        await page.getByText("Đã đổi mật khẩu.").waitFor();
+        await btn("Liên kết ứng dụng").click();
+        await fill("current", password);
+        await btn("Tạo mã QR").click();
+        await page
+          .getByRole("img", { name: "Mã QR khôi phục mật khẩu" })
+          .waitFor();
+        await btn("Nhập khóa thủ công").click();
+        const secret = await page
+          .locator("dialog code,[role=dialog] code")
+          .innerText();
+        await fill("code", otp(secret, -1));
+        await btn("Xác nhận liên kết").click();
+        await btn("Gỡ ứng dụng").waitFor();
+        await page.context().clearCookies();
+        await page.goto(origin + "/");
+        await btn("Quên mật khẩu").click();
+        await fill("username", name);
+        await fill("password", password + "x");
+        await fill("confirm", password + "x");
+        await fill("code", otp(secret));
+        await btn("Đặt lại mật khẩu").click();
+        await btn("Tài khoản giáo viên").waitFor();
+      },
       account: async () => {
         await page.context().clearCookies();
         await page.goto(origin + "/");
         await btn("Đăng nhập").waitFor();
         await audit("login");
-        await btn("Đăng ký bằng mã mời").click();
+        await btn("Đăng ký").click();
         await audit("register");
         await btn("Đăng ký").click();
         await audit("register-invalid");
@@ -1600,7 +1668,12 @@ try {
       }
     }
   } catch (e) {
-    console.error(errors, (await page.locator("body").innerText()).slice(-900));
+    console.error(
+      errors,
+      (await page.locator("body").innerText())
+        .replace(/[A-Z2-7]{32}/g, "[hidden]")
+        .slice(-900),
+    );
     throw e;
   }
 } finally {

@@ -67,7 +67,7 @@ Chọn **Giao diện** ở đầu trang để đổi từ **Vàng năng động*
 ![Màn hình đăng nhập](user-guide/screenshots/01-login.png)
 
 1. Mở [Lên Lớp](https://teaching-assistant-467661499119.asia-southeast1.run.app/). Nếu đã có tài khoản, nhập tên đăng nhập và mật khẩu rồi nhấn **Đăng nhập**.
-2. Chọn **Đăng ký bằng mã mời**. Các liên kết điều khoản, bảo mật và mã nguồn nằm cuối trang đăng nhập và đăng ký.
+2. Chọn **Đăng ký**. Các liên kết điều khoản, bảo mật và mã nguồn nằm cuối trang đăng nhập và đăng ký.
 
 ## 1.1. Tạo tài khoản giáo viên
 
@@ -79,7 +79,13 @@ Chọn **Giao diện** ở đầu trang để đổi từ **Vàng năng động*
 
 > **Lưu ý:** Mỗi mã mời có thời hạn và số lượt do quản trị viên đặt. Không gửi mật khẩu hoặc mã mời qua nhóm chat.
 
-Mở **Tài khoản giáo viên → Góp ý và hỗ trợ** để gửi góp ý, báo lỗi và đọc câu trả lời. Không gửi dữ liệu học sinh. Nếu quên mật khẩu, liên hệ riêng với quản trị viên. Chọn **Đã có mã đặt lại mật khẩu** trên trang đăng nhập, nhập tên đăng nhập, mật khẩu mới và mã dùng một lần trong 15 phút.
+Mở **Tài khoản giáo viên → Góp ý và hỗ trợ** để gửi góp ý, báo lỗi và đọc câu trả lời. Không gửi dữ liệu học sinh.
+**Đổi và khôi phục mật khẩu**
+
+- Vào **Tài khoản giáo viên → Mật khẩu và bảo mật**. Nhập mật khẩu hiện tại, mật khẩu mới và xác nhận rồi chọn **Đổi mật khẩu**.
+- Để tự khôi phục, chọn **Liên kết ứng dụng**, nhập mật khẩu hiện tại rồi chọn **Tạo mã QR**. Quét trong ứng dụng Authenticator hoặc chọn **Nhập khóa thủ công**. Nhập mã 6 số và xác nhận trong 10 phút. Giữ kín khóa và mã QR.
+- Khi quên, chọn **Quên mật khẩu**, nhập tên đăng nhập, mật khẩu mới, xác nhận và mã 6 số chưa dùng. Nếu vừa dùng mã, chờ đến mã tiếp theo. Sau 5 lần sai, chờ 5 phút.
+- Nếu mất điện thoại hoặc chưa liên kết, liên hệ riêng với quản trị viên. Chọn **Quên mật khẩu → Dùng mã do quản trị viên cấp**. Mã dùng một lần trong 15 phút. Sau khi đặt lại, hãy liên kết lại ứng dụng.
 
 ## 2. Thiết lập năm học
 

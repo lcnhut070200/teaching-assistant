@@ -44,7 +44,7 @@ try {
     await input("username-error").waitFor({ state: "hidden" });
     await click("Đăng nhập");
     await focus("password");
-    await click("Đăng ký bằng mã mời");
+    await click("Đăng ký");
     await input("code").waitFor();
     await checkFooter("07-register");
     assert.equal(await errors.count(), 0);

@@ -601,6 +601,20 @@ class Redemption(models.Model):
     version = models.CharField(max_length=32, blank=True)
 
 
+class AdminActivation(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    digest = models.CharField(max_length=64, unique=True)
+    expires = models.DateTimeField()
+
+
+class TeacherRecovery(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    nonce = models.CharField(max_length=64)
+    last_step = models.BigIntegerField()
+    failures = models.PositiveIntegerField(default=0)
+    blocked_until = models.DateTimeField(null=True)
+
+
 class OperatorKey(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     nonce = models.CharField(max_length=64)

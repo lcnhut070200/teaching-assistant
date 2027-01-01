@@ -44,7 +44,7 @@ try {
   await p.goto(
     "http://127.0.0.1:5188/?year=2026&theme=" + (process.env.THEME || "teal"),
   );
-  await click("Đăng ký bằng mã mời");
+  await click("Đăng ký");
   for (const [id, v] of Object.entries({
     username: user,
     password,

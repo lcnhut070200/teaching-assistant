@@ -16,7 +16,7 @@ from django.views.decorators.http import require_http_methods
 from .accounts import error
 from .models import (
     AcademicYear, AccountEvent, Assessment, Export, Invitation, Material,
-    OperatorKey, PracticeSet, Student, StudentRoster, SupportEntry, TeacherRecord,
+    OperatorKey, TeacherRecovery, PracticeSet, Student, StudentRoster, SupportEntry, TeacherRecord,
 )
 from .operator_auth import enrollment_info, local_first_setup, pending_key, verified, verify
 
@@ -224,6 +224,7 @@ def change(operator, data, action):
             if not target.is_active:
                 raise ValueError
             OperatorKey.objects.filter(user=target).delete()
+            TeacherRecovery.objects.filter(user=target).delete()
             target.is_staff = action == "promote"
             target.save(update_fields=["is_staff"])
         elif action in ("lock", "unlock"):

@@ -11,7 +11,8 @@ from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_http_methods
 
 from .operator_auth import start_enrollment
-from .models import AccountEvent, Invitation, Redemption, SchoolProfile, TeacherRecord
+from .account_security import activate, teacher_security
+from .models import AccountEvent, Invitation, Redemption, SchoolProfile, TeacherRecord, TeacherRecovery
 
 User = get_user_model()
 TERMS_VERSION = "2027-01-01"
@@ -46,6 +47,10 @@ def session(request):
         password = request.POST.get("password", "")
         if request.user.is_staff and action not in ("login", "logout"):
             return error("Hãy dùng menu tài khoản trong trang quản trị.", 403)
+        if action == "activate":
+            return activate(request)
+        if action in {"security", "change", "setup", "confirm", "disable", "recover"}:
+            return teacher_security(request, action)
         if action == "profile":
             if not request.user.is_authenticated:
                 return error("Hãy đăng nhập lại.", 401)
@@ -79,11 +84,14 @@ def session(request):
                 user.set_password(password)
                 user.save(update_fields=["password"])
                 TeacherRecord.objects.filter(teacher=user).update(reset_digest="", reset_until=None)
+                # A verified recovery through support can replace a lost device.
+                TeacherRecovery.objects.filter(user=user).delete()
+                request.session.pop("teacher_setup", None)
                 AccountEvent.objects.create(actor=user.pk, action="Đặt lại mật khẩu")
             login(request, user)
-        elif action == "login":
+        elif action in ("login", "admin-login"):
             user = authenticate(request, username=name, password=password)
-            if user is None:
+            if user is None or (action == "admin-login" and not user.is_staff):
                 return error("Tên đăng nhập hoặc mật khẩu không đúng.", 401)
             login(request, user)
             start_enrollment(request, user)
@@ -127,7 +135,7 @@ def session(request):
             login(request, user)
         else:
             return error("Thao tác không hợp lệ.")
-        if action in ("login", "register", "reset"):
+        if action in ("login", "admin-login", "register", "reset"):
             AccountEvent.objects.create(actor=user.pk, action="Đăng ký" if action == "register" else "Đăng nhập")
     profile = None if request.user.is_staff else getattr(request.user, "schoolprofile", None)
     return JsonResponse({

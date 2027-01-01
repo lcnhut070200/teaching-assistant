@@ -1,3 +1,5 @@
+import { AccountSecurity } from "./AccountSecurity";
+import { KeyRound } from "lucide-react";
 import { Inbox } from "./Inbox";
 import { useState } from "react";
 import { AccountMenu } from "./AccountMenu";
@@ -24,6 +26,7 @@ export function AccountProfile({
   disabled: boolean;
   onLogout: () => void;
 }) {
+  const [security, setSecurity] = useState(false);
   const [inbox, setInbox] = useState(false);
   const [menu, setMenu] = useState(false);
   const [open, setOpen] = useState(false);
@@ -79,7 +82,20 @@ export function AccountProfile({
           <UserRoundPen aria-hidden />
           Thông tin tài khoản
         </Button>
+        <Button
+          variant="ghost"
+          className="h-10 justify-start"
+          onClick={() => {
+            setMenu(false);
+            setSecurity(true);
+          }}
+        >
+          <KeyRound aria-hidden /> Mật khẩu và bảo mật
+        </Button>
       </AccountMenu>
+      {security && (
+        <AccountSecurity user={user} close={() => setSecurity(false)} />
+      )}
       {inbox && <Inbox close={() => setInbox(false)} />}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent mobileFull className="max-h-[90dvh] overflow-y-auto">

@@ -17,6 +17,12 @@ Trang quản trị dùng chung cơ sở dữ liệu với ứng dụng. Chỉ ch
 5. Nhập mã 6 số rồi chọn **Bật xác thực hai bước**. Khóa chỉ có hiệu lực sau khi xác nhận thành công. Nếu hết hạn hoặc nhập sai 5 lần khi thiết lập, đăng xuất, đăng nhập lại và quét QR mới.
 6. Các lần sau chỉ cần nhập mã hiện thời sau khi đăng nhập. Phiên quản trị kéo dài 30 phút. Một mã chỉ dùng một lần. Nếu đăng nhập lại ngay, chờ ứng dụng đổi mã. Sau 5 lần sai khi đã bật xác thực, chờ 5 phút. Đăng xuất khi hoàn tất.
 
+### Kích hoạt lần đầu trên production
+
+Mở tệp kích hoạt riêng trong cửa sổ riêng tư. Kiểm tra tên miền, tự đặt mật khẩu cho `admin`, sau đó quét QR và xác nhận như trên. Liên kết chỉ dùng một lần trong 24 giờ. Xóa tệp sau khi dùng. Nếu đã đặt mật khẩu nhưng chưa quét QR, đăng nhập lại ở `/admin`.
+
+Giáo viên có thể tự đặt lại bằng ứng dụng đã liên kết. Khi dùng mã dự phòng do quản trị viên cấp thành công, liên kết thiết bị cũ bị gỡ.
+
 ### Nếu chỉ thấy ô nhập mã
 
 Trên localhost ở chế độ phát triển, nếu đã cấp khóa bằng lệnh nhưng chưa từng xác thực thành công, chọn **Đăng nhập lại để quét QR** rồi đăng nhập lại. QR dùng khóa hiện có. Với tài khoản đã từng xác thực hoặc đã cấp khóa thủ công trên production, nhập mã từ ứng dụng đã liên kết. Không cấp lại khóa chỉ để hiển thị QR.
@@ -70,5 +76,5 @@ Không thể tự hạ quyền, xóa quản trị cấp cao hay cấp vai trò q
 - **Hỗ trợ** nhận góp ý và báo lỗi. Giáo viên mở **Tài khoản giáo viên → Góp ý và hỗ trợ** để gửi và đọc trả lời. Mỗi yêu cầu có một câu trả lời. Nếu cần trao đổi tiếp, gửi phản hồi mới. Tránh ghi dữ liệu học sinh, mã mời hoặc mật khẩu vào nội dung.
 
 - **Nhật ký** hiển thị 500 sự kiện gần nhất, gồm đăng nhập thành công, xác thực quản trị và các thao tác quản lý. Sau khi xóa tài khoản, nhật ký còn mã số tham chiếu.
-- Khi giáo viên quên mật khẩu, xác minh danh tính qua kênh riêng trước khi cấp mã. Mã có hiệu lực 15 phút, dùng một lần và thay thế mã cũ. Giáo viên chọn **Đã có mã đặt lại mật khẩu** ở màn hình đăng nhập và tự đặt mật khẩu mới. Không yêu cầu giáo viên gửi lại mật khẩu.
+- Khi giáo viên quên mật khẩu, xác minh danh tính qua kênh riêng trước khi cấp mã. Mã có hiệu lực 15 phút, dùng một lần và thay thế mã cũ. Giáo viên chọn **Quên mật khẩu → Dùng mã do quản trị viên cấp** ở màn hình đăng nhập và tự đặt mật khẩu mới. Không yêu cầu giáo viên gửi lại mật khẩu.
 - Ưu tiên khóa tài khoản khi cần tạm dừng. Xóa cần nhập chính xác tên đăng nhập và sẽ xóa dữ liệu liên quan trong cơ sở dữ liệu. Hệ thống yêu cầu xóa các tệp hiện còn liên kết riêng sau khi giao dịch hoàn tất. Cần kiểm tra kho lưu trữ nếu thao tác xóa tệp thất bại. Bản cũ mất liên kết và bản sao lưu có thể vẫn còn theo chính sách lưu trữ.

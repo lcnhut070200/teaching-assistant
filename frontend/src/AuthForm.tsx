@@ -68,7 +68,7 @@ const labels = {
 } as const;
 type Name = keyof typeof labels;
 
-function PasswordInput(props: ComponentProps<typeof Input>) {
+export function PasswordInput(props: ComponentProps<typeof Input>) {
   const [visible, toggle] = useState(false);
   return (
     <InputGroup>
@@ -91,41 +91,64 @@ function PasswordInput(props: ComponentProps<typeof Input>) {
 }
 
 type Props = {
+  admin?: boolean;
+  activation?: boolean;
   register: boolean;
   reset?: boolean;
   startReset?: () => void;
   switchMode: () => void;
-  submit: (body: FormData) => Promise<void>;
+  submit: (body: FormData, recovery?: boolean) => Promise<void>;
 };
 export default function AuthForm({
+  admin,
+  activation,
   reset,
   startReset,
   register,
   switchMode,
   submit,
 }: Props) {
-  const title = reset ? "Đặt lại mật khẩu" : register ? "Đăng ký" : "Đăng nhập";
-  const names: Name[] =
-    register || reset
+  const [backup, setBackup] = useState(false);
+  const recovery = reset && !backup;
+  const title = activation
+    ? "Kích hoạt quản trị"
+    : admin
+      ? "Đăng nhập quản trị"
+      : reset
+        ? "Đặt lại mật khẩu"
+        : register
+          ? "Đăng ký"
+          : "Đăng nhập";
+  const names: Name[] = activation
+    ? ["password", "confirm"]
+    : register || reset
       ? ["username", "password", "confirm", "code"]
       : ["username", "password"];
-  const schema = reset
-    ? login
-        .extend({
-          code: z.string().trim().min(1, "Nhập mã đặt lại."),
-          password: z.string().min(8, "Nhập ít nhất 8 ký tự."),
-        })
-        .refine((v) => v.password === v.confirm, {
-          path: ["confirm"],
-          message: "Mật khẩu xác nhận chưa khớp.",
-        })
-    : register
-      ? registration
-      : login;
+  const schema =
+    activation || reset
+      ? login
+          .extend({
+            code: activation
+              ? z.string()
+              : recovery
+                ? z
+                    .string()
+                    .trim()
+                    .regex(/^\d{6}$/, "Nhập mã 6 số từ ứng dụng.")
+                : z.string().trim().min(1, "Nhập mã đặt lại."),
+            password: z.string().min(8, "Nhập ít nhất 8 ký tự."),
+          })
+          .refine((v) => v.password === v.confirm, {
+            path: ["confirm"],
+            message: "Mật khẩu xác nhận chưa khớp.",
+          })
+      : register
+        ? registration
+        : login;
   const [failure, setFailure] = useState<ApiError>();
   const form = useForm({
     defaultValues: {
-      username: "",
+      username: activation ? "admin" : "",
       password: "",
       confirm: "",
       code: "",
@@ -143,7 +166,7 @@ export default function AuthForm({
       for (const key of names) if (key !== "confirm") body.set(key, value[key]);
       if (register) body.set("consent", value.consent);
       try {
-        await submit(body);
+        await submit(body, recovery);
       } catch (e) {
         const err =
           e instanceof ApiError ? e : new ApiError((e as Error).message);
@@ -160,11 +183,17 @@ export default function AuthForm({
       <CardHeader>
         <h1 className="text-2xl font-semibold">{title}</h1>
         <CardDescription>
-          {reset
-            ? "Nhập mã đặt lại do quản trị viên cấp trong vòng 15 phút."
-            : register
-              ? "Dùng mã mời để tạo tài khoản giáo viên."
-              : slogan}
+          {activation
+            ? "Đặt mật khẩu cho tài khoản admin. Tiếp theo, quét mã QR để bật xác thực hai bước."
+            : admin
+              ? "Dành riêng cho quản trị viên Lên Lớp."
+              : reset
+                ? recovery
+                  ? "Nhập mật khẩu mới và mã 6 số từ ứng dụng xác thực đã liên kết."
+                  : "Nhập mã do quản trị viên cấp trong 15 phút. Sau khi đặt lại, hãy liên kết lại ứng dụng xác thực."
+                : register
+                  ? "Dùng mã mời để tạo tài khoản giáo viên."
+                  : slogan}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -201,18 +230,27 @@ export default function AuthForm({
                         <Field data-invalid={!!message}>
                           <FieldLabel htmlFor={name}>
                             {reset && name === "code"
-                              ? "Mã đặt lại"
-                              : labels[name]}
+                              ? recovery
+                                ? "Mã xác thực 6 số"
+                                : "Mã đặt lại"
+                              : (reset || activation) && name === "password"
+                                ? "Mật khẩu mới"
+                                : labels[name]}
                           </FieldLabel>
                           <Control
                             id={name}
                             name={name}
                             required
                             readOnly={busy}
+                            inputMode={
+                              name === "code" && recovery
+                                ? "numeric"
+                                : undefined
+                            }
                             maxLength={name === "username" ? 150 : undefined}
                             autoComplete={
                               secret
-                                ? register || reset
+                                ? register || reset || activation
                                   ? "new-password"
                                   : "current-password"
                                 : name === "username"
@@ -321,29 +359,59 @@ export default function AuthForm({
                 )}
                 {!failure?.field && <FieldError>{failure?.message}</FieldError>}
                 <Button size="lg" type="submit" disabled={busy}>
-                  {busy ? "Đang xử lý…" : title}
+                  {busy
+                    ? "Đang xử lý…"
+                    : admin && !activation
+                      ? "Đăng nhập"
+                      : title}
                 </Button>
               </FieldGroup>
             )}
           </form.Subscribe>
         </form>
-        <form.Subscribe selector={(s) => s.isSubmitting}>
-          {(busy) => (
-            <Button
-              type="button"
-              className="mt-3 w-full"
-              variant="link"
-              disabled={busy}
-              onClick={switchMode}
-            >
-              {register || reset ? "Quay lại đăng nhập" : "Đăng ký bằng mã mời"}
-            </Button>
-          )}
-        </form.Subscribe>
-        {!register && !reset && startReset && (
-          <Button className="w-full" variant="ghost" onClick={startReset}>
-            Đã có mã đặt lại mật khẩu
-          </Button>
+        {(!admin || activation) && (
+          <form.Subscribe selector={(s) => s.isSubmitting}>
+            {(busy) => (
+              <div className="mt-3 flex flex-wrap justify-center gap-x-2">
+                {reset && (
+                  <Button
+                    disabled={busy}
+                    variant="ghost"
+                    className="min-h-11 w-full"
+                    onClick={() => {
+                      setBackup(!backup);
+                      setFailure(undefined);
+                      form.reset({ ...form.state.values, code: "" });
+                    }}
+                  >
+                    {recovery
+                      ? "Dùng mã do quản trị viên cấp"
+                      : "Dùng ứng dụng xác thực"}
+                  </Button>
+                )}
+                <Button
+                  className="min-h-11"
+                  variant="link"
+                  disabled={busy}
+                  onClick={switchMode}
+                >
+                  {activation || register || reset
+                    ? "Quay lại đăng nhập"
+                    : "Đăng ký"}
+                </Button>
+                {!register && !reset && startReset && (
+                  <Button
+                    disabled={busy}
+                    className="min-h-11"
+                    variant="link"
+                    onClick={startReset}
+                  >
+                    Quên mật khẩu
+                  </Button>
+                )}
+              </div>
+            )}
+          </form.Subscribe>
         )}
       </CardContent>
     </Card>

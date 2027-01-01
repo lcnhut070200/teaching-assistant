@@ -135,7 +135,7 @@ if sys.argv[3]:
 }
 try {
   await visit(1280);
-  await button("Đăng ký bằng mã mời").click();
+  await button("Đăng ký").click();
   await credentials();
   await page.locator("#confirm").fill(password);
   await page.locator("#code").fill(code);

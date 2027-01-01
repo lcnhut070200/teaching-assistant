@@ -8,11 +8,12 @@ from datetime import timedelta
 from django.conf import settings
 from django.utils import timezone
 
-from .models import AccountEvent, OperatorKey
+from .models import AccountEvent, OperatorKey, TeacherRecovery
 
 
 def key_bytes(key):
-    context = f"lenlop/operator/{key.user_id}/{key.nonce}".encode()
+    purpose = "teacher-recovery" if isinstance(key, TeacherRecovery) else "operator"
+    context = f"lenlop/{purpose}/{key.user_id}/{key.nonce}".encode()
     return hmac.digest(settings.SECRET_KEY.encode(), context, "sha256")[:20]
 
 
@@ -77,6 +78,14 @@ def totp(key, step):
     return f"{number % 1000000:06d}"
 
 
+def valid_step(key, value, now):
+    step = int(now.timestamp()) // 30
+    for candidate in (step, step - 1, step + 1):
+        if candidate > key.last_step and hmac.compare_digest(value.strip().encode(), totp(key, candidate).encode()):
+            return candidate
+    return None
+
+
 def verified(request, key):
     return (request.session.get("operator_nonce") == key.nonce
             and request.session.get("operator_until", 0) > time.time())
@@ -86,19 +95,17 @@ def verify(request, key):
     now = timezone.now()
     if key.blocked_until and key.blocked_until > now:
         return False
-    step = int(now.timestamp()) // 30
-    value = request.POST.get("otp", "").strip().encode()
-    for candidate in (step, step - 1, step + 1):
-        if candidate > key.last_step and hmac.compare_digest(value, totp(key, candidate).encode()):
-            key.last_step = candidate
-            key.failures = 0
-            key.blocked_until = None
-            key.save()
-            request.session.pop("operator_setup", None)
-            request.session.cycle_key()
-            request.session["operator_nonce"] = key.nonce
-            request.session["operator_until"] = now.timestamp() + 1800
-            return True
+    candidate = valid_step(key, request.POST.get("otp", ""), now)
+    if candidate is not None:
+        key.last_step = candidate
+        key.failures = 0
+        key.blocked_until = None
+        key.save()
+        request.session.pop("operator_setup", None)
+        request.session.cycle_key()
+        request.session["operator_nonce"] = key.nonce
+        request.session["operator_until"] = now.timestamp() + 1800
+        return True
     if key.pk is None:
         setup = request.session["operator_setup"]
         request.session["operator_setup"] = {**setup, "failures": setup["failures"] + 1}

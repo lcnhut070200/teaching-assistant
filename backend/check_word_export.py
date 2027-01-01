@@ -165,6 +165,7 @@ if "--ui" in sys.argv:
     from check_ui_data import seed_tasks
     session = seed_tasks(year)
     from plans.operator_auth import provision, totp
+    get_user_model().objects.create_user("security-test", password="sample-only")
     for username in ("operator", "supervisor"):
         member = get_user_model().objects.create_user(
             username, password="sample-only", is_staff=True, is_superuser=username == "supervisor")
@@ -182,6 +183,17 @@ with make_server("127.0.0.1", 0, serve, server_class=BrowserTestServer, handler_
                 output = StringIO()
                 call_command("invite", uses=1, stdout=output)
                 result = {"invite": output.getvalue().strip()}
+            elif "--ui" in sys.argv and "activate" in data:
+                from hashlib import sha256
+                from django.utils import timezone
+                from datetime import timedelta
+                from plans.models import AdminActivation
+                import secrets
+                token = secrets.token_urlsafe(32)
+                pending = get_user_model().objects.create_superuser("admin", password=None, is_active=False)
+                AdminActivation.objects.create(user=pending, digest=sha256(token.encode()).hexdigest(),
+                                               expires=timezone.now()+timedelta(minutes=5))
+                result = {"activation": token}
             elif "--ui" in sys.argv and "otp" in data:
                 import time
                 key = get_user_model().objects.get(username=data["otp"]).operatorkey

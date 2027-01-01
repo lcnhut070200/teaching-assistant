@@ -127,7 +127,7 @@ GUIDES = {
     "issues": guide(
         "Xử lý lỗi thường gặp", SUPPORT, "39-utilities", "lỗi|khắc phục|sự cố|không được|thường gặp|góp ý|thông báo|mật khẩu", "Mở tiện ích",
         "Mở Tài khoản giáo viên → Góp ý và hỗ trợ để báo lỗi, gửi góp ý và xem trả lời. Không gửi dữ liệu học sinh, mật khẩu hay mã mời.",
-        "Nếu quên mật khẩu, liên hệ quản trị viên qua kênh riêng. Chọn Đã có mã đặt lại mật khẩu ở trang đăng nhập và dùng mã trong 15 phút.",
+        "Mở Tài khoản giáo viên → Mật khẩu và bảo mật để đổi mật khẩu hoặc liên kết ứng dụng xác thực. Khi quên, chọn Quên mật khẩu rồi nhập mã 6 số. Nếu mất điện thoại hoặc chưa liên kết, chọn Dùng mã do quản trị viên cấp và nhập mã trong 15 phút.",
         "Sai tuần hoặc sai ngày dạy. Kiểm tra năm học, ngày bắt đầu tuần 1 và tuần đã lưu.",
         "Không xuất được Word. Kiểm tra số tiết, PPCT, giáo án của từng Unit và thử mẫu mặc định.",
         "Không nhập được danh sách. Kiểm tra cột họ tên và trang tính trong tệp .xlsx. Hệ thống bỏ qua cột thừa. Nếu bản xem trước hết hạn, tải lại tệp.",

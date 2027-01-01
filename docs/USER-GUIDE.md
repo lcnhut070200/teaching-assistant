@@ -65,7 +65,7 @@ Open the palette menu **Giao diá»‡n** at the top to switch from the default **VÃ
 ![Sign-in screen](user-guide/screenshots/01-login.png)
 
 1. Open the application address provided by the administrator. Terms, privacy and source links appear at the bottom of the login and registration pages.
-2. Choose **Register with invitation code**.
+2. Choose **Register**.
 
 ![Registration screen](user-guide/screenshots/07-register.png)
 3. Enter a username, password, password confirmation and invitation code.
@@ -73,6 +73,8 @@ Open the palette menu **Giao diá»‡n** at the top to switch from the default **VÃ
 5. Select **Register**. Use **Sign in** for later visits.
 
 > **Note:** The administrator sets the number of registrations and expiry for each code. Never share passwords or invitation codes in a group chat.
+
+Use **Teacher account â†’ Password and security** to change your password or link an authenticator. Scan the QR code and confirm a six-digit code within ten minutes. Use **Forgot password** with a fresh code to recover access. If the device is unavailable, request a single-use code from the administrator. It expires after 15 minutes. Link your authenticator again after using this fallback.
 
 ## 2. Set up the school year
 

@@ -71,6 +71,13 @@ function App() {
   return <SessionApp />;
 }
 function SessionApp() {
+  const admin = /^\/admin\/?$/.test(location.pathname);
+  const [activation, setActivation] = useState(() =>
+    admin ? new URLSearchParams(location.hash.slice(1)).get("activate") : null,
+  );
+  useEffect(() => {
+    if (activation) history.replaceState(null, "", "/admin");
+  }, [activation]);
   const [staff, setStaff] = useState(false);
   const [user, setUser] = useState<string | null>();
   const [reset, setReset] = useState(false);
@@ -89,13 +96,13 @@ function SessionApp() {
       if (result.staff && location.pathname !== "/admin") {
         history.replaceState(null, "", "/admin");
       }
+      if (action === "activate") setActivation(null);
       setStaff(!!result.staff);
       setUser(result.user);
       setRegister(false);
       setReset(false);
     } catch (e) {
-      if (action === "reset" || action === "register" || action === "login")
-        throw e;
+      if (action && action !== "logout") throw e;
       setError(e as Error);
     } finally {
       setBusy(false);
@@ -105,13 +112,17 @@ function SessionApp() {
     void session();
   }, []);
   usePageTitle(
-    user === null
-      ? reset
-        ? "Đặt lại mật khẩu"
-        : register
-          ? "Đăng ký"
-          : "Đăng nhập"
-      : undefined,
+    admin && (activation || user === null)
+      ? activation
+        ? "Kích hoạt quản trị"
+        : "Đăng nhập quản trị"
+      : user === null
+        ? reset
+          ? "Đặt lại mật khẩu"
+          : register
+            ? "Đăng ký"
+            : "Đăng nhập"
+        : undefined,
   );
   if (user === undefined)
     return error ? (
@@ -119,7 +130,7 @@ function SessionApp() {
     ) : (
       <PageState loading="Đang kiểm tra phiên đăng nhập…" />
     );
-  if (user)
+  if (user && !activation)
     return (
       <Suspense fallback={<PageState loading={`Đang mở ${appName}…`} />}>
         {staff || /^\/admin\/?$/.test(location.pathname) ? (
@@ -146,16 +157,34 @@ function SessionApp() {
       <AppLayout actions={<ThemePicker />}>
         <Suspense fallback={<PageState inline loading="Đang mở biểu mẫu…" />}>
           <AuthForm
-            key={String(register) + reset}
+            key={String(register) + reset + Boolean(activation)}
+            admin={admin}
+            activation={!!activation}
             reset={reset}
-            startReset={() => setReset(true)}
+            startReset={admin ? undefined : () => setReset(true)}
             register={register}
-            switchMode={() =>
-              reset ? setReset(false) : setRegister(!register)
-            }
-            submit={(body) =>
-              session(reset ? "reset" : register ? "register" : "login", body)
-            }
+            switchMode={() => {
+              if (activation) setActivation(null);
+              else if (reset) setReset(false);
+              else setRegister(!register);
+            }}
+            submit={(body, recovery) => {
+              if (activation) body.set("token", activation);
+              return session(
+                activation
+                  ? "activate"
+                  : admin
+                    ? "admin-login"
+                    : reset
+                      ? recovery
+                        ? "recover"
+                        : "reset"
+                      : register
+                        ? "register"
+                        : "login",
+                body,
+              );
+            }}
           />
         </Suspense>
       </AppLayout>
