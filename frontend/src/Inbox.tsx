@@ -124,7 +124,7 @@ export function Inbox({ close }: { close: () => void }) {
         {inbox.isPending
           ? "Đang tải…"
           : inbox.data?.entries.length === 0
-            ? "Chưa có thông báo hoặc phản hồi."
+            ? "Chưa có yêu cầu hỗ trợ."
             : inbox.data?.entries.map((item) => (
                 <div key={item.id} className="border-t pt-3">
                   <Message item={item} />

@@ -9,6 +9,7 @@ Giáo viên và học sinh dùng `lenlop.dpdns.org`. Quản trị viên dùng `a
 | Tổng quan | `/` |
 | Tài khoản | `/accounts` |
 | Mã mời | `/invitations` |
+| Thông báo (quản trị cấp cao, từ v1.9.0) | `/notifications` |
 | Hỗ trợ | `/support` |
 | Nhật ký | `/audit-logs` |
 

@@ -3,6 +3,7 @@ from django.db import models
 
 
 class Invitation(models.Model):
+    school_group = models.ForeignKey("SchoolGroup", null=True, on_delete=models.PROTECT)
     digest = models.CharField(max_length=64, unique=True)
     label = models.CharField(max_length=150, blank=True, db_default="")
     campaign = models.CharField(max_length=150, blank=True, db_default="")
@@ -633,6 +634,7 @@ class AccountEvent(models.Model):
 
 
 class TeacherRecord(models.Model):
+    school_group = models.ForeignKey("SchoolGroup", null=True, on_delete=models.PROTECT)
     teacher = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     group = models.CharField(max_length=150, blank=True)
     tags = models.JSONField(default=list)
@@ -649,3 +651,34 @@ class SupportEntry(models.Model):
     reply = models.TextField(blank=True)
     replied_at = models.DateTimeField(null=True)
     replied_by = models.PositiveBigIntegerField(null=True)
+
+
+class SchoolGroup(models.Model):
+    name = models.CharField(max_length=150)
+    normalized = models.CharField(max_length=450, unique=True)
+
+
+class Notice(models.Model):
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    title = models.CharField(max_length=150, blank=True)
+    body = models.TextField(blank=True)
+    selection = models.JSONField(default=list)
+    version = models.PositiveIntegerField(default=1)
+    updated = models.DateTimeField(auto_now=True)
+    sent = models.DateTimeField(null=True)
+    recalled = models.DateTimeField(null=True)
+    recipient_count = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(
+            fields=["author"], condition=models.Q(sent__isnull=True), name="one_notice_draft_per_operator")]
+
+
+class NoticeDelivery(models.Model):
+    notice = models.ForeignKey(Notice, on_delete=models.CASCADE, related_name="deliveries")
+    teacher = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    read_at = models.DateTimeField(null=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(
+            fields=["notice", "teacher"], name="one_notice_per_teacher")]

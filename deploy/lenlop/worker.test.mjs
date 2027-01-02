@@ -109,6 +109,7 @@ test("only admin APIs get the server credential", async (t) => {
     [admin, "/api/session/", true],
     [admin, "/assets/app.js", false],
     [admin, "/accounts", false],
+    [admin, "/notifications", false],
     [admin, "/support", false],
     [admin, "/audit-logs", false],
     [admin, "/invitations", false],

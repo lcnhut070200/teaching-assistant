@@ -15,6 +15,10 @@ If the project has a local, untracked AGENTS.md, carry it into the new worktree 
 
 Run from the repository root with a local PostgreSQL server, a Python virtual environment and Chrome. Keep credentials, uploaded files and database backups outside the release.
 
+## Upgrade from v1.8.3
+
+Read the [notification checks](RELEASE-1.9.0-VI.md). Back up the database and rehearse migration 0041 on an isolated copy. Verify ambiguous groups before bulk selection. Deploy the Worker route for `/notifications` alongside the application and test direct navigation on the admin host. Use synthetic recipients only. Reverting the app can leave the additive schema in place. Reversing 0041 drops notice history, drafts and delivery records.
+
 ## Upgrade from v1.8.2
 
 Read the [v1.8.3 test report](RELEASE-1.8.3-VI.md). Run the [offline backup tests](OPERATIONS-1.8.3-VI.md) with local PostgreSQL tools and compare the school template and export printed by Word. Validate the backup image and infrastructure separately. An application release does not activate the daily schedule or email alerts.

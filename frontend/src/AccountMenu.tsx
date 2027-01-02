@@ -12,6 +12,7 @@ export function AccountMenu({
   user,
   label,
   role,
+  unread = 0,
   menu,
   setMenu,
   disabled,
@@ -21,6 +22,7 @@ export function AccountMenu({
   user: string;
   label: string;
   role?: string;
+  unread?: number;
   menu: boolean;
   setMenu: (value: boolean) => void;
   disabled: boolean;
@@ -39,7 +41,17 @@ export function AccountMenu({
           />
         }
       >
-        <CircleUserRound aria-hidden className="size-5" />
+        <span className="relative">
+          <CircleUserRound aria-hidden className="size-5" />
+          {unread > 0 && (
+            <span
+              aria-hidden
+              className="absolute -top-2 -right-2 rounded-full bg-primary px-1 text-xs font-bold text-primary-foreground"
+            >
+              {unread > 99 ? "99+" : unread}
+            </span>
+          )}
+        </span>
         <span className="hidden max-w-36 truncate sm:block">{user}</span>
         <ChevronDown
           aria-hidden

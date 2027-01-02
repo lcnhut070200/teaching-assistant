@@ -35,7 +35,7 @@ const pages = {
       ],
       [
         "Quản trị và hỗ trợ",
-        "Quản trị viên được xem thông tin tài khoản, trường, lịch sử đăng nhập, mã tham chiếu lời mời và số liệu tổng hợp. Hệ thống lưu nhóm, nhãn, ghi chú nội bộ và trao đổi hỗ trợ. Không gửi dữ liệu học sinh trong phản hồi. Nhật ký giữ mã số tài khoản, thao tác và thời gian sau khi xóa tài khoản.",
+        "Quản trị viên được xem thông tin tài khoản, trường, lịch sử đăng nhập, mã tham chiếu lời mời và số liệu tổng hợp. Hệ thống lưu nhóm, nhãn, ghi chú nội bộ và trao đổi hỗ trợ. Với thông báo trong ứng dụng, hệ thống lưu nội dung, tài khoản nhận tin và thời điểm mở lần đầu. Quản trị cấp cao thấy tổng số người đã đọc. Không gửi dữ liệu học sinh trong phản hồi hoặc thông báo. Nhật ký giữ mã số tài khoản, thao tác và thời gian sau khi xóa tài khoản.",
       ],
       [
         "Dữ liệu báo giảng",

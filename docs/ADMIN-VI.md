@@ -48,6 +48,7 @@ Chọn biểu tượng tài khoản ở góc trên bên phải để xem vai tr�
 | Chức năng | Giáo viên | Quản trị viên | Quản trị cấp cao |
 | --- | --- | --- | --- |
 | Mở hộp thư cá nhân của giáo viên | Có | Không | Không |
+| Gửi và thu hồi thông báo | Không | Không | Có |
 | Trả lời yêu cầu hỗ trợ | Không | Có | Có |
 | Xem số liệu, danh sách tài khoản và nhật ký | Không | Có | Có |
 | Cấp mã mời, phân nhóm, ghi chú và hỗ trợ | Không | Có | Có |
@@ -84,3 +85,18 @@ Không thể tự hạ quyền, xóa quản trị cấp cao hay cấp vai trò q
 - **Nhật ký** hiển thị 500 sự kiện gần nhất, gồm đăng nhập thành công, xác thực quản trị và các thao tác quản lý. Sau khi xóa tài khoản, nhật ký còn mã số tham chiếu.
 - Khi giáo viên quên mật khẩu, xác minh danh tính qua kênh riêng trước khi cấp mã. Mã có hiệu lực 15 phút, dùng một lần và thay thế mã cũ. Giáo viên chọn **Quên mật khẩu → Dùng mã do quản trị viên cấp** ở màn hình đăng nhập và tự đặt mật khẩu mới. Không yêu cầu giáo viên gửi lại mật khẩu.
 - Ưu tiên khóa tài khoản khi cần tạm dừng. Xóa cần nhập chính xác tên đăng nhập và sẽ xóa dữ liệu liên quan trong cơ sở dữ liệu. Hệ thống yêu cầu xóa các tệp hiện còn liên kết riêng sau khi giao dịch hoàn tất. Cần kiểm tra kho lưu trữ nếu thao tác xóa tệp thất bại. Bản cũ mất liên kết và bản sao lưu có thể vẫn còn theo chính sách lưu trữ.
+
+## Gửi thông báo trong Lên Lớp từ v1.9.0
+
+Chỉ quản trị cấp cao đã xác thực hai bước mới thấy mục **Thông báo**. Giáo viên nhận tin trong ứng dụng. Hệ thống không gửi email, SMS hay thông báo đến học sinh.
+
+1. Vào **Tài khoản → Xem tài khoản → Nhóm và nhãn**. Tìm nhóm trường có sẵn hoặc nhập tên mới, sau đó chọn **Lưu phân loại**. Tên nhóm không phân biệt chữ hoa thường và khoảng trắng thừa. Với hai trường trùng tên, thêm xã hoặc phường vào tên nhóm. Việc phân nhóm không sửa tên trường trên báo giảng.
+2. Khi bộ lọc **Cần xác nhận nhóm** xuất hiện, mở từng tài khoản trong danh sách, đối chiếu địa phương, chọn nhóm và lưu. Những tài khoản này chưa được tính vào bộ lọc theo nhóm khi gửi tin. Vẫn có thể chọn riêng từng người. Với mã mời, nhóm trường đã chọn sẽ áp dụng cho giáo viên mới khi đăng ký. Nhãn là từ khóa nội bộ, ví dụ “Khối 4, Chủ nhiệm”. Một người có thể có nhiều nhãn.
+3. Mở **Thông báo**. Nhập tiêu đề tối đa 150 ký tự và nội dung tối đa 4.000 ký tự. Không viết mật khẩu, mã mời hoặc thông tin học sinh. Chọn **Lưu nháp** nếu muốn tiếp tục sau. Mỗi quản trị cấp cao có một bản nháp riêng.
+4. Tìm giáo viên theo tên, tài khoản hoặc trường. Kết hợp nhóm và nhãn để thu hẹp danh sách. **Chọn tất cả** thêm những người đang khớp bộ lọc, giữ những người đã chọn trước đó. Bấm dấu × để bỏ một người hoặc **Bỏ chọn tất cả** để làm lại. Chỉ tài khoản giáo viên đang mở mới chọn được.
+5. Chọn **Xem trước**, kiểm tra nội dung, tổng số và từng người nhận. Thao tác này cũng lưu nháp. Chọn **Chỉnh sửa** để thay đổi hoặc **Gửi thông báo** để xác nhận. Sau 10 phút hoặc khi phân loại và trạng thái người nhận thay đổi, kiểm tra lại rồi xem trước lần nữa. Nếu có xung đột giữa hai tab, giữ lại phần đang soạn trước khi chọn **Dùng bản mới nhất trên máy chủ**.
+6. Trong **Lịch sử gửi**, xem số người đã mở tin trên tổng số người nhận. Tải lại trang để xem số mới nhất. Chọn **Thu hồi → Xác nhận thu hồi** để gỡ tin khỏi hộp thư. Người đã đọc có thể đã lưu lại nội dung. Nhật ký lưu thao tác gửi và thu hồi.
+
+![Màn hình soạn và chọn giáo viên](ui-review/notices/notice-compose-1366.png)
+
+![Kiểm tra danh sách cuối trước khi gửi](ui-review/notices/notice-preview-375.png)

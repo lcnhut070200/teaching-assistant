@@ -184,6 +184,9 @@ try {
             animations: "disabled",
             fullPage: ![
               "quick-chat",
+              "notice-unread",
+              "notice-read",
+              "notice-preview",
               "create-class",
               "profile",
               "activity",
@@ -1646,6 +1649,7 @@ try {
           403,
         );
         await staff("operator");
+        assert.equal(await btn("Thông báo").count(), 0);
         await btn("Tài khoản").click();
         await page.getByLabel("Tìm tài khoản").fill("demo");
         await btn("Xem tài khoản").first().click();
@@ -1668,7 +1672,7 @@ try {
           await page.getByText("ĐIỀU HƯỚNG", { exact: true }).count(),
           0,
         );
-        assert.equal(await btn("Thông báo").count(), 0);
+        await btn("Thông báo").waitFor();
         await audit("admin");
         await page.setViewportSize({ width: 375, height: 812 });
         await btn("Tài khoản quản trị").click();
@@ -1737,9 +1741,93 @@ try {
         await btn("Xem tài khoản").first().click();
         await btn("Xóa tài khoản và dữ liệu").waitFor();
         await audit("admin-profile");
-        await page.getByLabel("Nhóm trường", { exact: true }).fill("Trường A");
+        await page.getByLabel("Nhóm trường", { exact: true }).fill("an bình");
+        await btn("Tiểu học An Bình").click();
+        await page
+          .getByLabel("Nhãn phân loại", { exact: true })
+          .fill("Khối 4, Chủ nhiệm");
         await btn("Lưu phân loại").click();
         await page.getByText("Đã cập nhật.").waitFor();
+        await btn("Thông báo").click();
+        assert.equal(page.url(), adminOrigin + "/notifications");
+        await btn("Xem trước").click();
+        await page.getByText(/Nhập tiêu đề, nội dung/).waitFor();
+        await page
+          .getByLabel("Tiêu đề", { exact: true })
+          .fill("Lịch tập huấn tháng 9");
+        await page
+          .getByLabel("Nội dung", { exact: true })
+          .fill("Kính mời thầy cô tham gia tập huấn tại hội trường lúc 8 giờ.");
+        await page
+          .getByRole("combobox", { name: "Tất cả nhóm trường" })
+          .click();
+        await page.getByRole("option", { name: "Tiểu học An Bình" }).click();
+        await page.getByRole("combobox", { name: "Tất cả nhãn" }).click();
+        await page.getByRole("option", { name: "Khối 4" }).click();
+        await btn("Chọn tất cả (1)").click();
+        await btn("Bỏ demo").click();
+        await page.getByRole("checkbox", { name: "Chọn demo" }).click();
+        await btn("Lưu nháp").click();
+        await page.getByText("Đã lưu bản nháp.").waitFor();
+        await page.reload();
+        await btn("Bỏ demo").waitFor();
+        const teacherSearch = page.getByLabel("Tìm giáo viên", { exact: true });
+        await teacherSearch.fill("no-such-teacher");
+        await page.getByText("Không tìm thấy giáo viên phù hợp.").waitFor();
+        await teacherSearch.fill("nguyen an");
+        await btn("Chọn tất cả (1)").click();
+        assert.equal(await btn("Bỏ demo").count(), 1);
+        await teacherSearch.fill("");
+        await audit("notice-compose");
+        await btn("Xem trước").click();
+        await btn("Gửi thông báo").waitFor();
+        await page
+          .getByRole("dialog")
+          .getByText(/Nguyễn An/)
+          .first()
+          .waitFor();
+        await audit("notice-preview");
+        await page.setViewportSize({ width: 375, height: 812 });
+        await page.route(adminOrigin + "/api/admin/", (r) => r.abort(), {
+          times: 1,
+        });
+        await btn("Gửi thông báo").click();
+        await page.getByText(/Không thể kết nối máy chủ/).waitFor();
+        await btn("Gửi thông báo").click();
+        await page.getByText("Đã gửi thông báo.").waitFor();
+        await page.getByText(/Đã đọc 0\/1/).waitFor();
+        await page.goto(origin + "/students?year=2026&class=1B");
+        await page.locator("#username").fill("demo");
+        await page.locator("input[type=password]").fill("sample-only");
+        await btn("Đăng nhập").click();
+        await btn("Tài khoản giáo viên").click();
+        await page.getByText("1 chưa đọc").waitFor();
+        await page.getByRole("button", { name: /Thông báo.*chưa đọc/ }).click();
+        await btn("Chưa đọc").click();
+        await audit("notice-unread");
+        await page
+          .getByRole("button", { name: /Lịch tập huấn tháng 9/ })
+          .click();
+        await page.getByText(/Kính mời thầy cô/).waitFor();
+        await audit("notice-read");
+        await page.setViewportSize({ width: 768, height: 850 });
+        await btn("Quay lại danh sách").click();
+        await page.getByText("Đã đọc tất cả thông báo").waitFor();
+        await page.goto(adminOrigin + "/notifications");
+        await page.getByText(/Đã đọc 1\/1/).waitFor();
+        await btn("Thu hồi").click();
+        await btn("Hủy").click();
+        await btn("Thu hồi").click();
+        await btn("Xác nhận thu hồi").click();
+        await page.setViewportSize({ width: 1366, height: 850 });
+        await page.getByText("Đã thu hồi thông báo.").waitFor();
+        await page.goto(origin + "/students?year=2026&class=1B");
+        await btn("Tài khoản giáo viên").click();
+        await btn("Thông báo").click();
+        await page.getByText("Chưa có thông báo", { exact: true }).waitFor();
+        await page.goto(adminOrigin + "/accounts");
+        await page.getByLabel("Tìm tài khoản").fill("demo");
+        await btn("Xem tài khoản").first().click();
         await btn("Cấp quyền quản trị").click();
         const dialog = page.getByRole("dialog");
         const confirm = dialog.getByLabel("Nhập demo để xác nhận");

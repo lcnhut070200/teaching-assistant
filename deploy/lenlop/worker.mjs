@@ -4,6 +4,7 @@ const adminPages = new Set([
   "/",
   "/accounts",
   "/invitations",
+  "/notifications",
   "/support",
   "/audit-logs",
 ]);

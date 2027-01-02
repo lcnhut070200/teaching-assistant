@@ -5,6 +5,7 @@ export const adminPaths: Record<string, string> = {
   overview: "/",
   people: "/accounts",
   codes: "/invitations",
+  notices: "/notifications",
   support: "/support",
   events: "/audit-logs",
 };

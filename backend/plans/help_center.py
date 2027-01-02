@@ -32,6 +32,7 @@ GUIDES = {
         "Thời khóa biểu của tôi mở tuần hiện tại theo giờ Việt Nam, độc lập với tuần báo giảng. Chọn Hôm nay để quay lại hoặc In / PDF để lưu lịch.",
         "Chọn tiêu đề có mũi tên để thu gọn hoặc mở lại. Khi đang soạn, hãy lưu trước khi rời trang.",
         "Mở Lớp học để quản lý học sinh hoặc Tiện ích để chuẩn bị báo giảng.",
+        "Mở Tài khoản giáo viên → Thông báo để xem tin từ quản trị viên. Chọn một tin để đọc hoặc lọc Chưa đọc. Muốn liên hệ quản trị viên, chọn Góp ý và hỗ trợ.",
     ),
     "settings": guide(
         "Thiết lập năm học", START, "32-school", "năm học|tuần 1|ngày bắt đầu|sai tuần|đổi năm", "Thiết lập năm học",
@@ -128,6 +129,7 @@ GUIDES = {
     ),
     "issues": guide(
         "Xử lý lỗi thường gặp", SUPPORT, "39-utilities", "lỗi|khắc phục|sự cố|không được|thường gặp|góp ý|thông báo|mật khẩu", "Mở tiện ích",
+        "Để xem tin từ quản trị viên, mở Tài khoản giáo viên → Thông báo. Nếu không thấy tin, chuyển từ Chưa đọc sang Tất cả. Tin đã thu hồi sẽ không còn trong danh sách.",
         "Mở Tài khoản giáo viên → Góp ý và hỗ trợ để báo lỗi, gửi góp ý và xem trả lời. Không gửi dữ liệu học sinh, mật khẩu hay mã mời.",
         "Mở Tài khoản giáo viên → Mật khẩu và bảo mật để đổi mật khẩu hoặc liên kết ứng dụng xác thực. Khi quên, chọn Quên mật khẩu rồi nhập mã 6 số. Nếu mất điện thoại hoặc chưa liên kết, chọn Dùng mã do quản trị viên cấp và nhập mã trong 15 phút.",
         "Sai tuần hoặc sai ngày dạy. Kiểm tra năm học, ngày bắt đầu tuần 1 và tuần đã lưu.",

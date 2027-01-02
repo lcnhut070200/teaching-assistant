@@ -2,6 +2,7 @@ import { adminHost, adminPaths, adminPage } from "./lib/adminRoutes";
 import { useState, useEffect, type ReactNode } from "react";
 import {
   Activity,
+  Bell,
   Settings,
   Users,
   Ticket,
@@ -36,7 +37,14 @@ import { api, ApiError } from "./lib/api";
 import { usePageTitle } from "./usePageTitle";
 import { Message, when, type Entry } from "./Inbox";
 
-type Account = {
+import {
+  AdminNotices,
+  GroupField,
+  type Notices,
+  type Group,
+} from "./AdminNotices";
+export type Account = {
+  groupId: number | null;
   id: number;
   username: string;
   name: string;
@@ -72,6 +80,8 @@ type Data = {
   root: boolean;
   me: number;
   accounts: Account[];
+  notices: Notices | null;
+  groups: Group[];
   codes: Code[];
   entries: Entry[];
   growth: { date: string; count: number }[];
@@ -82,6 +92,7 @@ const pages = [
   { id: "overview", label: "Tổng quan", icon: ChartColumn },
   { id: "people", label: "Tài khoản", icon: Users },
   { id: "codes", label: "Mã mời", icon: Ticket },
+  { id: "notices", label: "Thông báo", icon: Bell },
   { id: "support", label: "Hỗ trợ", icon: MessagesSquare },
   { id: "events", label: "Nhật ký", icon: History },
 ];
@@ -567,9 +578,11 @@ export default function AdminPortal({
           : !a.staff &&
             (status === "Đang mở"
               ? a.active
-              : status === "Bị khóa"
-                ? !a.active
-                : !a.years || !a.classes))) &&
+              : status === "Cần xác nhận nhóm"
+                ? !!a.group && !a.groupId
+                : status === "Bị khóa"
+                  ? !a.active
+                  : !a.years || !a.classes))) &&
       [a.name, a.username, a.school, a.locality, a.group, ...a.tags]
         .join(" ")
         .toLowerCase()
@@ -612,7 +625,11 @@ export default function AdminPortal({
   return (
     <AppLayout
       actions={header}
-      navigation={{ items: pages, active: page, onSelect: navigate }}
+      navigation={{
+        items: pages.filter((p) => p.id !== "notices" || data.root),
+        active: page,
+        onSelect: navigate,
+      }}
     >
       <div className="grid gap-5 [&_button]:cursor-pointer [overflow-wrap:anywhere]">
         <h1 className="text-2xl font-bold">
@@ -651,6 +668,16 @@ export default function AdminPortal({
             {feedback}
           </div>
         )}
+        {page === "notices" &&
+          (data.root && data.notices ? (
+            <AdminNotices
+              accounts={data.accounts}
+              state={data.notices}
+              refresh={load}
+            />
+          ) : (
+            <p role="alert">Chỉ quản trị cấp cao được quản lý thông báo.</p>
+          ))}
         {page === "overview" && <Overview data={data} />}
         {page === "people" &&
           (!person ? (
@@ -668,6 +695,11 @@ export default function AdminPortal({
                   "Đang mở",
                   "Bị khóa",
                   "Chưa thiết lập",
+                  ...(data.accounts.some(
+                    (a) => !a.staff && a.group && !a.groupId,
+                  )
+                    ? ["Cần xác nhận nhóm"]
+                    : []),
                   "Quản trị",
                 ]}
                 value={status}
@@ -696,6 +728,7 @@ export default function AdminPortal({
                     {(a.group || a.tags.length > 0) && (
                       <p className={muted}>
                         {[a.group, ...a.tags].filter(Boolean).join(" · ")}
+                        {a.group && !a.groupId && " · Cần xác nhận nhóm"}
                       </p>
                     )}
                     <Button
@@ -799,20 +832,26 @@ export default function AdminPortal({
               {!person.staff && (
                 <>
                   <Section title="Nhóm và nhãn" icon={Users}>
+                    {person.group && !person.groupId && (
+                      <p className={muted}>
+                        Kiểm tra tên nhóm cũ và thêm địa phương nếu cần, rồi
+                        chọn Lưu phân loại để xác nhận.
+                      </p>
+                    )}
                     {form(
                       "classify",
                       "Lưu phân loại",
                       <div className="grid gap-3 sm:grid-cols-2">
-                        <Field
+                        <GroupField
                           name="group"
-                          title="Nhóm trường"
+                          groups={data.groups}
                           initial={person.group}
                         />
                         <Field
                           name="tags"
                           title="Nhãn phân loại"
                           placeholder="Ví dụ: Khối 4, Chủ nhiệm"
-                          hint="Từ khóa để tìm tài khoản. Ngăn cách các nhãn bằng dấu phẩy."
+                          hint="Nhãn giúp tìm và chọn giáo viên khi gửi thông báo. Ngăn cách các nhãn bằng dấu phẩy."
                           initial={person.tags.join(", ")}
                         />
                       </div>,
@@ -869,11 +908,10 @@ export default function AdminPortal({
                       placeholder="Ví dụ: Học kỳ I 2027"
                       hint="Tên đợt để phân biệt các lần mời giáo viên."
                     />
-                    <Field
+                    <GroupField
+                      key={data.codes.length}
+                      groups={data.groups}
                       name="school"
-                      title="Nhóm trường"
-                      placeholder="Ví dụ: Tiểu học An Bình"
-                      hint="Giáo viên dùng mã sẽ được xếp vào nhóm này để dễ tìm trong danh sách tài khoản."
                     />
                     <Field
                       name="code"

@@ -76,6 +76,12 @@ Open the palette menu **Giao diện** at the top to switch from the default **V�
 
 Use **Teacher account → Password and security** to change your password or link an authenticator. Scan the QR code and confirm a six-digit code within ten minutes. Use **Forgot password** with a fresh code to recover access. If the device is unavailable, request a single-use code from the administrator. It expires after 15 minutes. Link your authenticator again after using this fallback.
 
+**Read announcements from administrators**
+
+Open **Teacher account → Thông báo**. The badge counts unread messages. Select **Chưa đọc** to filter, then open a message to mark it as read. Choose **Quay lại danh sách → Tất cả** to see previously read items. Refresh and check your account if a message is missing. Recalled messages disappear when the inbox refreshes. Use **Góp ý và hỗ trợ** for questions.
+
+![Teacher notification inbox on a phone](user-guide/screenshots/notice-unread.png)
+
 ## 2. Set up the school year
 
 ![School calendar and first teaching day](user-guide/screenshots/32-school.png)

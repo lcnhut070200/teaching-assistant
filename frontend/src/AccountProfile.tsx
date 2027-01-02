@@ -1,5 +1,6 @@
 import { AccountSecurity } from "./AccountSecurity";
-import { KeyRound } from "lucide-react";
+import { TeacherNotices } from "./TeacherNotices";
+import { KeyRound, Bell } from "lucide-react";
 import { Inbox } from "./Inbox";
 import { useState } from "react";
 import { AccountMenu } from "./AccountMenu";
@@ -28,6 +29,14 @@ export function AccountProfile({
 }) {
   const [security, setSecurity] = useState(false);
   const [inbox, setInbox] = useState(false);
+  const [notices, setNotices] = useState(false);
+  const unread = useQuery({
+    queryKey: ["notice-count", user],
+    queryFn: () => api<{ unread: number }>("support/?notices=count"),
+    refetchInterval: 60000,
+    refetchOnWindowFocus: "always",
+    retry: false,
+  });
   const [menu, setMenu] = useState(false);
   const [open, setOpen] = useState(false);
   const client = useQueryClient();
@@ -56,11 +65,28 @@ export function AccountProfile({
       <AccountMenu
         user={user}
         label="Tài khoản giáo viên"
+        unread={unread.data?.unread}
         menu={menu}
         setMenu={setMenu}
         disabled={disabled}
         onLogout={onLogout}
       >
+        <Button
+          variant="ghost"
+          className="justify-start"
+          onClick={() => {
+            setMenu(false);
+            setNotices(true);
+          }}
+        >
+          <Bell aria-hidden />
+          Thông báo
+          {!!unread.data?.unread && (
+            <span className="ml-auto text-xs font-semibold">
+              {unread.data.unread} chưa đọc
+            </span>
+          )}
+        </Button>
         <Button
           variant="ghost"
           className="justify-start"
@@ -95,6 +121,9 @@ export function AccountProfile({
       </AccountMenu>
       {security && (
         <AccountSecurity user={user} close={() => setSecurity(false)} />
+      )}
+      {notices && (
+        <TeacherNotices user={user} close={() => setNotices(false)} />
       )}
       {inbox && <Inbox close={() => setInbox(false)} />}
       <Dialog open={open} onOpenChange={setOpen}>

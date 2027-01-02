@@ -149,7 +149,8 @@ def session(request):
                         invitation.accepted_by = user
                     invitation.save()
                     if invitation.school:
-                        TeacherRecord.objects.create(teacher=user, group=invitation.school)
+                        TeacherRecord.objects.create(teacher=user, group=invitation.school,
+                                                     school_group_id=invitation.school_group_id)
             except ValidationError as exc:
                 return error(" ".join(exc.messages), field=field)
             except IntegrityError:

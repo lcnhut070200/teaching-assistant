@@ -80,12 +80,21 @@ Chọn **Giao diện** ở đầu trang để đổi từ **Vàng năng động*
 > **Lưu ý:** Mỗi mã mời có thời hạn và số lượt do quản trị viên đặt. Không gửi mật khẩu hoặc mã mời qua nhóm chat.
 
 Mở **Tài khoản giáo viên → Góp ý và hỗ trợ** để gửi góp ý, báo lỗi và đọc câu trả lời. Không gửi dữ liệu học sinh.
+
 **Đổi và khôi phục mật khẩu**
 
 - Vào **Tài khoản giáo viên → Mật khẩu và bảo mật**. Nhập mật khẩu hiện tại, mật khẩu mới và xác nhận rồi chọn **Đổi mật khẩu**.
 - Để tự khôi phục, chọn **Liên kết ứng dụng**, nhập mật khẩu hiện tại rồi chọn **Tạo mã QR**. Quét trong ứng dụng Authenticator hoặc chọn **Nhập khóa thủ công**. Nhập mã 6 số và xác nhận trong 10 phút. Giữ kín khóa và mã QR.
 - Khi quên, chọn **Quên mật khẩu**, nhập tên đăng nhập, mật khẩu mới, xác nhận và mã 6 số chưa dùng. Nếu vừa dùng mã, chờ đến mã tiếp theo. Sau 5 lần sai, chờ 5 phút.
 - Nếu mất điện thoại hoặc chưa liên kết, liên hệ riêng với quản trị viên. Chọn **Quên mật khẩu → Dùng mã do quản trị viên cấp**. Mã dùng một lần trong 15 phút. Sau khi đặt lại, hãy liên kết lại ứng dụng.
+
+**Đọc thông báo từ quản trị viên**
+
+1. Mở **Tài khoản giáo viên → Thông báo**. Con số trên biểu tượng tài khoản cho biết có bao nhiêu tin chưa đọc.
+2. Chọn **Chưa đọc** rồi mở tin để xem nội dung. Thao tác mở sẽ đánh dấu đã đọc. Chọn **Quay lại danh sách → Tất cả** để đọc lại.
+3. Nếu không thấy tin mới, tải lại trang và kiểm tra đúng tài khoản. Tin đã thu hồi sẽ biến mất khi hộp thư cập nhật. Để gửi câu hỏi, chọn **Góp ý và hỗ trợ** trong menu tài khoản.
+
+![Hộp thư thông báo trên điện thoại](user-guide/screenshots/notice-unread.png)
 
 ## 2. Thiết lập năm học
 

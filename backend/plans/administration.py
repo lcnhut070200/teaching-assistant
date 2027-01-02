@@ -14,9 +14,10 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
 from .accounts import error
+from . import notices
 from .models import (
     AcademicYear, AccountEvent, Assessment, Export, Invitation, Material,
-    OperatorKey, TeacherRecovery, PracticeSet, Student, StudentRoster, SupportEntry, TeacherRecord,
+    SchoolGroup, OperatorKey, TeacherRecovery, PracticeSet, Student, StudentRoster, SupportEntry, TeacherRecord,
 )
 from .operator_auth import enrollment_info, local_first_setup, pending_key, verified, verify
 
@@ -41,6 +42,8 @@ def entries(query):
 def support(request):
     if not request.user.is_authenticated:
         return error("Hãy đăng nhập lại.", 401)
+    if "notices" in request.GET:
+        return notices.inbox(request)
     if request.method == "POST":
         kind = request.POST.get("kind")
         message = request.POST.get("message", "").strip()
@@ -77,7 +80,7 @@ def snapshot(operator):
     accounts = []
     days = Counter()
     for user in User.objects.select_related(
-            "schoolprofile", "teacherrecord", "redemption").order_by("-date_joined"):
+            "schoolprofile", "teacherrecord__school_group", "redemption").order_by("-date_joined"):
         record = getattr(user, "teacherrecord", None)
         school = getattr(user, "schoolprofile", None)
         year_school, year_name = latest.get(user.pk, ("", ""))
@@ -87,7 +90,9 @@ def snapshot(operator):
         accounts.append(dict(
             id=user.pk, username=user.username, name=user.get_full_name() or year_name,
             school=getattr(school, "school", "") or year_school, locality=getattr(school, "locality", ""),
-            group=record.group if record else "", tags=record.tags if record else [],
+            groupId=record.school_group_id if record else None,
+            group=record.school_group.name if record and record.school_group_id else (record.group if record else ""),
+            tags=record.tags if record else [],
             invite=getattr(getattr(user, "redemption", None), "invitation_id", None),
             joined=user.date_joined, last=user.last_login, active=user.is_active,
             staff=user.is_staff, root=user.is_superuser,
@@ -98,9 +103,11 @@ def snapshot(operator):
         state = ("Đã tắt" if code.disabled else "Hết lượt" if code.used else
                  "Hết hạn" if code.expires <= timezone.now() else "Còn hiệu lực")
         codes.append(dict(id=code.pk, label=code.label, campaign=code.campaign,
-                          school=code.school, limit=code.max_uses, used=code.use_count,
+                          groupId=code.school_group_id, school=code.school, limit=code.max_uses, used=code.use_count,
                           expires=code.expires, disabled=code.disabled, state=state))
     return dict(
+        groups=list(SchoolGroup.objects.order_by("normalized").values("id", "name")),
+        notices=notices.summary(operator) if operator.is_superuser else None,
         root=operator.is_superuser, me=operator.pk, accounts=accounts, codes=codes,
         growth=[dict(date=today - timedelta(days=i), count=days[today - timedelta(days=i)])
                 for i in reversed(range(14))],
@@ -154,6 +161,8 @@ def change(operator, data, action):
         AccountEvent.objects.create(actor=operator.pk, action=ACTIONS[action], target=target)
         return JsonResponse({"ok": True, **extra})
 
+    if action in ("draft", "preview", "send", "recall"):
+        return notices.manage(operator, data, action)
     if action == "profile":
         name = value(data, "displayName", required=True)
         if not name.isprintable():
@@ -165,11 +174,15 @@ def change(operator, data, action):
         code = value(data, "code", 128) or secrets.token_urlsafe(24)
         if len(code) < 12 or not code.isprintable():
             return error("Mã mời tự đặt cần ít nhất 12 ký tự. Để trống để tạo mã ngẫu nhiên.")
+        if Invitation.objects.filter(digest=sha256(code.encode()).hexdigest()).exists():
+            return error("Mã mời đã được sử dụng. Hãy chọn mã khác.")
+        days = number(data, "days", 3650, "90")
+        uses = None if data.get("unlimited") == "yes" else number(data, "uses", 1000000, "50")
+        group = notices.school_group(value(data, "school"))
         invitation = Invitation.objects.create(
             digest=sha256(code.encode()).hexdigest(), label=value(data, "label"),
-            school=value(data, "school"), campaign=value(data, "campaign"),
-            max_uses=None if data.get("unlimited") == "yes" else number(data, "uses", 1000000, "50"),
-            expires=timezone.now() + timedelta(days=number(data, "days", 3650, "90")))
+            school_group=group, school=group.name if group else "", campaign=value(data, "campaign"),
+            max_uses=uses, expires=timezone.now() + timedelta(days=days))
         return done(f"Mã #{invitation.pk}", secret=code)
     if action in ("disable", "enable", "extend"):
         invitation = Invitation.objects.select_for_update().get(pk=number(data, "id"))
@@ -206,8 +219,9 @@ def change(operator, data, action):
         tags = list(dict.fromkeys(t.strip() for t in value(data, "tags", 500).split(",") if t.strip()))
         if any(len(t) > 150 for t in tags):
             raise ValueError
+        group = notices.school_group(value(data, "group"))
         TeacherRecord.objects.update_or_create(teacher=target, defaults={
-            "group": value(data, "group"), "tags": tags})
+            "school_group": group, "group": group.name if group else "", "tags": tags})
     elif action == "reset":
         if not target.is_active:
             return error("Hãy mở khóa trước.")
