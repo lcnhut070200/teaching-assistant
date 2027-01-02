@@ -441,7 +441,7 @@ with transaction.atomic():
   await teacher.getByText("Kết quả và tiến bộ").waitFor();
   await shot("stats");
   const xlsx = teacher.waitForEvent("download");
-  await button(teacher, "Xuất Excel").click();
+  await button(teacher, "Xuất Excel cả lớp").click();
   assert.match((await xlsx).suggestedFilename(), /xlsx$/);
   await teacher.setViewportSize({ width: 375, height: 810 });
   assert(

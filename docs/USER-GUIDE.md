@@ -422,7 +422,7 @@ In **Ôn tập**, search by title or filter by class and status. Each pupil coun
 
 **Monitor and manage**
 
-- Select **Thống kê** to compare first, latest and best scores. Check which pupils need support and which questions need review. **Xuất Excel** downloads progress and question analysis sheets.
+- Select **Thống kê** to compare first, latest and best scores. Choose **Cần hỗ trợ** for latest scores below 5, **Chưa nộp** for students with no completed attempts or **Tiến bộ** for students whose latest score exceeds their first. **Tất cả** clears the filter. **Xuất Excel cả lớp** always downloads the entire class and the question analysis.
 - Choose **Soạn bản sao** to revise the content while keeping the published set and existing results.
 - Select **Đóng đề** to stop new attempts. Reopen before the deadline if needed. Only sets with no attempts can be deleted.
 

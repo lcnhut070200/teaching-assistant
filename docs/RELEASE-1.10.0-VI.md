@@ -12,7 +12,7 @@ Nghiệm thu cục bộ ngày 02/01/2027 trên nhánh `release/v1.10.0` trong `.
 | Trình chiếu tên | Hiện tên, lớp và vòng gọi trên toàn màn hình. Mở chế độ này trước khi chia sẻ. Dừng chia sẻ trước khi thoát hay tải lại trang để tránh chiếu sổ riêng. |
 | Lịch sử | Chọn Thuộc bài, Chưa thuộc, Vắng hoặc Bỏ qua. Hai kết quả đầu cho phép điểm từ 0 đến 10, tối đa một chữ số thập phân. Ghi chú tối đa 250 ký tự. Chặn ghi đè khi một thiết bị khác vừa sửa. |
 | Sổ theo dõi cả năm | Tìm tên, mã, lọc chưa trả bài hoặc chưa thuộc ở lần gần nhất. Mở từng em để xem lịch sử, điểm cộng theo bài và lượt thi gần nhất. Tệp Excel của toàn lớp có năm trang tính, trong đó điểm danh chỉ lấy ngày đã chọn. |
-| Ôn tập | Bật thưởng khi giao đề hoặc trong chi tiết đề. Tắt thưởng sẽ loại đề khỏi tổng. Bật lại tính cả các lượt đã nộp. Đóng đề vẫn giữ điểm. |
+| Ôn tập | Bật thưởng khi giao đề hoặc trong chi tiết đề. Tắt thưởng sẽ loại đề khỏi tổng. Bật lại tính cả các lượt đã nộp. Đóng đề vẫn giữ điểm. Thống kê có bốn nhóm lọc kèm số lượng, màn hình hẹp hiển thị từng học sinh. Xuất Excel luôn gồm cả lớp. |
 | Trang học sinh | Liên kết riêng hiển thị phần thưởng của em sau khi nộp bài. Liên kết chung không có điểm cá nhân. Học sinh không xem được nhận xét trong sổ. |
 | Đề thi và Ôn tập | Tìm theo năm học nguồn, lớp, tên đề và nội dung trong Ngân hàng câu hỏi. Câu trùng chỉ hiện một lần và tìm được theo từng lớp nguồn. Sao chép câu đã công bố hoặc đóng. Ôn tập loại câu tự luận. |
 

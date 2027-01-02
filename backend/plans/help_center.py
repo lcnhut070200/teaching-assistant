@@ -122,6 +122,7 @@ GUIDES = {
         "Mở Ôn tập, tạo bộ đề mới và đặt tên.",
         "Nhập từ tệp, soạn trực tiếp hoặc chọn Ngân hàng câu hỏi để dùng lại câu trắc nghiệm. Kiểm tra từng đáp án và lưu nháp.",
         "Chọn lớp, kiểm tra hạn làm bài và chọn Cộng điểm ôn tập vào sổ theo dõi nếu cần rồi giao. Nhấn tên bộ đề. Trong Tiến độ ôn tập, chọn Thống kê để xem kết quả và những câu cần ôn lại.",
+        "Lọc theo Cần hỗ trợ, Chưa nộp hoặc Tiến bộ. Chọn Tất cả để xem lại cả lớp. Xuất Excel cả lớp luôn tải đủ kết quả và thống kê câu hỏi.",
     ),
     "results": guide(
         "Xem kết quả và xuất điểm", TEST, "30-results", "kết quả|xem điểm|xuất điểm|xuất excel|chấm bài|chưa nộp|tiến độ", "Mở kết quả",

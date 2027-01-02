@@ -527,7 +527,7 @@ Trong **Ôn tập**, tìm theo tên hoặc lọc theo lớp và trạng thái. M
 
 **Theo dõi và quản lý**
 
-- Trong **Tiến độ ôn tập**, chọn **Thống kê** để so sánh điểm lần đầu, gần nhất và tốt nhất. Xem học sinh cần hỗ trợ và câu cần ôn lại. **Xuất Excel** tải hai bảng tiến bộ và phân tích câu hỏi.
+- Trong **Tiến độ ôn tập**, chọn **Thống kê** để so sánh điểm lần đầu, gần nhất và tốt nhất. Trong **Kết quả và tiến bộ**, chọn **Cần hỗ trợ** để xem các em có điểm gần nhất dưới 5, **Chưa nộp** để xem các em chưa hoàn thành lượt nào hoặc **Tiến bộ** để xem các em có điểm gần nhất cao hơn lần đầu. Chọn **Tất cả** để bỏ lọc. **Xuất Excel cả lớp** luôn tải kết quả toàn lớp và thống kê câu hỏi.
 - Chọn **Soạn bản sao** để sửa nội dung mà vẫn giữ đề đã giao và kết quả cũ.
 - Chọn **Đóng đề** ở cuối nhóm thao tác rồi xác nhận để ngừng nhận lượt mới. Bạn có thể mở lại trước khi hết hạn. Chỉ xóa được đề chưa có lượt làm.
 

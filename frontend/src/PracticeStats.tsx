@@ -3,7 +3,7 @@ import { ChartNoAxesColumn, ListChecks } from "lucide-react";
 import { EmptyState } from "./components/shared/EmptyState";
 import { pageTitle } from "./components/layout/PageChrome";
 import { useState } from "react";
-import { Choice } from "./Schedule";
+import { ToggleGroup, ToggleGroupItem } from "./components/ui/toggle-group";
 import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "./components/ui/card";
 import { Badge } from "./components/ui/badge";
@@ -16,7 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from "./components/ui/table";
-import { Download, ArrowLeft } from "lucide-react";
+import { Download, ArrowLeft, ArrowUp, Check } from "lucide-react";
 import { TeacherReminders } from "./TeacherReminders";
 import { api } from "./lib/api";
 type Props = { base: string; id: number; back?: () => void };
@@ -49,20 +49,193 @@ type Stats = {
     accuracy: number | null;
   }[];
 };
-export function PracticeStats({ base, id, back }: Props) {
+type Pupil = Stats["students"][number];
+const needsHelp = (x: Pupil) => x.latest !== null && x.latest < 5;
+const groups = [
+  { label: "Tất cả", filter: () => true },
+  { label: "Cần hỗ trợ", filter: needsHelp },
+  { label: "Chưa nộp", filter: (x: Pupil) => !x.completed },
+  { label: "Tiến bộ", filter: (x: Pupil) => (x.change ?? 0) > 0 },
+];
+
+function Status({ pupil }: { pupil: Pupil }) {
+  if (!pupil.completed) return <Badge variant="outline">Chưa nộp</Badge>;
+  return needsHelp(pupil) ? (
+    <Badge className="bg-warning-surface text-warning">Cần hỗ trợ</Badge>
+  ) : (
+    <Badge className="bg-success-surface text-success">Hoàn thành</Badge>
+  );
+}
+
+function progress(x: Pupil) {
+  if (x.change == null || x.attempts < 2) return "—";
+  if (!x.change) return "Không đổi";
+  return x.change > 0 ? "+" + x.change : String(x.change);
+}
+
+function Results({ stats }: { stats: Stats }) {
   const [group, setGroup] = useState(0);
+  const rows = stats.students.filter(groups[group].filter);
+  return (
+    <Section
+      title="Kết quả và tiến bộ"
+      icon={ChartNoAxesColumn}
+      className="@container"
+    >
+      {stats.students.length > 0 && (
+        <ToggleGroup
+          aria-label="Nhóm học sinh"
+          variant="outline"
+          value={[String(group)]}
+          onValueChange={([value]) => {
+            if (value !== undefined) setGroup(Number(value));
+          }}
+          className="grid w-full grid-cols-2 @min-[36rem]:grid-cols-4 @min-[36rem]:max-w-2xl"
+        >
+          {groups.map(({ label, filter }, i) => (
+            <ToggleGroupItem
+              key={label}
+              value={String(i)}
+              className="h-11 min-w-0 gap-1 px-1 text-[13px] aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground @min-[36rem]:gap-2 @min-[36rem]:text-sm"
+            >
+              {group === i && (
+                <Check
+                  aria-hidden
+                  className="hidden size-4 @min-[40rem]:block"
+                />
+              )}
+              {label}
+              <span className="rounded-full bg-current/10 px-1.5 text-xs tabular-nums">
+                {stats.students.filter(filter).length}
+              </span>
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+      )}
+      {!rows.length ? (
+        <EmptyState
+          compact
+          kind={stats.students.length ? "filter" : "classes"}
+          title={
+            stats.students.length
+              ? "Không có học sinh trong nhóm này."
+              : "Lớp chưa có học sinh."
+          }
+        />
+      ) : (
+        <>
+          <div className="hidden @min-[54rem]:block">
+            <Table className="tabular-nums">
+              <TableHeader>
+                <TableRow className="bg-muted/50">
+                  <TableHead>Học sinh</TableHead>
+                  <TableHead>Lần đầu</TableHead>
+                  <TableHead aria-sort="ascending">
+                    Gần nhất <ArrowUp aria-hidden className="inline size-3.5" />
+                  </TableHead>
+                  <TableHead>Tốt nhất</TableHead>
+                  {stats.bonusEnabled && <TableHead>Điểm cộng</TableHead>}
+                  <TableHead>Thay đổi</TableHead>
+                  <TableHead>Lượt ôn</TableHead>
+                  <TableHead>Trạng thái</TableHead>
+                  <TableHead>Lần nộp cuối</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {rows.map((x) => (
+                  <TableRow key={x.code}>
+                    <TableCell className="min-w-28 whitespace-normal">
+                      <strong>{x.name}</strong>
+                      <p className="text-xs text-muted-foreground">{x.code}</p>
+                    </TableCell>
+                    <TableCell>{x.first ?? "—"}</TableCell>
+                    <TableCell className="font-semibold">
+                      {x.latest ?? "—"}
+                    </TableCell>
+                    <TableCell>{x.best ?? "—"}</TableCell>
+                    {stats.bonusEnabled && (
+                      <TableCell>
+                        {x.bonus == null ? "—" : "+" + x.bonus}
+                      </TableCell>
+                    )}
+                    <TableCell>{progress(x)}</TableCell>
+                    <TableCell>{x.attempts}</TableCell>
+                    <TableCell>
+                      <Status pupil={x} />
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {x.last ?? "—"}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+          <ul className="min-w-0 divide-y border-t @min-[54rem]:hidden">
+            {rows.map((x) => (
+              <li key={x.code} className="grid gap-2 py-3 last:pb-0">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="min-w-0">
+                    <strong>{x.name}</strong>{" "}
+                    <span className="text-muted-foreground">· {x.code}</span>
+                  </span>
+                  <Status pupil={x} />
+                </div>
+                {x.completed && (
+                  <>
+                    <dl className="flex justify-between gap-1 rounded-lg bg-muted/60 px-2 py-2 tabular-nums">
+                      {[
+                        ["Lần đầu", x.first],
+                        ["Gần nhất", x.latest],
+                        ["Tốt nhất", x.best],
+                        ...(stats.bonusEnabled
+                          ? [
+                              [
+                                "Điểm cộng",
+                                x.bonus == null ? "—" : "+" + x.bonus,
+                              ],
+                            ]
+                          : []),
+                      ].map(([label, value]) => (
+                        <div
+                          key={label}
+                          className="grid grow gap-0.5 text-center"
+                        >
+                          <dt className="text-xs text-muted-foreground">
+                            {label}
+                          </dt>
+                          <dd className="font-semibold">{value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                    <div className="flex flex-wrap justify-between gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                      <span>
+                        {x.attempts} lượt
+                        {x.attempts > 1 &&
+                          " · " +
+                            (x.change === 0
+                              ? "Không đổi"
+                              : progress(x) + " điểm")}
+                      </span>
+                      <span>{x.last}</span>
+                    </div>
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </Section>
+  );
+}
+
+export function PracticeStats({ base, id, back }: Props) {
   const path = base + "practice/" + id + "/stats/";
   const q = useQuery({ queryKey: [path], queryFn: () => api<Stats>(path) });
   if (q.isPending) return <p role="status">Đang tải thống kê…</p>;
   if (q.error) return <p role="alert">{q.error.message}</p>;
   const s = q.data!;
-  const rows = s.students.filter((x) =>
-    group === 1
-      ? x.latest !== null && x.latest < 5
-      : group === 2
-        ? !x.completed
-        : true,
-  );
   return (
     <section
       className="grid min-w-0 gap-5 wrap-anywhere"
@@ -89,7 +262,7 @@ export function PracticeStats({ base, id, back }: Props) {
             }}
           >
             <Download />
-            Xuất Excel
+            Xuất Excel cả lớp
           </Button>
         </div>
       </div>
@@ -98,10 +271,7 @@ export function PracticeStats({ base, id, back }: Props) {
           ["Lượt hoàn thành", s.attempts],
           ["Đã hoàn thành", s.completed + " / " + s.totalStudents],
           ["TB điểm gần nhất", s.average == null ? "—" : s.average + " / 10"],
-          [
-            "Cần hỗ trợ",
-            s.students.filter((x) => x.latest != null && x.latest < 5).length,
-          ],
+          ["Cần hỗ trợ (dưới 5)", s.students.filter(needsHelp).length],
         ].map(([label, value]) => (
           <Card key={String(label)}>
             <CardHeader>
@@ -122,98 +292,7 @@ export function PracticeStats({ base, id, back }: Props) {
         completed={s.students.filter((x) => x.completed).map((x) => x.code)}
         disabled={!s.open}
       />
-      <Section title="Kết quả và tiến bộ" icon={ChartNoAxesColumn}>
-        <p className="text-sm text-muted-foreground">
-          Ưu tiên điểm gần nhất thấp ·{" "}
-          {s.students.filter((x) => x.change !== null && x.change > 0).length}{" "}
-          học sinh tiến bộ
-        </p>
-        <div className="flex flex-wrap gap-2">
-          <Choice
-            label="Nhóm cần xem"
-            value={group}
-            change={setGroup}
-            options={[
-              "Tất cả học sinh",
-              "Cần hỗ trợ (dưới 5/10)",
-              "Chưa hoàn thành lượt nào",
-            ]}
-          />
-          <Button
-            variant="outline"
-            disabled={!group}
-            onClick={() => setGroup(0)}
-          >
-            Xóa bộ lọc
-          </Button>
-        </div>
-        <p className="text-sm text-muted-foreground">
-          Bộ lọc chỉ áp dụng cho bảng này. Tệp Excel gồm toàn bộ lớp và thống kê
-          câu hỏi.
-        </p>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Học sinh</TableHead>
-              <TableHead>Lần đầu → Gần nhất</TableHead>
-              <TableHead>Tốt nhất</TableHead>
-              {s.bonusEnabled && <TableHead>Điểm cộng</TableHead>}
-              <TableHead>Tiến bộ</TableHead>
-              <TableHead>Lượt ôn</TableHead>
-              <TableHead>Trạng thái</TableHead>
-              <TableHead>Gần đây</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {!rows.length && (
-              <TableRow>
-                <TableCell colSpan={s.bonusEnabled ? 8 : 7}>
-                  <EmptyState
-                    compact
-                    kind="filter"
-                    title="Không có học sinh trong nhóm này."
-                  />
-                </TableCell>
-              </TableRow>
-            )}
-            {rows.map((x) => (
-              <TableRow key={x.code}>
-                <TableCell>
-                  <strong>{x.name}</strong>
-                  <p className="text-xs text-muted-foreground">{x.code}</p>
-                </TableCell>
-                <TableCell>
-                  {x.first == null
-                    ? "Chưa hoàn thành"
-                    : `${x.first} → ${x.latest}`}
-                </TableCell>
-                <TableCell>{x.best ?? "—"}</TableCell>
-                {s.bonusEnabled && (
-                  <TableCell>{x.bonus == null ? "—" : "+" + x.bonus}</TableCell>
-                )}
-                <TableCell>
-                  {x.attempts < 2
-                    ? "—"
-                    : x.change === 0
-                      ? "Không đổi"
-                      : (x.change! > 0 ? "+" : "") + x.change}
-                </TableCell>
-                <TableCell>{x.attempts}</TableCell>
-                <TableCell>
-                  <Badge variant={x.completed ? "secondary" : "outline"}>
-                    {x.latest === null
-                      ? "Chưa hoàn thành"
-                      : x.latest < 5
-                        ? "Cần hỗ trợ"
-                        : "Đã hoàn thành"}
-                  </Badge>
-                </TableCell>
-                <TableCell>{x.last ?? "—"}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </Section>
+      <Results key={path} stats={s} />
       <Section title="Câu cần ôn lại" icon={ListChecks}>
         <p className="text-sm text-muted-foreground">
           Chỉ tính câu đã trả lời trong lượt hoàn thành đầu tiên của từng học
