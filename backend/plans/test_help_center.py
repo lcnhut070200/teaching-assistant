@@ -51,6 +51,8 @@ class HelpCenterTests(TestCase):
             ("Cách xem kết quả thi?", "results"),
             ("Hướng dẫn sử dụng chatbot", "assistant"),
             ("Cách tạo bộ đề ôn tập", "practice"),
+            ("Cách cộng điểm khi giao bài ôn tập", "notebook"),
+            ("Gọi học sinh trả bài như thế nào?", "notebook"),
             ("Cách điểm danh lớp chủ nhiệm", "homeroom"),
             ("Cách thiết lập năm học", "settings"),
             ("Lỗi thường gặp", "issues"),
@@ -70,6 +72,9 @@ class HelpCenterTests(TestCase):
         self.assertIn("/settings?", self.ask("Cách thêm học sinh")["details"][1]["url"])
         AcademicYear.objects.create(teacher=self.teacher, start=2026, targets={"4A": 0}, schedule=[])
         self.assertIn("class=4A", self.ask("Cách thêm học sinh lớp 4A")["details"][1]["url"])
+        target = self.ask("Hướng dẫn mở sổ theo dõi")["details"][1]["url"]
+        self.assertIn("class=4A", target)
+        self.assertIn("section=notebook", target)
         self.assertIn("week=9", self.ask("Cách xuất báo giảng")["details"][1]["url"])
         self.assertEqual(urlsplit(self.ask("Cách tạo đề thi")["details"][1]["url"]).path, "/assessments/new")
         for text, topic in (("Đề thi lớp 4A", "assessments"), ("Sĩ số lớp 4A", "students")):

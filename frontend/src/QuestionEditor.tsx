@@ -1,3 +1,4 @@
+import { QuestionBank } from "./QuestionBank";
 import { Section, focusInSection } from "./components/shared/Section";
 import { ListChecks } from "lucide-react";
 import { Check, ArrowUp, ArrowDown, Plus } from "lucide-react";
@@ -209,6 +210,7 @@ export function focusQuestion(index: number) {
 type Setter<T> = Dispatch<SetStateAction<T>>;
 export type EditRow = { index: number; original: Question };
 export function QuestionEditor({
+  base,
   title,
   questions,
   setQuestions,
@@ -221,6 +223,7 @@ export function QuestionEditor({
   onDirty,
   practice = false,
 }: {
+  base: string;
   title: string;
   questions: Question[];
   setQuestions: Setter<Question[]>;
@@ -254,6 +257,26 @@ export function QuestionEditor({
       icon={ListChecks}
       summary={[title, count + " câu"].filter(Boolean).join(" · ")}
     >
+      <QuestionBank
+        base={base}
+        practice={practice}
+        disabled={!!editRow}
+        onAdd={(q) => {
+          onDirty();
+          const next = {
+            ...q,
+            options: editableOptions({
+              kind: q.type,
+              options: q.options.map((text) => ({ text })),
+            }),
+          };
+          setQuestions((old) =>
+            adding
+              ? [...old.slice(0, -1), next, old[old.length - 1]]
+              : [...old, next],
+          );
+        }}
+      />
       {questions.map((q, i) => {
         const isNew = adding && i === count;
         if (!isNew && editRow?.index !== i) {

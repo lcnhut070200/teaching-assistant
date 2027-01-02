@@ -157,7 +157,7 @@ Chọn việc đầu tiên hoặc đến **Trang chủ**. Trong **Lớp học**,
 
 ![Thời khóa biểu trong trang lớp](user-guide/screenshots/36-classes.png)
 
-8. Mở tên lớp hoặc **Quản lý học sinh** để vào trang chi tiết lớp. Trang này có ba tab **Học sinh**, **Bài tập** và **Thời khóa biểu**. Các công cụ dùng chung như PPCT và giáo án, thời khóa biểu và xuất báo giảng nằm trong **Tiện ích**. Đề thi, Ôn tập và Kết quả mở trực tiếp từ thanh bên.
+8. Mở tên lớp hoặc **Quản lý học sinh** để vào trang chi tiết lớp. Trang này có bốn tab **Học sinh**, **Sổ theo dõi**, **Bài tập** và **Thời khóa biểu**. Các công cụ dùng chung như PPCT và giáo án, thời khóa biểu và xuất báo giảng nằm trong **Tiện ích**. Đề thi, Ôn tập và Kết quả mở trực tiếp từ thanh bên.
 
 ### Trang chi tiết lớp
 
@@ -165,7 +165,7 @@ Chọn việc đầu tiên hoặc đến **Trang chủ**. Trong **Lớp học**,
 
 1. Dùng bộ chọn **Lớp học** ở đầu trang để chuyển sang một lớp khác. Tab Học sinh hiển thị sĩ số của lớp.
 2. Trong **Học sinh**, nhập Excel hoặc thêm thủ công. Hệ thống luôn cho xem trước và yêu cầu xác nhận trước khi lưu. Dùng ô tìm kiếm để tìm theo tên, mã hoặc nhóm.
-3. Chọn **Tải danh sách Excel** để tải danh sách học sinh đang học. File này chỉ có mã, họ tên và nhóm, không chứa liên kết riêng.
+3. Chọn **Tải danh sách Excel** để tải danh sách học sinh đang học. Tệp có thể chứa giới tính và ngày sinh. Hãy giữ riêng tư.
 4. Chọn **Sửa** hoặc **Xóa** trên từng học sinh. Xóa có bước xác nhận và có thể **Hoàn tác** thay đổi danh sách gần nhất.
 5. **Chia sẻ lớp** mở liên kết chung và mã QR. Chọn **Làm bài** bên cạnh tên học sinh để mở hoặc sao chép liên kết riêng của em đó.
 6. Khi chưa có học sinh, tab Bài tập giải thích điều kiện cần thiết và đưa bạn quay lại tab Học sinh.
@@ -280,7 +280,7 @@ Chọn tuần cạnh tiêu đề **Tiện ích**. Khi mở một công cụ, ch�
 
 > **Lưu ý:** Danh sách lớp hiển thị giới tính và ngày sinh. Nếu thấy **Chưa cập nhật**, chọn **Sửa** hoặc tải danh sách Excel, bổ sung thông tin và giữ nguyên mã học sinh khi nhập lại. Chỉ bật **Nhập thêm giới tính và ngày sinh** khi được phép. Nhập Nam, Nữ hoặc Khác và ngày/tháng/năm. Ô trống giữ dữ liệu cũ. Muốn xóa, chọn **Sửa** và bỏ thông tin đã nhập. Tệp Excel tải về có cả hai cột, cần giữ riêng tư. Không tải địa chỉ, số điện thoại, email, mã định danh hoặc thông tin sức khỏe. File có macro sẽ bị từ chối.
 
-Mặc định hệ thống giữ học sinh cũ khi bổ sung danh sách. Nếu chọn **Thay thế danh sách**, hãy rà kỹ các dòng **Loại khỏi lớp**. Bài nộp của học sinh bị loại sẽ bị xóa sau lần nhập tiếp theo nếu chưa hoàn tác.
+Mặc định hệ thống giữ học sinh cũ khi bổ sung danh sách. Nếu chọn **Thay thế danh sách**, hãy rà kỹ các dòng **Loại khỏi lớp**. Bài nộp và lượt trả bài của học sinh bị loại sẽ bị xóa khi cập nhật danh sách lần tiếp theo nếu chưa hoàn tác.
 
 ### Nhập thủ công
 
@@ -292,7 +292,7 @@ Trong **Danh sách học sinh**, mở **Thao tác khác** cạnh nút tải Exce
 
 - Chọn **Hoàn tác** rồi **Xác nhận** để khôi phục danh sách trước đó và đổi liên kết học sinh. Tùy chọn này chỉ hiện khi có thể khôi phục.
 - Chọn **Thao tác khác** rồi **Xóa danh sách** để xem tên lớp và số học sinh. Nếu chỉ muốn xóa một em, nhấn **Hủy** rồi dùng **Xóa** ở dòng của em đó.
-- **Xóa vĩnh viễn** xóa danh sách, bài tập và bài nộp của lớp. Bạn không thể hoàn tác thao tác này.
+- **Xóa vĩnh viễn** xóa danh sách, sổ theo dõi, bài tập và bài nộp của lớp. Bạn không thể hoàn tác thao tác này.
 
 ![Kiểm tra lớp trước khi xóa](user-guide/screenshots/roster-clear.png)
 
@@ -467,16 +467,36 @@ Chọn **Nhập đề Word/PDF**. Tải một tệp DOCX hoặc PDF có văn b�
 
 ![Chọn tệp để nhập câu hỏi](user-guide/screenshots/practice-import.png)
 
+**Dùng lại câu hỏi trong Đề thi và Ôn tập**
+
+Trong **Soạn câu hỏi**, mở **Ngân hàng câu hỏi**. Chọn năm học nguồn nếu có nhiều năm, tìm theo lớp, tên đề hoặc nội dung rồi chọn **Dùng câu hỏi**. Hệ thống sao chép cả đáp án và lời giải từ đề đã giao, kể cả đề đã đóng. Sửa bản sao không ảnh hưởng đến đề cũ. Ôn tập chỉ nhận câu trắc nghiệm.
+
+![Chọn câu đã giao từ ngân hàng câu hỏi](user-guide/screenshots/practice-editor.png)
+
+<div style="break-before: page"></div>
+
 **Kiểm tra và giao đề**
 
 1. Chọn **Thêm câu hỏi** hoặc **Sửa**. Điền đủ bốn đáp án A–D cho câu trắc nghiệm, hoặc chọn **Đúng / Sai** cho câu có hai lựa chọn. Chọn nút tròn cho câu một đáp án hoặc đánh dấu các ô đúng cho câu nhiều đáp án. Thêm lời giải để học sinh xem khi kiểm tra đáp án.
 2. Để làm tiếp sau, chọn **Lưu bản nháp**. Nhấn tên bản nháp để tiếp tục chỉnh sửa. Bản nháp chỉ lưu nội dung đề.
 3. Chọn **Ôn tập nhiều lượt**, đặt hạn nếu cần và chọn một hoặc nhiều lớp có học sinh. Nếu chuyển sang **Bài kiểm tra một lượt**, chỉ chọn một lớp.
-4. Đánh dấu xác nhận đã kiểm tra rồi nhấn **Công bố bộ đề**. Mỗi lớp nhận một bản riêng với liên kết và thống kê riêng.
+4. Muốn thưởng cho bài về nhà, chọn **Cộng điểm ôn tập vào sổ theo dõi**. Đánh dấu xác nhận đã kiểm tra rồi nhấn **Công bố bộ đề**. Mỗi lớp nhận một bản riêng với liên kết và thống kê riêng.
 
-![Các mục soạn câu hỏi và giao bài cho học sinh](user-guide/screenshots/practice-editor.png)
+![Cộng điểm khi công bố bộ đề](user-guide/screenshots/43-practice-bonus.png)
 
 ## Quản lý bộ đề ôn tập
+
+**Điểm cộng cho bài về nhà**
+
+Mở tên bộ đề rồi chọn **Bật điểm cộng**. Mỗi đề mặc định tắt. Các lượt đã nộp cũng được tính. Mở **Thống kê** để xem từng em hoặc **Mở sổ theo dõi** để xem tổng cả lớp.
+
+| Lượt tốt nhất quy về thang 10 | Điểm cộng của một bài |
+| --- | --- |
+| Dưới 5 hoặc chưa nộp | 0 |
+| Từ 5 đến dưới 8 | +1 |
+| Từ 8 đến 10 | +2 |
+
+Ví dụ, An làm ba lần được 6, 9 rồi 7. Lần đầu An nhận 1 điểm, lần hai nhận thêm 1, lần ba vẫn giữ tổng 2. Đóng đề vẫn giữ điểm. **Tắt điểm cộng** loại bài này khỏi tổng và giữ lịch sử. Học sinh xem điểm cộng của mình sau khi nộp bằng liên kết riêng. Điểm cộng được theo dõi riêng với điểm thi.
 
 Trong **Ôn tập**, tìm theo tên hoặc lọc theo lớp và trạng thái. Mỗi học sinh được tính một lần cho mỗi đề đã làm. Tổng lượt ôn tính cả các lần làm lại.
 
@@ -484,7 +504,7 @@ Trong **Ôn tập**, tìm theo tên hoặc lọc theo lớp và trạng thái. M
 
 **Chia sẻ với lớp**
 
-1. Nhấn tên bộ đề để kiểm tra lớp, đổi tên và xem thống kê. Với đề đang mở, chọn **Chia sẻ** để sao chép liên kết chung hoặc tải **Mã QR**. Chọn **Lấy liên kết riêng cho học sinh** để gửi liên kết mở thẳng bài ôn tập của từng em.
+1. Chọn **Chia sẻ** để sao chép liên kết lớp, tải mã QR hoặc lấy liên kết riêng của từng em.
 2. Gửi riêng liên kết cá nhân cho từng học sinh. Không đăng liên kết cá nhân vào nhóm lớp.
 
 ![Thu gọn Tiến độ ôn tập để tập trung vào câu hỏi](user-guide/screenshots/practice-folded.png)
@@ -531,13 +551,15 @@ Mở **Tổng quan** để xem nhật ký, **Học sinh** để cập nhật h�
 
 ## 6.6. Gọi học sinh ngẫu nhiên
 
-![Gọi học sinh trong lớp](user-guide/screenshots/18-picker.png)
+![Sổ theo dõi của lớp với dữ liệu minh họa](user-guide/screenshots/42-notebook.png)
 
-1. Trong **Lớp học → Quản lý học sinh**, mở lớp chủ nhiệm rồi chọn **Gọi học sinh**. Trong phần **Chủ nhiệm → Nề nếp**, chọn ngày và đánh dấu **Có mặt** hoặc **Muộn** cho các em đang ở lớp. Nếu chưa có em nào thuộc hai nhóm này, nút gọi sẽ bị khóa.
-2. Chọn **Gọi ngẫu nhiên**. Kiểm tra tên và mã học sinh để phân biệt các em trùng tên.
-3. Tiếp tục gọi đến khi hết lượt. Mỗi em chỉ được gọi một lần trong vòng. Chọn **Bắt đầu lại** để mở vòng mới bất cứ lúc nào.
+1. Vào **Lớp học**, mở lớp có học sinh rồi chọn **Sổ theo dõi**. Kiểm tra ngày. Từ một tiết trên thời khóa biểu, chọn **Gọi trả bài** để mở đúng lớp và ngày.
+2. Mở **Điểm danh nhanh**. Chọn trạng thái để lưu ngay, nhấn lại để bỏ. Em vắng hoặc có phép sẽ không được gọi. Có thể đánh dấu có mặt cho tất cả em chưa ghi. Điểm danh dùng chung với Chủ nhiệm.
+3. Chọn **Gọi ngẫu nhiên**, hoặc mở tên một em và chọn **Gọi trả bài**. Mỗi em một lần trong vòng. Tải lại trang vẫn giữ lượt đang chờ. Khi hết lượt, chọn **Gọi vòng tiếp theo**.
+4. Có thể nhập điểm từ 0 đến 10 với một chữ số thập phân và ghi chú riêng. Chọn **Thuộc bài** hoặc **Chưa thuộc** để lưu. **Bỏ qua** bỏ lượt này. **Vắng** loại em đó khỏi các vòng còn lại trong ngày. Cả hai không tính điểm và không đổi điểm danh.
+5. Trong **Sổ theo dõi cả năm**, lọc theo kết quả, mở tên học sinh để **Sửa** hoặc xem bài ôn và bài thi. **Xuất Excel** tải toàn lớp gồm Tổng hợp, Trả bài, Ôn tập, Đề thi và Điểm danh của ngày đang chọn. Tệp chứa ghi chú riêng, hãy giữ kín.
 
-> **Lưu ý:** Công cụ dùng cả thay đổi điểm danh chưa lưu. Vòng gọi bắt đầu lại khi đổi lớp, ngày, khoảng báo cáo, danh sách đủ điều kiện hoặc tải lại trang. Kết quả gọi không được lưu và không làm thay đổi điểm danh.
+Mở **Trình chiếu tên** trước khi chia sẻ màn hình. Dừng chia sẻ trước khi quay lại sổ hoặc tải lại trang để giữ kín nhận xét. Nút gọi trong **Chủ nhiệm → Nề nếp** chỉ dùng tạm.
 
 ## 6.7. Cho học sinh làm lại bài kiểm tra
 

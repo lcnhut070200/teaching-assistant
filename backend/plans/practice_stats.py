@@ -9,6 +9,7 @@ from openpyxl import Workbook
 from .accounts import error
 from .models import PracticeAnswer, PracticeSet
 from .views import private
+from .notebook import best_result, reward, score_text
 
 
 def workbook(data):
@@ -24,10 +25,10 @@ def workbook(data):
                 cell.data_type = "s"
 
     append(students, ["Lớp", "Mã", "Họ tên", "Lượt hoàn thành", "Lần đầu /10",
-                      "Gần nhất /10", "Tốt nhất /10", "Tiến bộ", "Lần nộp gần nhất"])
+                      "Gần nhất /10", "Tốt nhất /10", "Tiến bộ", "Lần nộp gần nhất", "Điểm cộng"])
     for row in data["students"]:
         append(students, [data["classCode"], row["code"], row["name"], row["attempts"],
-                          row["first"], row["latest"], row["best"], row["change"], row["last"]])
+                          row["first"], row["latest"], row["best"], row["change"], row["last"], row["bonus"]])
     append(questions, ["Câu", "Nội dung", "Đúng lần đầu", "Đã trả lời", "Tỉ lệ đúng (%)"])
     for row in data["questions"]:
         append(questions, [row["position"], row["prompt"], row["correct"], row["answered"], row["accuracy"]])
@@ -62,11 +63,13 @@ def practice_stats(request, year, start, practice_id):
     rows = []
     for pupil in pupils:
         own = by_student[pupil.pk]
-        scores = [round(a.score * 10 / max(a.max_score, 1), 1) for a in own]
+        best = best_result(own)
+        scores = [round(a.score * 10 / max(a.max_score, 1), 2) for a in own]
         rows.append({
             "code": pupil.student_code, "name": pupil.display_name, "attempts": len(own), "completed": bool(own),
             "first": scores[0] if own else None, "latest": scores[-1] if own else None,
-            "best": max(scores, default=None),
+            "best": score_text(best),
+            "bonus": reward(best) if own and item.bonus_enabled else None,
             "change": round(scores[-1] - scores[0], 1) if own else None,
             "last": timezone.localtime(own[-1].submitted).strftime("%H:%M %d/%m/%Y") if own else None,
         })
@@ -88,7 +91,7 @@ def practice_stats(request, year, start, practice_id):
     latest = [x["latest"] for x in rows if x["attempts"]]
     data = {
         "open": item.status == "published" and (not item.due_at or item.due_at > timezone.now()),
-        "title": item.title, "classCode": item.roster.class_code, "totalStudents": len(rows),
+        "bonusEnabled": item.bonus_enabled, "title": item.title, "classCode": item.roster.class_code, "totalStudents": len(rows),
         "completed": len(latest), "attempts": sum(x["attempts"] for x in rows),
         "average": round(sum(latest) / len(latest), 1) if latest else None,
         "students": rows, "questions": questions,

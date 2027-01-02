@@ -2,6 +2,10 @@
 
 Ngày 01/01/2027 · Nhánh `feature/chatbot-ai` · Chỉ chạy cục bộ.
 
+## Bổ sung v1.10.0
+
+Xem [báo cáo sổ theo dõi và điểm cộng](../RELEASE-1.10.0-VI.md). Trong thư mục frontend, chạy riêng `node check-ui-sections.mjs notebook bank`. Hai nhóm này tạo lượt ôn và công bố bộ đề trên dữ liệu thử, nên cần chạy tách khỏi luồng học sinh chưa làm bài.
+
 ## Kết quả
 
 Playwright trên Chrome kiểm tra các màn hình trong danh sách bên dưới, bao gồm các lần quay lại cùng màn hình. Mỗi lượt đo ở 320, 375, 768 và 1366 px. Không thấy tràn ngang toàn trang quá 1 px. Bảng dài vẫn có thể cuộn trong khung. Ở 320 px, kiểm tra lần lượt các nút thu gọn đang hiện trong vùng chính hoặc hộp thoại, trạng thái mở và chiều cao nội dung khi ẩn. Kiểm tra riêng thao tác chạm trên màn hình mô phỏng 375 và 768 px.

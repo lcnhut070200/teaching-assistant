@@ -8,7 +8,6 @@ import {
 } from "lucide-react";
 import { EmptyState } from "./components/shared/EmptyState";
 import { HelpPanel } from "./HelpCenter";
-import { Disclosure } from "./components/shared/Disclosure";
 import {
   PageHeader,
   PageBreadcrumb,
@@ -17,6 +16,7 @@ import {
 import { LibraryHeader, LibraryFilters, LibraryEntry } from "./LibraryLayout";
 import { focusClassSettings } from "./routes";
 import { LibraryStats } from "./LibraryStats";
+import { BonusSettings, BonusOption } from "./PracticeBonus";
 import { PracticeStats } from "./PracticeStats";
 import { PracticeActions } from "./PracticeActions";
 import {
@@ -91,6 +91,7 @@ function editable({
   };
 }
 export type SetItem = {
+  bonusEnabled?: boolean;
   sortTime: number;
   id: number;
   title: string;
@@ -418,6 +419,11 @@ export function Practice({
       return;
     }
     const body = content("create");
+    if (
+      mode === "practice" &&
+      new FormData(e.currentTarget as HTMLFormElement).get("bonus") === "1"
+    )
+      body.set("bonus", "1");
     body.set("classes", JSON.stringify(selectedClasses));
     body.set(
       "dueAt",
@@ -581,6 +587,7 @@ export function Practice({
                 </Button>
               </div>
             </Section>
+            <BonusSettings base={base} item={item} />
             <Section
               title="Nội dung câu hỏi ôn tập"
               icon={ListChecks}
@@ -762,44 +769,6 @@ export function Practice({
                   {warning}
                 </Notice>
               ))}
-              {!setup && !!query.data?.bank.length && (
-                <Disclosure
-                  title={<> Ngân hàng câu hỏi ({query.data.bank.length}) </>}
-                >
-                  <div className="grid max-h-80 gap-2 overflow-auto">
-                    {query.data.bank.map((item, index) => (
-                      <div
-                        className="flex items-center justify-between gap-2 rounded border p-2"
-                        key={`${item.prompt}-${index}`}
-                      >
-                        <p className="truncate text-sm">{item.prompt}</p>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => {
-                            setApproved(false);
-                            if (item.kind === "short_text")
-                              changeMode("assessment");
-                            const next = editable(item);
-                            setQuestions((old) =>
-                              adding
-                                ? [
-                                    ...old.slice(0, -1),
-                                    next,
-                                    old[old.length - 1],
-                                  ]
-                                : [...old, next],
-                            );
-                          }}
-                        >
-                          Dùng câu hỏi
-                        </Button>
-                      </div>
-                    ))}
-                  </div>
-                </Disclosure>
-              )}
               <div className="grid min-w-0 gap-4">
                 <form
                   className="grid min-w-0 gap-4"
@@ -889,6 +858,7 @@ export function Practice({
                         </Select>
                       </div>
                       <QuestionEditor
+                        base={base}
                         {...{
                           title,
                           questions,
@@ -918,6 +888,9 @@ export function Practice({
                       </p>
                       {classes.length > 0 && (
                         <Section title="Giao bài cho học sinh" icon={Send}>
+                          {mode === "practice" && (
+                            <BonusOption key={deadlineKey} />
+                          )}
                           <div className="grid gap-2">
                             <DateTimeField
                               key={deadlineKey}

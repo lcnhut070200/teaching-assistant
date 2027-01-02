@@ -21,6 +21,7 @@ import { TeacherReminders } from "./TeacherReminders";
 import { api } from "./lib/api";
 type Props = { base: string; id: number; back?: () => void };
 type Stats = {
+  bonusEnabled: boolean;
   open: boolean;
   title: string;
   classCode: string;
@@ -35,6 +36,7 @@ type Stats = {
     first: number | null;
     latest: number | null;
     best: number | null;
+    bonus: number | null;
     completed: boolean;
     change: number | null;
     last: string | null;
@@ -155,6 +157,7 @@ export function PracticeStats({ base, id, back }: Props) {
               <TableHead>Học sinh</TableHead>
               <TableHead>Lần đầu → Gần nhất</TableHead>
               <TableHead>Tốt nhất</TableHead>
+              {s.bonusEnabled && <TableHead>Điểm cộng</TableHead>}
               <TableHead>Tiến bộ</TableHead>
               <TableHead>Lượt ôn</TableHead>
               <TableHead>Trạng thái</TableHead>
@@ -164,7 +167,7 @@ export function PracticeStats({ base, id, back }: Props) {
           <TableBody>
             {!rows.length && (
               <TableRow>
-                <TableCell colSpan={7}>
+                <TableCell colSpan={s.bonusEnabled ? 8 : 7}>
                   <EmptyState
                     compact
                     kind="filter"
@@ -185,6 +188,9 @@ export function PracticeStats({ base, id, back }: Props) {
                     : `${x.first} → ${x.latest}`}
                 </TableCell>
                 <TableCell>{x.best ?? "—"}</TableCell>
+                {s.bonusEnabled && (
+                  <TableCell>{x.bonus == null ? "—" : "+" + x.bonus}</TableCell>
+                )}
                 <TableCell>
                   {x.attempts < 2
                     ? "—"

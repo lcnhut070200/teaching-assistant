@@ -1214,6 +1214,7 @@ export function Assessments({
                       />
                     </div>
                     <QuestionEditor
+                      base={base}
                       {...{
                         title,
                         questions,

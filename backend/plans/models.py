@@ -340,6 +340,7 @@ class AssessmentAnswer(models.Model):
 
 
 class PracticeSet(models.Model):
+    bonus_enabled = models.BooleanField(default=False, db_default=False)
     STATUS = [("draft", "Draft"), ("published", "Published"), ("closed", "Closed")]
     roster = models.ForeignKey(
         StudentRoster, on_delete=models.CASCADE, related_name="practice_sets"
@@ -682,3 +683,23 @@ class NoticeDelivery(models.Model):
     class Meta:
         constraints = [models.UniqueConstraint(
             fields=["notice", "teacher"], name="one_notice_per_teacher")]
+
+
+class OralEntry(models.Model):
+    """One call per pupil per round. A pending draw survives a browser refresh."""
+    student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name="oral_entries")
+    day = models.DateField()
+    round_no = models.PositiveIntegerField(default=1)
+    result = models.CharField(max_length=12, default="pending", choices=[
+        ("pending", "Đang gọi"), ("ready", "Thuộc bài"), ("unready", "Chưa thuộc"),
+        ("skip", "Bỏ qua"), ("absent", "Vắng"),
+    ])
+    note = models.CharField(max_length=250, blank=True)
+    score = models.DecimalField(max_digits=3, decimal_places=1, null=True)
+    revision = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["student", "day", "round_no"], name="one_oral_call_per_round"),
+            models.CheckConstraint(condition=models.Q(score__range=(0, 10)), name="oral_score_range"),
+        ]

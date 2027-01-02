@@ -101,6 +101,7 @@ type Assessment = {
   };
 };
 type PracticeItem = {
+  bonus?: number;
   id: number;
   title: string;
   instructions: string;
@@ -421,6 +422,9 @@ function PracticeCard({
               title={`Kết quả gần nhất: ${item.latest.score}/${item.latest.maxScore}`}
             >
               Đã hoàn thành {item.attempts} lượt luyện tập.
+              {item.bonus != null && (
+                <p>Điểm cộng theo lượt tốt nhất · +{item.bonus}</p>
+              )}
             </Notice>
             <AttemptHistory questions={questions} history={item.history} />
             {questions.map((q, i) => {

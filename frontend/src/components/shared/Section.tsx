@@ -13,6 +13,7 @@ type Props = {
   headingRef?: Ref<HTMLHeadingElement>;
   level?: 2 | 3;
   defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
 };
 
 /** Reveal all containing panels before focusing a validation error or shortcut. */
@@ -44,6 +45,7 @@ export function Section({
   headingRef,
   level = 2,
   defaultOpen = true,
+  onOpenChange,
 }: Props) {
   const [open, setOpen] = useState(defaultOpen);
   const id = useId();
@@ -60,7 +62,10 @@ export function Section({
           type="button"
           aria-expanded={open}
           aria-controls={id}
-          onClick={() => setOpen(!open)}
+          onClick={() => {
+            setOpen(!open);
+            onOpenChange?.(!open);
+          }}
           className="flex h-auto whitespace-normal min-h-12 w-full cursor-pointer items-center gap-2 rounded-none px-3 py-3 text-left hover:underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring sm:gap-3 sm:px-4"
         >
           <Icon aria-hidden className="size-5 shrink-0 text-primary" />

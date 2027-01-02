@@ -10,6 +10,7 @@ from .accounts import error
 from .assessments import questions, rows
 from .classroom import credential, selected, text_field
 from .models import PracticeAnswer, StudentRoster
+from .notebook import best_result, reward
 
 
 def validate_choice(q, row):
@@ -51,6 +52,8 @@ def student_set(item,student):
         return result
     attempts=item.attempts.filter(student=student,submitted__isnull=False)
     completed = list(attempts.order_by("-pk"))
+    if item.bonus_enabled:
+        result["bonus"] = reward(best_result(completed))
     result["attempts"] = len(completed)
     result["history"] = [
         dict(attemptNo=len(completed)-i, submittedAt=a.submitted.isoformat(),

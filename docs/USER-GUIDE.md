@@ -2,7 +2,7 @@
 
 With a personal link, check your name and class at the top before starting. Shared links hide the student name.
 
-Use **Học sinh**, **Bài tập** and **Thời khóa biểu** for the class roster, tasks and schedule. Select a heading with an arrow to collapse or reopen that section. Your entries stay in place. Save before leaving the page. Exam details group downloads, result visibility, questions and submissions. Open **Tiến độ ôn tập** for practice statistics.
+Use **Học sinh**, **Sổ theo dõi**, **Bài tập** and **Thời khóa biểu** for the class roster, journal, tasks and schedule. Select a heading with an arrow to collapse or reopen that section. Your entries stay in place. Save before leaving the page. Exam details group downloads, result visibility, questions and submissions. Open **Tiến độ ôn tập** for practice statistics.
 
 On a phone, use **Câu tiếp theo** to move through the exam. **Lưu bài làm** saves a draft. **Nộp bài kiểm tra** asks for confirmation. The answer key appears in **Xem lại bài làm** only when released by the teacher.
 
@@ -230,7 +230,7 @@ This is a separate **weekly report** branch. It is not required to create classe
 4. Upload one `.xlsx` file, up to 5 MB and 500 students.
 5. Select **Preview import**. For multiple visible sheets, choose the sheet for this class and preview again. Verify the sheet name and destination class before confirming.
 6. Review added, changed, unchanged, removed and row-level errors.
-7. Fix errors and preview again. Review removed students carefully when replacing a roster.
+7. Fix errors and preview again. Review removed students carefully when replacing a roster. The next roster update can permanently erase their oral records and submissions.
 8. Confirm that you are authorized to manage the data, then select **Confirm import**.
 
 > **Note:** Replace the entire grey italic example row or add students below it. The unchanged example is skipped. Gender and date of birth are optional. For a Nữ marker column, X means female. Only opt into treating blank markers as male if the roster uses that convention. Enable these columns only when authorized. Blank cells preserve existing details. Keep downloaded rosters private. Do not upload address, phone, email, government ID or health information. Macro-enabled files are rejected. Manual entry uses the same preview and confirmation flow.
@@ -241,7 +241,7 @@ Open **Thao tác khác** beside the Excel download button.
 
 - When available, **Hoàn tác** restores the previous roster and rotates student links after confirmation.
 - Select **Xóa danh sách** to review the class and pupil count. To remove just one pupil, cancel and select **Xóa** on that pupil’s row.
-- **Xóa vĩnh viễn** permanently deletes the roster, assignments and submissions for the class.
+- **Xóa vĩnh viễn** permanently deletes the roster, journal, assignments and submissions for the class.
 
 ![Check the class before clearing its roster](user-guide/screenshots/roster-clear.png)
 
@@ -385,9 +385,15 @@ Choose **Nhập đề Word/PDF**. Upload a DOCX or text PDF up to 5 MB with numb
 3. Choose **Ôn tập nhiều lượt**, set an optional deadline and select one or more classes with active pupils. If switching to **Bài kiểm tra một lượt**, select just one class.
 4. Confirm the review and select **Công bố bộ đề**. Each class receives a separate copy with its own link and statistics.
 
-![Review questions and assign classes](user-guide/screenshots/practice-editor.png)
+![Reuse a question from a published set](user-guide/screenshots/practice-editor.png)
+
+![Enable bonuses when assigning practice](user-guide/screenshots/43-practice-bonus.png)
 
 ## Manage practice sets
+
+**Reuse questions.** Open **Ngân hàng câu hỏi** in either editor. Select a source school year, search by class, title or question text, then select **Dùng câu hỏi**. Copies include answers and explanations from your published or closed sets. Editing a copy leaves the original unchanged. Practice excludes free response questions.
+
+**Homework bonuses.** Select **Cộng điểm ôn tập vào sổ theo dõi** when publishing practice, or open the set and choose **Bật điểm cộng**. This is off by default. Each student earns the highest applicable award per set across all completed attempts, including earlier ones. Below 5/10 earns zero, 5 to below 8 earns one point and 8 or higher earns two. A sequence of 6, 9, 7 earns one point, one more and then no change. Closing a set retains its award. Turning off bonuses excludes this set while preserving attempts. Students see their own award through a personal link. Exam grades are independent.
 
 In **Ôn tập**, search by title or filter by class and status. Each pupil counts once per set attempted. Total attempts include retries.
 
@@ -438,13 +444,15 @@ In **Ôn tập**, search by title or filter by class and status. Each pupil coun
 
 ### Call on a random student
 
-![Random student picker](user-guide/screenshots/18-picker.png)
+![Class journal with sample data](user-guide/screenshots/42-notebook.png)
 
-1. Open your homeroom under **Lớp học → Quản lý học sinh**. Select **Gọi học sinh** to open **Chủ nhiệm → Nề nếp**, then choose the date. Mark students **Có mặt** (present) or **Muộn** (late). The picker stays disabled until someone qualifies.
-2. Select **Gọi ngẫu nhiên**. Check the name and code to distinguish students with the same name.
-3. Continue until everyone has had a turn. No student repeats within a round. Select **Bắt đầu lại** at any time to start over.
+1. Choose **Sổ theo dõi** in any class with students. Check the date, or select **Gọi trả bài** on a scheduled lesson to open the right class and day.
+2. Use **Điểm danh nhanh** to mark absences first. Changes save immediately and sync with homeroom attendance. Select the same status again to clear it. You can mark all remaining students present.
+3. Select **Gọi ngẫu nhiên** or expand a student's name to call them directly. Absent and excused students are excluded. Reloading preserves a pending call. Start another round after everyone has had a turn.
+4. Add an optional private note or a score from 0 to 10 with up to one decimal place. Select **Thuộc bài** or **Chưa thuộc** to save. **Bỏ qua** skips a turn. **Vắng** excludes this student for the rest of the day. These last two options carry no score and leave attendance unchanged.
+5. Search or filter the year journal. Expand a student to edit a record and review practice awards and exam results. **Xuất Excel** exports the full class with summary, oral records, practice, exams and the selected day's attendance. Protect this workbook as it contains private notes.
 
-> The picker includes unsaved attendance edits. Changing the class, date, report period or eligible group, or reloading the page, resets the round. Draws are temporary and do not change attendance.
+Open **Trình chiếu tên** before sharing your screen. Stop sharing before returning to the journal or reloading to keep notes private. The quick picker in **Chủ nhiệm → Nề nếp** still uses temporary attendance selections and keeps no journal.
 
 ## 11. Grant a retake and compare scores
 

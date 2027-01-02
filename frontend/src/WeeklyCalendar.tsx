@@ -1014,6 +1014,22 @@ export function WeeklyCalendar({
                 </DialogDescription>
               </DialogHeader>
               <DialogFooter className="flex-wrap">
+                {!lesson.off && (
+                  <a
+                    className={buttonVariants({ variant: "outline" })}
+                    href={
+                      "/students?" +
+                      new URLSearchParams({
+                        year: String(year),
+                        class: lesson.code,
+                        section: "notebook",
+                        oralDate: lesson.date,
+                      })
+                    }
+                  >
+                    Gọi trả bài
+                  </a>
+                )}
                 <Button variant="outline" onClick={() => navigate("timetable")}>
                   Chỉnh sửa lịch
                 </Button>

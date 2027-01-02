@@ -1,0 +1,36 @@
+# Lên Lớp v1.10.0 · Trả bài miệng và điểm cộng
+
+Nghiệm thu cục bộ ngày 02/01/2027 trên nhánh `release/v1.10.0` trong `.worktrees/v1.10.0`, tách từ v1.9.0 tại `8f6cc0b`. Chưa phát hành. Hạ tầng sao lưu và cảnh báo mới vẫn được hoãn.
+
+## Luồng sử dụng
+
+| Trang | Hành vi đã kiểm tra |
+| --- | --- |
+| Lớp học → Sổ theo dõi | Mở sổ của lớp bộ môn hoặc chủ nhiệm. Chọn ngày trong năm học hoặc mở đúng ngày từ tiết dạy. Lớp trống có nút quay lại nhập học sinh. |
+| Điểm danh nhanh | Chọn có mặt, muộn, vắng, có phép hoặc xóa trạng thái. Đánh dấu có mặt hàng loạt chỉ áp dụng cho các em chưa ghi. Lưu vào cùng bảng điểm danh với Chủ nhiệm, giữ ghi chú riêng. |
+| Trả bài miệng | Gọi ngẫu nhiên hoặc theo tên. Loại các em vắng và có phép. Mỗi em một lượt trong vòng, mở vòng tiếp theo khi đã hết lượt. Tải lại vẫn giữ lượt chưa kết thúc. |
+| Trình chiếu tên | Hiện tên, lớp và vòng gọi trên toàn màn hình. Mở chế độ này trước khi chia sẻ. Dừng chia sẻ trước khi thoát hay tải lại trang để tránh chiếu sổ riêng. |
+| Lịch sử | Chọn Thuộc bài, Chưa thuộc, Vắng hoặc Bỏ qua. Hai kết quả đầu cho phép điểm từ 0 đến 10, tối đa một chữ số thập phân. Ghi chú tối đa 250 ký tự. Chặn ghi đè khi một thiết bị khác vừa sửa. |
+| Sổ theo dõi cả năm | Tìm tên, mã, lọc chưa trả bài hoặc chưa thuộc ở lần gần nhất. Mở từng em để xem lịch sử, điểm cộng theo bài và lượt thi gần nhất. Tệp Excel của toàn lớp có năm trang tính, trong đó điểm danh chỉ lấy ngày đã chọn. |
+| Ôn tập | Bật thưởng khi giao đề hoặc trong chi tiết đề. Tắt thưởng sẽ loại đề khỏi tổng. Bật lại tính cả các lượt đã nộp. Đóng đề vẫn giữ điểm. |
+| Trang học sinh | Liên kết riêng hiển thị phần thưởng của em sau khi nộp bài. Liên kết chung không có điểm cá nhân. Học sinh không xem được nhận xét trong sổ. |
+| Đề thi và Ôn tập | Tìm theo năm học nguồn, lớp, tên đề và nội dung trong Ngân hàng câu hỏi. Câu trùng chỉ hiện một lần và tìm được theo từng lớp nguồn. Sao chép câu đã công bố hoặc đóng. Ôn tập loại câu tự luận. |
+
+## Cách tính thưởng
+
+Mặc định mỗi bộ đề tắt thưởng. Với đề đã bật, tính theo tỉ lệ điểm đạt được trên tổng điểm trước khi làm tròn. Lấy lượt nộp tốt nhất của từng em trong từng bộ đề. Dưới 5 được 0, từ 5 đến dưới 8 được 1, từ 8 được 2 trên thang 10. Dãy điểm 4 → 6 → 7,9 → 8 → 10 → 2 cho tổng thưởng lần lượt 0 → 1 → 1 → 2 → 2 → 2. Gửi lại cùng mã lượt làm bài không tạo lượt mới.
+
+Điểm thưởng được tính lại từ kết quả đã lưu. Không có giao dịch cộng lặp, không thay đổi điểm thi. Bài ôn có thể hiển thị đáp án và cho làm lại nên phần thưởng dùng để khuyến khích luyện tập. Điểm trả bài tùy chọn cũng được ghi riêng.
+
+## Nghiệm thu
+
+- Django với PostgreSQL tạm và học liệu trong dự án chạy 321 ca. Đạt 320, bỏ qua một ca kiểm tra ô thứ sáu trong mẫu Word tuần 15 khối 4 vì thiếu tệp. Đã chạy kiểm tra học liệu năm khối, 35 tuần và đo thời gian xuất Word. Sau cập nhật tìm câu trùng theo nhiều lớp, nhóm sổ theo dõi, trợ giúp, ôn tập và nháp đạt 30/30.
+- Playwright trên Chrome chạy các nhóm `notebook bank classes practice help` và `learn exam` trên cơ sở dữ liệu thử. Kiểm tra các chiều rộng 320, 375, 768, 1366 px, thao tác chạm khi làm bài ở 375 và 768 px, bốn tab lớp ở sáu kích thước từ 320 đến 1440 px. Kiểm tra trình chiếu toàn màn hình, gọi và tải lại, sửa sai, tải Excel, điều hướng từ tiết học và trợ giúp. Sau hai lần nộp 10 rồi 0, học sinh và giáo viên đều thấy +2.
+- Kiểm tra TypeScript, quy tắc UI, bản dựng Vite và migration thành công. Nâng cơ sở dữ liệu thử từ 0041 lên 0042 với bộ đề có sẵn. Kiểm tra ứng dụng cũ vẫn có thể tạo bộ đề trên schema mới với thưởng mặc định tắt.
+- [Hướng dẫn trong bản in](USER-GUIDE-VI.pdf), [tiếng Việt](USER-GUIDE-VI.md), [tiếng Anh](USER-GUIDE.md) và trợ giúp theo trang đã được cập nhật. Ảnh minh họa dùng dữ liệu giả.
+
+## Giới hạn và bước tiếp theo
+
+- Các vòng gọi và điểm danh tách theo lớp và ngày. Hai tiết cùng lớp trong một ngày dùng chung các vòng gọi. Kết quả Vắng trong phần trả bài loại em khỏi các vòng còn lại của ngày đó. Điểm danh chính thức cần cập nhật riêng. Công cụ cũ trong Chủ nhiệm chỉ gọi tạm.
+- Sổ dành cho giáo viên theo dõi. Chưa có hệ số, quy đổi sang điểm chính thức hay tùy chỉnh mốc thưởng. Nên thử với giáo viên trước khi bổ sung mốc theo lớp, báo cáo theo học kỳ hoặc trò chơi.
+- Trước khi phát hành, sao lưu, chạy CI trên commit được duyệt và áp dụng migration 0042. Quay lui phiên bản ứng dụng có thể giữ schema mới. Đảo migration sẽ mất lượt trả bài và cài đặt thưởng. Chưa thử trên production.

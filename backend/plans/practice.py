@@ -5,6 +5,7 @@ import json
 from django.db import transaction
 from django.http import JsonResponse
 from django.utils import timezone
+from django.views.decorators.http import require_GET
 from django.utils.dateparse import parse_datetime
 
 from .accounts import error
@@ -84,7 +85,7 @@ def publish(request, year, default_class, source=None):
             status="published",
         )
         if practice_mode:
-            item = PracticeSet.objects.create(**fields)
+            item = PracticeSet.objects.create(**fields, bonus_enabled=request.POST.get("bonus") == "1")
             option_model = PracticeOption
         else:
             item = Assessment.objects.create(**fields, published=timezone.now())
@@ -110,6 +111,34 @@ def publish(request, year, default_class, source=None):
             )
 
 
+def question_key(question):
+    return (question["prompt"], question["kind"], question["points"], question["explanation"],
+            tuple((o["text"], o["correct"]) for o in question["options"]))
+
+
+@private
+@require_GET
+def bank(request, year, start):
+    # Read just the authored content. Omit submissions, student identities and unpublished drafts.
+    choices = {}
+    if year:
+        for model in (PracticeSet, Assessment):
+            sources = model.objects.filter(roster__year=year, roster__class_code__in=year.targets,
+                                           status__in=["published", "closed"])
+            for item in sources.select_related("roster").prefetch_related("questions__options").order_by("-pk"):
+                for question in questions(item, True):
+                    entry = choices.setdefault(question_key(question), dict(
+                        prompt=question["prompt"], points=question["points"], type=question["kind"],
+                        explanation=question["explanation"], options=[o["text"] for o in question["options"]],
+                        correct=[i for i,o in enumerate(question["options"]) if o["correct"]],
+                        sources=[],
+                    ))
+                    source = {"title": item.title, "code": item.roster.class_code}
+                    if source not in entry["sources"]:
+                        entry["sources"].append(source)
+    return JsonResponse({"questions": list(choices.values())})
+
+
 def overview(items, mode, bank):
     result = []
     for item in items.select_related("roster").prefetch_related(
@@ -125,14 +154,7 @@ def overview(items, mode, bank):
             status = "expired"
         contents = questions(item, True)
         for question in contents:
-            key = (
-                question["prompt"],
-                question["kind"],
-                question["points"],
-                question["explanation"],
-                tuple((o["text"], o["correct"]) for o in question["options"]),
-            )
-            bank.setdefault(key, question)
+            bank.setdefault(question_key(question), question)
         result.append(
             {
                 "id": item.pk,
@@ -141,6 +163,7 @@ def overview(items, mode, bank):
                 "instructions": item.instructions,
                 "status": status,
                 "mode": mode,
+                "bonusEnabled": mode == "practice" and item.bonus_enabled,
                 "classCode": item.roster.class_code,
                 "dueAt": item.due_at.isoformat() if item.due_at else None,
                 "submitted": len(set(submitted)),
@@ -212,7 +235,7 @@ def practice(request, year, start):
             if mode == "assessment":
                 updates["closed"] = timezone.now()
             items.filter(pk=item.pk, status="published").update(**updates)
-        elif action in ("delete", "reopen", "rename"):
+        elif action in ("delete", "reopen", "rename", "bonus"):
             mode = request.POST.get("mode", "practice")
             if mode != "practice":
                 raise ValueError("Thao tác này chỉ áp dụng cho đề ôn tập.")
@@ -224,7 +247,12 @@ def practice(request, year, start):
             item = sets.select_for_update(of=("self",)).filter(pk=target.pk).first()
             if not item:
                 return error("Không tìm thấy bộ đề.", 404)
-            if action == "rename":
+            if action == "bonus":
+                if request.POST.get("bonus") not in ("0", "1"):
+                    raise ValueError("Kiểm tra cài đặt điểm cộng.")
+                item.bonus_enabled = request.POST["bonus"] == "1"
+                item.save(update_fields=["bonus_enabled"])
+            elif action == "rename":
                 title = clean(request.POST.get("title", ""), 200)
                 if not title:
                     raise ValueError("Nhập tên bộ đề.")

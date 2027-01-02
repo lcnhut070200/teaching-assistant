@@ -1,3 +1,4 @@
+import { BonusOption } from "./PracticeBonus";
 import { Section } from "./components/shared/Section";
 import { ClipboardList } from "lucide-react";
 import { EmptyState } from "./components/shared/EmptyState";
@@ -199,6 +200,7 @@ export function AssignSet({
                   </li>
                 ))}
               </ol>
+              {selected.mode === "practice" && <BonusOption />}
               <DateTimeField
                 name="dueAt"
                 label="Hạn làm bài (tùy chọn, giờ Việt Nam)"

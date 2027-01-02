@@ -66,8 +66,17 @@ GUIDES = {
         "Nhấn Chia sẻ trên thẻ lớp rồi mở Lấy liên kết riêng cho học sinh. Tìm theo tên hoặc mã và sao chép cho từng em. Trong Bài tập, mở Đề đã giao để xem tiến độ. Mở Liên kết làm bài để tìm liên kết riêng của từng học sinh.",
         "Chỉ gửi liên kết riêng cho đúng học sinh. Nhắc các em kiểm tra tên và lớp ở đầu trang trước khi làm bài. Liên kết lớp và mã QR chung không hiển thị tên học sinh.",
     ),
+    "notebook": guide(
+        "Trả bài miệng và điểm cộng", CLASS, "42-notebook",
+        "trả bài|điểm cộng|sổ theo dõi|gọi học sinh|điểm danh nhanh|gọi ngẫu nhiên", "Mở sổ theo dõi",
+        "Chọn Lớp học, mở lớp và chọn Sổ theo dõi. Kiểm tra ngày hoặc mở tiết học trên thời khóa biểu rồi chọn Gọi trả bài.",
+        "Mở Điểm danh nhanh để ghi các em vắng hoặc có phép. Chọn Gọi ngẫu nhiên hoặc mở tên một em để gọi đích danh. Mỗi em được gọi một lần mỗi vòng. Mở Trình chiếu tên trước khi chia sẻ màn hình và dừng chia sẻ trước khi quay lại sổ.",
+        "Nhập điểm và ghi chú nếu cần. Chọn Thuộc bài hoặc Chưa thuộc để lưu. Mở tên học sinh để xem lịch sử hoặc sửa lượt đã ghi.",
+        "Trong Ôn tập, mở bộ đề và chọn Bật điểm cộng. Lượt tốt nhất từ 5 đến dưới 8 được +1, từ 8 đến 10 được +2. Khi tiến bộ chỉ cộng phần tăng thêm. Tắt điểm cộng để loại bài này khỏi tổng.",
+        "Chọn Xuất Excel để tải sổ cả lớp. Tệp chứa ghi chú riêng của giáo viên, chỉ chia sẻ với người được phép.",
+    ),
     "homeroom": guide(
-        "Chủ nhiệm và điểm danh", CLASS, "17-attendance", "chủ nhiệm|điểm danh|gọi học sinh|chuyên cần", "Mở chủ nhiệm",
+        "Chủ nhiệm và điểm danh", CLASS, "17-attendance", "chủ nhiệm|điểm danh|chuyên cần", "Mở chủ nhiệm",
         "Mở Lớp học, chọn Chỉnh sửa danh sách lớp rồi lưu lớp chủ nhiệm. Bổ sung danh sách học sinh của lớp.",
         "Mở Chủ nhiệm, chọn ngày điểm danh và kiểm tra đúng lớp.",
         "Cập nhật trạng thái từng em rồi kiểm tra lại trong lịch sử điểm danh.",
@@ -104,15 +113,15 @@ GUIDES = {
     "assessments": guide(
         "Tạo và mở đề thi", TEST, "40-exam-create", "đề thi|bài kiểm tra|bài thi|tạo đề|soạn đề|mở thi|nhập đề|tạo bài kiểm tra|tạo đề thi", "Tạo đề thi",
         "Trong Đề thi, chọn Soạn đề thủ công hoặc nhập đề từ tệp. Đặt tên và kiểm tra lịch thi.",
-        "Soạn câu hỏi, kiểm tra đáp án và điểm rồi cập nhật bản nháp. Có thể lưu nháp khi chưa tạo lớp.",
+        "Soạn câu hỏi hoặc chọn Ngân hàng câu hỏi để dùng lại câu đã giao. Kiểm tra đáp án và điểm rồi cập nhật bản nháp. Có thể lưu nháp khi chưa tạo lớp.",
         "Nhấn tên đề để xem chi tiết. Chọn Báo cáo để xem thống kê và tải CSV. Mở Công bố kết quả để chọn thời điểm hiện điểm và đáp án. Muốn học sinh xem đáp án trước khi đề đóng, bật Hiện đáp án ngay khi chấm xong và lưu cài đặt.",
         "Chọn đúng lớp đã có học sinh, kiểm tra thời gian và quyền xem kết quả rồi chọn Mở cho học sinh. Không thể sửa nội dung đề đã mở.",
     ),
     "practice": guide(
         "Tạo bộ đề ôn tập", TEST, "practice-editor", "ôn tập|luyện tập|đề ôn|bài ôn|bộ đề ôn tập", "Mở ôn tập",
         "Mở Ôn tập, tạo bộ đề mới và đặt tên.",
-        "Nhập câu hỏi từ tệp hoặc soạn trực tiếp. Kiểm tra từng đáp án và lưu nháp.",
-        "Chọn lớp nhận đề, kiểm tra hạn làm bài rồi giao. Nhấn tên bộ đề. Trong Tiến độ ôn tập, chọn Thống kê để xem kết quả và những câu cần ôn lại.",
+        "Nhập từ tệp, soạn trực tiếp hoặc chọn Ngân hàng câu hỏi để dùng lại câu trắc nghiệm. Kiểm tra từng đáp án và lưu nháp.",
+        "Chọn lớp, kiểm tra hạn làm bài và chọn Cộng điểm ôn tập vào sổ theo dõi nếu cần rồi giao. Nhấn tên bộ đề. Trong Tiến độ ôn tập, chọn Thống kê để xem kết quả và những câu cần ôn lại.",
     ),
     "results": guide(
         "Xem kết quả và xuất điểm", TEST, "30-results", "kết quả|xem điểm|xuất điểm|xuất excel|chấm bài|chưa nộp|tiến độ", "Mở kết quả",
@@ -140,7 +149,7 @@ GUIDES = {
 
 
 def destination(topic, start, year, week=None, code=""):
-    page = {"assign": "students", "issues": "utilities", "assessments": "assessments/new"}.get(topic, topic)
+    page = {"notebook": "students", "assign": "students", "issues": "utilities", "assessments": "assessments/new"}.get(topic, topic)
     label = GUIDES[topic]["action"]
     params = {}
     if page in ("students", "homeroom", "results", "timetable", "week", "export") and (not year or not year.targets):
@@ -155,8 +164,10 @@ def destination(topic, start, year, week=None, code=""):
         if not room:
             return detail(start, "classes", "Chọn lớp chủ nhiệm")
         return detail(start, page, label, room)
-    if topic == "assign":
-        params["section"] = "assign"
+    if topic in ("assign", "notebook"):
+        params["section"] = topic
+        if topic == "notebook" and not code:
+            code = next(iter(year.targets))
     if page in ("week", "export") and week:
         params["week"] = week
     return detail(start, page, label, code if page in ("students", "results") else "", **params)
@@ -196,6 +207,8 @@ def help_topic(q):
         return "issues"
     if re.search(r"\b(?:xuat|tai) (?:file |tep )?bao giang\b", q):
         return "export"
+    if re.search(r"\b(?:tra bai|diem cong|cong diem|so theo doi|goi hoc sinh|goi ngau nhien|diem danh nhanh)\b", q):
+        return "notebook"
     if re.search(r"\b(?:giao bai|gui (?:link|lien ket)|lien ket rieng)\b", q):
         return "assign"
     if re.search(r"\b(?:de on tap|bo de on|de on)\b", q):

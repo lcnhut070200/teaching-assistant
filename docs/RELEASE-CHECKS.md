@@ -15,6 +15,10 @@ If the project has a local, untracked AGENTS.md, carry it into the new worktree 
 
 Run from the repository root with a local PostgreSQL server, a Python virtual environment and Chrome. Keep credentials, uploaded files and database backups outside the release.
 
+## Upgrade from v1.9.0
+
+Review the [class journal checks](RELEASE-1.10.0-VI.md). Back up the database and apply migration 0042 before switching application traffic. Existing practice sets default to bonuses off. Exercise the journal, attendance and personal link on synthetic data. Run the additional browser scenarios with `cd frontend && node check-ui-sections.mjs notebook bank` in a fresh fixture. Roll back the application with the additive schema in place. Reversing 0042 deletes oral records and bonus settings. Daily infrastructure changes remain deferred.
+
 ## Upgrade from v1.8.3
 
 Read the [notification checks](RELEASE-1.9.0-VI.md). Back up the database and rehearse migration 0041 on an isolated copy. Verify ambiguous groups before bulk selection. Deploy the Worker route for `/notifications` alongside the application and test direct navigation on the admin host. Use synthetic recipients only. Reverting the app can leave the additive schema in place. Reversing 0041 drops notice history, drafts and delivery records.

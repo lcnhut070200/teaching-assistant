@@ -263,6 +263,7 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
     if (step && step !== "homeroom") url.searchParams.delete("room");
     if (step && step !== "students") {
       url.searchParams.delete("section");
+      url.searchParams.delete("oralDate");
       url.searchParams.delete("links");
     }
     if (step) {
@@ -528,10 +529,6 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
       chooseClass("");
     }
     if (code) chooseClass(code);
-    if (id === "picker") {
-      id = "homeroom";
-      stageParam("room", "discipline");
-    }
     if (id === "homeroom" && config.data?.homeroomClass)
       chooseClass(config.data.homeroomClass);
     if ((id === "assessments" || id === "practice") && global)
@@ -1313,11 +1310,6 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
                     )}
                     onOpenPractice={() =>
                       navigate("practice", true, "", assessmentCode)
-                    }
-                    onOpenPicker={
-                      config.data.homeroomClass === assessmentCode
-                        ? () => navigate("picker")
-                        : undefined
                     }
                     classCode={assessmentCode}
                     onClassChange={(code) => {

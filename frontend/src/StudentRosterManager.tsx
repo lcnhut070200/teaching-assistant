@@ -1,3 +1,4 @@
+import { Notebook } from "./Notebook";
 import { usePageTitle } from "./usePageTitle";
 import { Section } from "./components/shared/Section";
 import { UsersRound } from "lucide-react";
@@ -121,7 +122,6 @@ export function StudentRosterManager({
   onClassChange,
   onSetup,
   onOpenPractice,
-  onOpenPicker,
 }: {
   base: string;
   classes: string[];
@@ -129,7 +129,6 @@ export function StudentRosterManager({
   onClassChange: (code: string) => void;
   onSetup: () => void;
   onOpenPractice?: () => void;
-  onOpenPicker?: () => void;
 }) {
   return (
     <section className="grid min-w-0 gap-5">
@@ -151,12 +150,11 @@ export function StudentRosterManager({
       />
       {classCode ? (
         <ClassRoster
-          key={classCode}
+          key={base + classCode}
           classes={classes}
           base={base}
           classCode={classCode}
           onOpenPractice={onOpenPractice}
-          onOpenPicker={onOpenPicker}
         />
       ) : (
         <EmptyState
@@ -177,13 +175,11 @@ function ClassRoster({
   base,
   classCode,
   onOpenPractice,
-  onOpenPicker,
 }: {
   base: string;
   classes: string[];
   classCode: string;
   onOpenPractice?: () => void;
-  onOpenPicker?: () => void;
 }) {
   const path = base + "students/?class=" + encodeURIComponent(classCode);
   const client = useQueryClient();
@@ -215,16 +211,18 @@ function ClassRoster({
   const [pending, setPending] = useState<"undo" | "clear">();
   const [section, setSection] = useState(() => {
     const value = new URL(location.href).searchParams.get("section");
-    return ["roster", "assign", "schedule"].includes(value ?? "")
+    return ["roster", "assign", "schedule", "notebook"].includes(value ?? "")
       ? value!
       : "roster";
   });
   const tabTitle =
-    section === "assign"
-      ? "Bài tập"
-      : section === "schedule"
-        ? "Thời khóa biểu"
-        : "Học sinh";
+    section === "notebook"
+      ? "Sổ theo dõi"
+      : section === "assign"
+        ? "Bài tập"
+        : section === "schedule"
+          ? "Thời khóa biểu"
+          : "Học sinh";
   usePageTitle(tabTitle + " lớp " + classCode);
   const [focusId, focus] = useState(() => {
     const match = /^#student-(\d+)$/.exec(location.hash);
@@ -380,9 +378,10 @@ function ClassRoster({
       <Tabs value={section} onValueChange={selectTab} className="min-w-0 gap-4">
         <TabsList
           aria-label={"Quản lý lớp " + classCode}
-          className={pageTabs + " grid-cols-3"}
+          className={pageTabs + " grid-cols-2 sm:grid-cols-4"}
         >
           <TabsTrigger value="roster">Học sinh</TabsTrigger>
+          <TabsTrigger value="notebook">Sổ theo dõi</TabsTrigger>
           <TabsTrigger value="assign">Bài tập</TabsTrigger>
           <TabsTrigger value="schedule">Thời khóa biểu</TabsTrigger>
         </TabsList>
@@ -845,8 +844,8 @@ function ClassRoster({
                               onCheckedChange={setReplace}
                             />
                             Thay thế danh sách và loại học sinh không có trong
-                            tệp. Bài nộp của các em sẽ bị xóa sau lần nhập tiếp
-                            theo nếu không hoàn tác.
+                            tệp. Bài nộp và lượt trả bài của các em sẽ bị xóa ở
+                            lần cập nhật danh sách tiếp theo nếu không hoàn tác.
                           </Label>
                         )}
                       </>
@@ -874,8 +873,11 @@ function ClassRoster({
           >
             {!preview && (
               <div className="grid w-full grid-cols-1 gap-2 min-[380px]:grid-cols-2 sm:flex sm:flex-wrap">
-                {onOpenPicker && data.students.length > 0 && (
-                  <Button variant="outline" onClick={onOpenPicker}>
+                {data.students.length > 0 && (
+                  <Button
+                    variant="outline"
+                    onClick={() => selectTab("notebook")}
+                  >
                     <Shuffle aria-hidden /> Gọi học sinh
                   </Button>
                 )}
@@ -971,8 +973,8 @@ function ClassRoster({
                     {pending === "clear"
                       ? "Bạn sẽ xóa vĩnh viễn danh sách " +
                         data.students.length +
-                        " học sinh, bài tập và mọi bài nộp của lớp này. Không thể hoàn tác."
-                      : "Danh sách sẽ trở về trước lần thay đổi gần nhất. Liên kết sẽ đổi và bài nộp của học sinh mới thêm sẽ bị xóa."}
+                        " học sinh, sổ theo dõi, bài tập và mọi bài nộp của lớp này. Không thể hoàn tác."
+                      : "Danh sách sẽ trở về trước lần thay đổi gần nhất. Liên kết sẽ đổi. Bài nộp và các lượt trả bài của học sinh mới thêm sẽ bị xóa."}
                   </DialogDescription>
                 </DialogHeader>
                 {error && (
@@ -1090,6 +1092,21 @@ function ClassRoster({
               />
             )}
           </Section>
+        </TabsContent>
+        <TabsContent value="notebook">
+          {data.students.length ? (
+            <Notebook key={data.version} base={base} code={classCode} />
+          ) : (
+            <EmptyState
+              kind="classes"
+              title="Chưa có học sinh trong lớp"
+              description="Thêm học sinh để bắt đầu gọi trả bài và theo dõi kết quả."
+            >
+              <Button onClick={() => selectTab("roster")}>
+                Mở danh sách học sinh
+              </Button>
+            </EmptyState>
+          )}
         </TabsContent>
         <TabsContent value="assign" keepMounted>
           <Assignments

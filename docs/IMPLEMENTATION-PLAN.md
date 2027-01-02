@@ -74,7 +74,7 @@ Follow the [roadmap](LEARNING-WORKSPACE-ROADMAP.md) and [assessment requirements
 
 ## Phase 2E — Classroom operations
 
-**Random picker** Implemented locally. It uses the current attendance selection and keeps draws in browser memory only. It requires no new endpoint or migration.
+**Random picker and class journal** The homeroom quick picker remains temporary. The class journal stores each call, result and optional note or grade by pupil, date and round. Attendance excludes absentees. Practice bonuses use the best completed score per set. See [v1.10.0](RELEASE-1.10.0-VI.md).
 
 **Class announcements** Implemented locally. Teachers can publish and withdraw notices and see both timestamps. Shared and individual links show active notices on page load. Browser checks cover both audiences and isolation between classes and teachers.
 

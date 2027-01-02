@@ -12,11 +12,13 @@ export function Disclosure({
   children,
   onOpenChange,
   defaultOpen = false,
+  keepMounted = true,
 }: {
   title: ReactNode;
   children: ReactNode;
   onOpenChange?: (open: boolean) => void;
   defaultOpen?: boolean;
+  keepMounted?: boolean;
 }) {
   return (
     <Collapsible
@@ -35,7 +37,7 @@ export function Disclosure({
         />
       </CollapsibleTrigger>
       <CollapsibleContent
-        keepMounted
+        keepMounted={keepMounted}
         className="min-w-0 border-t p-3 text-sm wrap-anywhere"
       >
         {children}

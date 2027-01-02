@@ -1025,6 +1025,185 @@ try {
         await page.getByLabel("Nội dung câu 1").waitFor();
         await audit("practice-editor");
       },
+      notebook: async () => {
+        await visit("/students");
+        await btn("Gọi học sinh").click();
+        await page.getByRole("button", { name: /Điểm danh nhanh/ }).click();
+        await btn("Vắng").click();
+        await page.getByText("Cả lớp đang vắng").waitFor();
+        assert(await btn("Gọi ngẫu nhiên").isDisabled());
+        await btn("Có mặt").click();
+        await page.getByText("Mỗi em một lượt trong vòng").waitFor();
+        await audit("attendance");
+        await page.getByRole("button", { name: /Điểm danh nhanh/ }).click();
+        await btn("Trình chiếu tên").click();
+        const screen = page.getByRole("dialog");
+        await screen.getByRole("button", { name: "Gọi ngẫu nhiên" }).click();
+        await screen.getByText("An", { exact: true }).waitFor();
+        assert.doesNotMatch(
+          await screen.innerText(),
+          /điểm|Ghi chú|Thuộc bài/i,
+        );
+        for (const width of [320, 768, 1366]) {
+          await page.setViewportSize({ width, height: 740 });
+          assert.deepEqual(await screen.boundingBox(), {
+            x: 0,
+            y: 0,
+            width,
+            height: 740,
+          });
+          await page.screenshot({
+            path: join(out, "projection-" + width + ".png"),
+            animations: "disabled",
+          });
+        }
+        await btn("Quay lại sổ").click();
+        const note = page.getByLabel("Ghi chú riêng (tùy chọn)");
+        await note.waitFor();
+        await page.reload();
+        await note.waitFor();
+        await audit("oral-draw");
+        await page.setViewportSize({ width: 375, height: 780 });
+        await note.fill("Luyện phát âm");
+        await page.getByLabel("Điểm /10 (tùy chọn)").fill("8,5");
+        await btn("Thuộc bài").click();
+        await btn("Gọi vòng tiếp theo").waitFor();
+        const row = page.getByRole("button", { name: /An · 01/ });
+        await row.click();
+        await page.getByText(/Thuộc bài · 8.5/).waitFor();
+        await btn("Sửa").click();
+        await row.click();
+        await page
+          .getByRole("button", { name: "Gọi vòng tiếp theo" })
+          .waitFor();
+        assert(await btn("Gọi vòng tiếp theo").isEnabled());
+        await row.click();
+        await btn("Sửa").click();
+        await page.getByLabel("Điểm /10 (tùy chọn)").fill("4,5");
+        await btn("Chưa thuộc").click();
+        await page.getByText(/Chưa thuộc · 4.5/).waitFor();
+        await audit("oral-history");
+        await visit("/practice/1");
+        await btn("Bật điểm cộng").click();
+        await btn("Tắt điểm cộng").waitFor();
+        await page.getByRole("link", { name: "Mở sổ theo dõi" }).click();
+        await btn("Gọi vòng tiếp theo").waitFor();
+        await page.goto(origin + "/");
+        await page.goto(
+          origin +
+            "/#join=sample-only&token=" +
+            token +
+            "&section=practice&practice=1",
+        );
+        await page.setViewportSize({ width: 375, height: 780 });
+        await page.getByRole("radio", { name: "Blue" }).click();
+        await btn("Kiểm tra đáp án").click();
+        await btn("Nộp lượt luyện tập").click();
+        await page.getByText(/Điểm cộng theo lượt tốt nhất · \+2/).waitFor();
+        assert(!(await main.innerText()).includes("Luyện phát âm"));
+        await audit("student-points");
+        await btn("Làm lại").click();
+        await page.getByRole("radio", { name: "Desk" }).click();
+        await btn("Kiểm tra đáp án").click();
+        await btn("Nộp lượt luyện tập").click();
+        await page.getByText("Kết quả gần nhất: 0/1").waitFor();
+        await page.getByText(/Điểm cộng theo lượt tốt nhất · \+2/).waitFor();
+        await visit("/practice/1/stats");
+        await page.getByRole("cell", { name: "+2", exact: true }).waitFor();
+        await visit("/students");
+        await page.getByRole("tab", { name: "Sổ theo dõi" }).click();
+        await page.getByRole("button", { name: /An · 01.*\+2 điểm/ }).click();
+        await page.getByText("Luyện phát âm").waitFor();
+        await audit("notebook");
+        await btn("Trình chiếu tên").click();
+        await screen.getByText("Ai sẽ trả bài?").waitFor();
+        assert.doesNotMatch(
+          await screen.innerText(),
+          /Luyện phát âm|Chưa thuộc|điểm/,
+        );
+        await btn("Quay lại sổ").click();
+        const download = page.waitForEvent("download");
+        await page.getByRole("link", { name: "Xuất Excel" }).click();
+        assert.equal((await download).suggestedFilename(), "so-theo-doi.xlsx");
+        await btn("Hướng dẫn trang này").click();
+        await page
+          .getByRole("heading", { name: "Trả bài miệng và điểm cộng" })
+          .waitFor();
+        await page.keyboard.press("Escape");
+        await visit("/help/notebook");
+        await page.getByRole("link", { name: "Mở sổ theo dõi" }).click();
+        await btn("Gọi vòng tiếp theo").waitFor();
+        await page.getByRole("tab", { name: "Thời khóa biểu" }).click();
+        await page.setViewportSize({ width: 1366, height: 900 });
+        await main
+          .locator('button[aria-haspopup="dialog"][title^="1B"]')
+          .first()
+          .click();
+        const link = page.getByRole("link", { name: "Gọi trả bài" });
+        const target = new URL(await link.getAttribute("href"), origin);
+        assert.equal(target.searchParams.get("class"), "1B");
+        const day = target.searchParams.get("oralDate");
+        assert.match(day, /^202[67]-\d\d-\d\d$/);
+        const loaded = page.waitForResponse((r) =>
+          r.url().includes("/notebook/?class=1B&date=" + day),
+        );
+        await link.click();
+        assert.equal((await loaded).status(), 200);
+        await page.getByRole("region", { name: "Trả bài miệng" }).waitFor();
+        assert.deepEqual(errors, []);
+      },
+      bank: async () => {
+        await visit("/practice/new");
+        await page.locator("#practice-title").fill("Ôn tại nhà");
+        await btn("Tạo đề và chuyển sang soạn câu hỏi").click();
+        await btn("Ngân hàng câu hỏi").click();
+        await page
+          .getByLabel("Tìm trong ngân hàng câu hỏi")
+          .fill("Choose a colour");
+        await btn("Dùng câu hỏi").click();
+        await page.getByText("Đã thêm câu hỏi từ Practice English.").waitFor();
+        await page.getByRole("checkbox", { name: /Cộng điểm ôn tập/ }).check();
+        const cls = page.getByRole("checkbox", { name: "Lớp 1B", exact: true });
+        if (!(await cls.isChecked())) await cls.check();
+        await page.getByRole("checkbox", { name: /Tôi đã kiểm tra/ }).check();
+        await audit("question-bank");
+        const section = page.getByRole("region", { name: "Soạn câu hỏi" });
+        await section
+          .getByRole("button", { name: "Ngân hàng câu hỏi" })
+          .scrollIntoViewIfNeeded();
+        const bank = section
+          .getByRole("button", { name: "Ngân hàng câu hỏi" })
+          .locator("..");
+        await bank.screenshot({ path: join(out, "guide-bank.png") });
+        await page
+          .getByRole("region", { name: "Giao bài cho học sinh" })
+          .screenshot({
+            path: join(out, "guide-bonus.png"),
+            style: '[aria-label="Mở trợ lý giáo viên"] { display: none !important }',
+          });
+        const result = page.waitForResponse(
+          (r) =>
+            r.url().endsWith("/practice/") && r.request().method() === "POST",
+          { timeout: 6000 },
+        );
+        await btn("Công bố bộ đề").click();
+        const created = (await (await result).json()).sets.find(
+          (s) => s.title === "Ôn tại nhà",
+        );
+        assert(created.bonusEnabled);
+        await visit("/practice/" + created.id);
+        await btn("Tắt điểm cộng").waitFor();
+        await visit("/assessments/new");
+        await page.locator("#assessment-title").fill("Kiểm tra nhanh");
+        await btn("Tạo đề thi và chuyển sang soạn câu hỏi").click();
+        await btn("Ngân hàng câu hỏi").click();
+        await page
+          .getByLabel("Tìm trong ngân hàng câu hỏi")
+          .fill("Choose a colour");
+        await btn("Dùng câu hỏi").click();
+        await page.getByText(/Đã thêm câu hỏi từ/).waitFor();
+        await audit("exam-bank");
+      },
       classes: async () => {
         await open("/classes");
         await page.getByRole("tab", { name: /Đã lưu trữ/ }).click();
@@ -2141,7 +2320,7 @@ try {
       const selected = process.argv.slice(2);
       if (!selected.length)
         selected.push(
-          ...Object.keys(groups).filter((key) => key !== "zeroPeriods"),
+          ...Object.keys(groups).filter((key) => !["zeroPeriods", "notebook", "bank"].includes(key)),
         );
       for (const key of selected.length ? selected : Object.keys(groups)) {
         assert(Object.hasOwn(groups, key), "Unknown screen group " + key);

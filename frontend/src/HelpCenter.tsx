@@ -347,8 +347,8 @@ export function HelpPanel({
   const currentTopic =
     section === "schedule"
       ? "timetable"
-      : section === "assign"
-        ? "assign"
+      : section === "assign" || section === "notebook"
+        ? section
         : topic;
   return (
     <Sheet open={open} onOpenChange={toggle}>
