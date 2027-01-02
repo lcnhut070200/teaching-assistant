@@ -1,7 +1,7 @@
 """Teacher-owned supplementary subjects and individually movable teaching periods."""
 
 from collections import defaultdict
-from datetime import timedelta
+from datetime import date, timedelta
 from secrets import token_urlsafe
 
 from django.db import transaction
@@ -161,14 +161,22 @@ def listing(year):
                 period=period,
             )
         )
-    starts = {w: teaching_monday(year, w) for w in range(1, 36)}
-    starts.update(
-        year.weeklydraft_set.filter(archived_empty=False).values_list("week", "monday")
+    starts, blocked, closed = availability(year)
+    archived = set(
+        SupplementPeriod.objects.filter(
+            lesson__subject__year=year,
+            roster__year=year,
+            roster__class_code=None,
+        ).values_list("lesson__subject_id", flat=True)
     )
+    for item in saved:
+        item["archivedSchedule"] = item["id"] in archived
     return JsonResponse(
         dict(
             subjects=saved,
             starts=starts,
+            blocked=blocked,
+            closed=closed,
             classes=sorted(year.targets),
             year=year.start,
             configured=bool(year.first_monday),
@@ -219,7 +227,22 @@ def place(year, subject, data):
         p.lesson_id: p
         for p in periods(year).filter(roster=roster, lesson__in=lessons.values())
     }
+    scope = data.get("scope", "all")
+    if scope not in ("all", "scheduled", "missing"):
+        raise ValueError("Chọn xếp tiết còn thiếu hoặc chỉnh lịch đã xếp.")
+    if scope != "all":
+        lessons = {
+            w: lesson
+            for w, lesson in lessons.items()
+            if (lesson.pk in existing) == (scope == "scheduled")
+        }
+    if not lessons:
+        raise ValueError(
+            "Không có tiết phù hợp. Chọn lại khoảng tuần hoặc tải lại lịch."
+        )
     if data["action"] == "remove":
+        if not existing or scope == "missing":
+            raise ValueError("Chưa có lịch để bỏ trong khoảng tuần này.")
         SupplementPeriod.objects.filter(
             pk__in=[p.pk for p in existing.values()]
         ).delete()
@@ -232,8 +255,13 @@ def place(year, subject, data):
     if first != last and data.get("week"):
         raise ValueError("Chỉ dời một bài mỗi lần.")
     for source, lesson in lessons.items():
-        week = number(data, "week") if data.get("week") else source
         item = existing.get(lesson.pk)
+        # A change of time must not move make-up lessons back to their original week.
+        week = (
+            number(data, "week")
+            if data.get("week")
+            else (item.week if item else source)
+        )
         if item and data.get("replace") != "1":
             raise ValueError(
                 f"Lớp {code} đã xếp bài tuần {source}. Chọn đổi lịch để thay thế."
@@ -244,51 +272,126 @@ def place(year, subject, data):
         item.save()
 
 
-def calendar_rows(year):
-    """Use the same effective Mondays as the report, including saved exceptions."""
-    index = week_index(year)
-    if not index:
-        return []
-    if not year.first_monday:
-        raise ValueError("Cần giữ ngày bắt đầu năm học khi đã xếp môn bổ sung.")
+def week_dates(year):
+    """Apply the same calendar overrides in the editor and at save time."""
     starts = defaultdict(set)
     for w, d in year.weeklydraft_set.filter(archived_empty=False).values_list(
         "week", "monday"
     ):
         starts[w].add(d)
-    holidays = list(
-        year.calendar_events.filter(
-            kind="holiday", confirmed=True, archived_roster=None
-        ).values_list("starts", "ends", "class_code")
-    )
-    result = []
     occupied = defaultdict(set)
     for n in range(1, 36):
-        for monday in starts[n] or {teaching_monday(year, n)}:
+        if not starts[n]:
+            starts[n].add(teaching_monday(year, n))
+        for monday in starts[n]:
             occupied[monday].add(n)
+    return {w: min(days) for w, days in starts.items() if 1 <= w <= 35}, {
+        w
+        for w, days in starts.items()
+        if len(days) != 1 or len(occupied[min(days)]) != 1
+    }
+
+
+def closures(year, starts, ambiguous):
+    closed = []
+    for w, monday in starts.items():
+        if w in ambiguous:
+            closed.append(
+                dict(
+                    start=monday,
+                    end=monday + timedelta(days=5),
+                    code="",
+                    reason=f"Ngày bắt đầu tuần {w} chưa thống nhất. Kiểm tra Xem trước báo giảng.",
+                    week=w,
+                )
+            )
+    for item in year.calendar.get("breaks", []):
+        closed.append(
+            dict(
+                start=date.fromisoformat(item["starts"]),
+                end=date.fromisoformat(item["ends"]),
+                code="",
+                reason="Kỳ nghỉ trong năm học",
+            )
+        )
+    for a, b, code, title in year.calendar_events.filter(
+        kind="holiday", confirmed=True, archived_roster=None
+    ).values_list("starts", "ends", "class_code", "title"):
+        closed.append(
+            dict(start=a, end=b or a, code=code, reason="Ngày nghỉ · " + title)
+        )
+    if year.first_monday:
+        closed.append(
+            dict(
+                start=date.min,
+                end=year.first_monday - timedelta(days=1),
+                code="",
+                reason="Chưa bắt đầu năm học",
+            )
+        )
+    closed.append(
+        dict(
+            start=date(year.start + 1, 8, 1),
+            end=date.max,
+            code="",
+            reason="Đã hết năm học",
+        )
+    )
+    return closed
+
+
+def availability(year):
+    """List teacher-wide conflicts, without sending notes or student data."""
+    from .teacher_schedule import occurrences, teaching_weeks
+
+    starts, ambiguous = week_dates(year)
+    closed = closures(year, starts, ambiguous)
+    blocked = {}
+    if year.first_monday:
+        for monday, entries in teaching_weeks(year).items():
+            for week, group in entries:
+                if week in ambiguous:
+                    continue
+                for grade in {int(c[0]) for c in year.targets}:
+                    for d, s, p, c in group.get(grade, year).schedule:
+                        if c in year.targets and int(c[0]) == grade:
+                            blocked[f"{week}/{d}/{s}/{p}"] = "Tiết dạy lớp " + c
+        weeks = {day: w for w, day in starts.items() if w not in ambiguous}
+        for row in occurrences(
+            year, date(year.start, 8, 1), date(year.start + 1, 7, 31)
+        ):
+            day = row["date"]
+            d = day.weekday()
+            week = weeks.get(day - timedelta(days=d))
+            if week:
+                for p in range(row["first"], row["last"] + 1):
+                    blocked[f"{week}/{d}/{row['session']}/{p}"] = row["title"]
+    return starts, blocked, closed
+
+
+def calendar_rows(year):
+    index = week_index(year)
+    if not index:
+        return []
+    if not year.first_monday:
+        raise ValueError("Cần giữ ngày bắt đầu năm học khi đã xếp môn bổ sung.")
+    starts, ambiguous = week_dates(year)
+    closed = closures(year, starts, ambiguous)
+    result = []
     for week, grades in index.items():
-        dates = starts[week] or {teaching_monday(year, week)}
-        if len(dates) != 1 or len(occupied[next(iter(dates))]) != 1:
-            raise ValueError(f"Hãy đồng bộ ngày bắt đầu tuần {week} giữa các khối.")
         for group in grades.values():
             for r in group:
                 d, s, p, c = r["slot"]
-                day = next(iter(dates)) + timedelta(days=d)
-                if (
-                    (year.first_monday and day < year.first_monday)
-                    or day.isoformat() >= f"{year.start + 1}-08-01"
-                    or any(
-                        b["starts"] <= day.isoformat() <= b["ends"]
-                        for b in year.calendar.get("breaks", [])
-                    )
-                    or any(
-                        a <= day <= (b or a) and code in ("", c, c[0])
-                        for a, b, code in holidays
-                    )
-                ):
-                    raise ValueError(
-                        f"{r['subject']} lớp {c} trùng ngày nghỉ {day:%d/%m}, tuần {week}. Hãy đổi hoặc bỏ tiết."
-                    )
+                day = starts[week] + timedelta(days=d)
+                for rule in closed:
+                    if (
+                        rule.get("week", week) == week
+                        and rule["start"] <= day <= rule["end"]
+                        and rule["code"] in ("", c, c[0])
+                    ):
+                        raise ValueError(
+                            f"Tuần {week}, lớp {c}, ngày {day:%d/%m/%Y} · {rule['reason']}. Hãy chọn ngày khác hoặc dạy bù."
+                        )
                 result.append(
                     dict(
                         date=day,

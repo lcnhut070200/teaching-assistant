@@ -23,6 +23,34 @@ export function uploadProblem({ ppct, plans, options }: Sources) {
     if (!options.planGrades || !options.planWeek || !options.title?.trim())
       return "Chọn khối, nhập tuần và tên bài cho giáo án này.";
   }
+  const used = new Set<number>();
+  for (const [key, value] of Object.entries(options)) {
+    if (!value || key === "title" || key.endsWith("Grades") || key === "single")
+      continue;
+    if (key === "planWeek" && options.single !== "1") continue;
+    const column = key.endsWith("Column");
+    const max = column ? 99 : key === "planWeek" ? 35 : 60;
+    if (!/^\d{1,2}$/.test(value) || Number(value) < 1 || Number(value) > max)
+      return (
+        (column
+          ? "Số cột PPCT"
+          : key === "planWeek"
+            ? "Tuần trong PPCT"
+            : "Thứ tự bài trong tuần") +
+        " phải là số nguyên từ 1 đến " +
+        max +
+        "."
+      );
+    if (column) {
+      if (used.has(Number(value)))
+        return (
+          "Cột " +
+          value +
+          " đang được chọn hai lần. Mỗi thông tin PPCT cần một cột riêng."
+        );
+      used.add(Number(value));
+    }
+  }
   return "";
 }
 
@@ -59,7 +87,12 @@ export function SupplementFiles({
           disabled={busy}
           {...(key === "title"
             ? { maxLength: 300 }
-            : { type: "number", min: 1, max, placeholder: "Tự động" })}
+            : {
+                type: "number",
+                min: 1,
+                max,
+                placeholder: key === "planWeek" ? "1–35" : "Tự động",
+              })}
           onChange={(e) => update(key, e.target.value)}
         />
       </div>
@@ -71,8 +104,8 @@ export function SupplementFiles({
       <div className="grid gap-1">
         <span className="font-medium">
           {chosen.length
-            ? "Áp dụng cho khối đã chọn"
-            : "Tự nhận diện khối từ tệp"}
+            ? "Chỉ lấy các khối đã chọn"
+            : "Chọn khối nếu tệp không ghi rõ"}
         </span>
         <div className="flex flex-wrap gap-x-4" role="group" aria-label={group}>
           {[1, 2, 3, 4, 5].map((g) => (
@@ -141,7 +174,12 @@ export function SupplementFiles({
           {!!ppct.length && (
             <>
               {grades("ppctGrades", "PPCT")}
-              <Disclosure title="Tùy chỉnh cột PPCT">
+              <Disclosure
+                title="Tùy chỉnh cột PPCT"
+                defaultOpen={Object.keys(options).some(
+                  (k) => k.endsWith("Column") || k === "ppctSequence",
+                )}
+              >
                 <p className="mb-3 text-muted-foreground">
                   Điền số cột từ trái sang phải, bắt đầu từ 1. Bỏ trống để tự
                   nhận diện.
@@ -178,7 +216,10 @@ export function SupplementFiles({
           {!!plans.length && (
             <>
               {grades("planGrades", "Giáo án")}
-              <Disclosure title="Tùy chỉnh giáo án">
+              <Disclosure
+                title="Tùy chỉnh giáo án"
+                defaultOpen={options.single === "1" || !!options.planSequence}
+              >
                 <div className="grid gap-3">
                   {field("planSequence", "Thứ tự bài trong tuần", 60)}
                   <Label className="min-h-9 cursor-pointer">

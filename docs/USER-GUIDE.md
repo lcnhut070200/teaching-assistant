@@ -202,8 +202,9 @@ Select the week beside the **Tiện ích** heading. Inside a tool, use **Tiện 
 2. Choose grades independently for each document type. The selection fills missing grades and filters explicitly marked grades. For example, save a shared curriculum for grades 1–3 and add plans for each grade as they arrive.
 3. The curriculum table needs a week and a lesson title. Use **Tùy chỉnh cột PPCT** to identify columns by number. Use text and tables without images or links. For a single lesson with unusual headings, use **Tùy chỉnh giáo án → Gán một bài** to set the grade, week and title.
 4. Select **Phân tích tài liệu**. Check the subject, grades, weeks and lesson order before **Lưu môn học**. Order starts at 1 in each file unless specified. Set explicit order for separate files covering the same grade and week. Review and confirm replacements.
-5. Select a class, **Bài trong tuần** if available, week range, weekday, session and period. Select **Xếp lịch** for each lesson and class. Only complete lessons are eligible. Schedule around holidays in separate ranges.
-6. Open **Lịch đã xếp của lớp**, select a lesson and change **Tuần thực dạy** and time for a make-up lesson. Confirm **Đổi lịch** or use **Bỏ lịch**. Word includes each scheduled lesson once per grade. Existing exports stay unchanged.
+5. Choose a class, lesson and **Một tuần** or **Nhiều tuần**. Check the suggested time and select **Xếp lịch**. Only complete lessons are eligible. Filling gaps preserves scheduled lessons.
+6. You may save a date outside the curriculum's suggested range. A conflict with a class, activity or day off blocks saving. Use **Dùng giờ này** to try a free slot or adjust the day, session or period. Review the selection before saving.
+7. Select **Chỉnh lịch** to change the time or **Bỏ lịch** to remove selected lessons. For a make-up lesson, open **Lịch đã xếp của lớp**, select a lesson and change **Tuần thực dạy**. Bulk time changes preserve make-up weeks. Word includes each scheduled lesson once per grade. Existing exports stay unchanged.
 
 ## 3.1. Schedule periods
 

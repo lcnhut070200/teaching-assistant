@@ -532,3 +532,72 @@ class SupplementTest(TestCase):
                 lines=["Giáo án - Khối 2", "Tuần 5–6", "Tên bài: Học", "Nội dung"]
             ),
         )
+
+    def test_fill_gaps_and_preserve_makeups_during_time_changes(self):
+        self.place(last=19, week=21, period=3)
+        self.place(revision=2, scope="missing")
+        first, second = SupplementPeriod.objects.order_by("lesson__week")
+        self.assertEqual(
+            (first.week, first.period, second.week, second.period), (21, 3, 20, 1)
+        )
+        self.place(400, revision=3, scope="missing")
+        self.place(400, revision=3, scope="missing", action="remove")
+        self.place(revision=3, scope="scheduled", replace=1, period=4)
+        self.assertEqual(
+            list(
+                SupplementPeriod.objects.order_by("lesson__week").values_list(
+                    "week", "period"
+                )
+            ),
+            [(21, 4), (20, 4)],
+        )
+        self.place(revision=4, action="remove", last=19, scope="scheduled")
+        self.place(revision=5, scope="scheduled", replace=1, period=5)
+        self.assertEqual(SupplementPeriod.objects.get().week, 20)
+        self.place(400, revision=6, scope="scheduled", last=19, replace=1)
+        self.place(400, revision=6, scope="other")
+        self.place(400, revision=6, action="remove", last=19)
+
+    def test_editor_conflicts_and_class_specific_holidays(self):
+        self.year.schedule = [[0, 0, 1, "1B"]]
+        self.year.save()
+        self.year.calendar_events.create(
+            kind="holiday",
+            class_code="1A",
+            title="Nghỉ riêng",
+            starts=date(2027, 1, 13),
+        )
+        self.year.activities.create(
+            starts=date(2027, 1, 12),
+            until=date(2027, 1, 19),
+            session=1,
+            first=2,
+            last=3,
+            kind="arts",
+            title="Sinh hoạt",
+            notes="riêng tư",
+        )
+        payload = self.client.get(self.path).json()
+        self.assertNotIn("riêng tư", str(payload))
+        self.assertIn("1B", payload["blocked"]["19/0/0/1"])
+        self.assertEqual(payload["blocked"]["20/1/1/3"], "Sinh hoạt")
+        holiday = next(x for x in payload["closed"] if x["code"] == "1A")
+        self.assertEqual(
+            (holiday["start"], holiday["end"]), ("2027-01-13", "2027-01-13")
+        )
+        self.place(400, day=0)
+        self.place(400, day=1, session=1, period=2)
+        self.assertIn("Nghỉ riêng", self.place(400)["error"])
+        self.assertFalse(SupplementPeriod.objects.exists())
+        self.place(code="1B")
+
+    def test_editor_rejects_ambiguous_weeks_before_save(self):
+        self.year.weeklydraft_set.create(
+            grade=1, week=19, monday=date(2027, 1, 18), schedule=[], targets={}
+        )
+        payload = self.client.get(self.path).json()
+        self.assertEqual(
+            {x.get("week") for x in payload["closed"] if x.get("week")}, {19, 20}
+        )
+        self.assertIn("tuần 19", self.place(400, last=19)["error"])
+        self.assertFalse(SupplementPeriod.objects.exists())

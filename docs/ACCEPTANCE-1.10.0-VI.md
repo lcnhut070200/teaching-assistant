@@ -50,3 +50,18 @@ Mặc định mỗi bộ đề tắt thưởng. Với đề đã bật, tính th
 - Ngưỡng mỗi tệp khớp với PPCT chính. Thử DOCX đúng 25 MB và vượt 1 byte cho cả PPCT và giáo án bằng API. Thử trên Chrome với tệp đúng ngưỡng, tệp vượt ngưỡng và tổng vượt 30 MB. Giới hạn mỗi lượt 10 tệp, tối đa 1 PPCT. Có thể chia thành nhiều lần lưu. Giữ kiểm tra an toàn đối với XML, tệp sau giải nén và macro.
 - Playwright kiểm tra ở 320, 375, 768 và 1366 px. Không tràn ngang khi tải lên, xem trước, xếp lịch và gán một bài. Thử thay riêng bài 2 sau khi xếp lịch, kiểm tra tuần thực dạy và cảnh báo lớp thiếu giáo án. Kiểm tra lại 85 bài thật ở chế độ xem trước trên máy chủ demo. Không lưu dữ liệu cá nhân vào bản demo.
 - Cập nhật trợ giúp, hướng dẫn tiếng Việt và tiếng Anh, ảnh minh họa dữ liệu giả cùng PDF 61 trang. Kiểm tra trang 19, 58 ảnh và không có trang trắng.
+
+### Rà soát thao tác và cảnh báo môn dạy bổ sung
+
+| Tình huống | Kết quả kiểm tra |
+| --- | --- |
+| Giáo viên đã xếp 34 tiết cho hai lớp, trong đó lớp 1B có 17 tiết khác ngày dự kiến | Hiện tổng toàn môn và lịch đã lưu theo lớp. Hiển thị ngày thực tế, ngày dự kiến và hướng dẫn giữ nguyên hoặc Chỉnh lịch. Chỉ hiện nút bỏ lịch khi chỉnh sửa. |
+| Xếp mới, xếp bù, đổi một hoặc nhiều tuần | Gợi ý giờ trống trên các tuần đã chọn. Xếp tiết còn thiếu giữ nguyên lịch cũ. Đổi giờ nhiều tuần giữ tuần dạy bù. Nếu hai bài dạy chung một tuần, hướng dẫn sửa từng bài. Thử hủy, xác nhận và tải lại. |
+| Trùng môn chính, hoạt động, môn bổ sung, ngày nghỉ riêng | Khóa nút lưu, nêu ngày và lý do, gợi ý giờ khả dụng khi có. Máy chủ kiểm tra lại khi lưu. Lịch lệch ngày dự kiến của PPCT vẫn cho lưu. |
+| PPCT thiếu khối, cột trùng, số cột và tuần ngoài phạm vi, tệp hỏng, quá dung lượng, môn trùng tên | Có hướng dẫn sửa. Khi trùng tên có thể chuyển sang cập nhật môn đã có và giữ các tệp đang chọn để phân tích lại. |
+| Thiếu một loại tài liệu, ghi đè, xóa môn | Nêu khối và tuần thiếu. Chỉ xếp bài đủ tài liệu. Thử cả hủy và xác nhận. Môn có lịch cần bỏ lịch trước. |
+| Chưa có lớp, chưa cấu hình năm học, danh sách môn trống, dữ liệu đã thay đổi | Giả lập phản hồi API trong Playwright, kiểm tra thông báo và thao tác tải lại. Máy chủ kiểm tra phiên bản khi cập nhật. |
+
+- Playwright trên Chrome ở 320, 375, 768, 1366 px với dữ liệu giả. Không tràn ngang. Axe không báo vi phạm ở sáu trạng thái đã quét gồm lịch đã lưu, chỉnh lịch, ngày nghỉ, tải tệp ban đầu, tùy chỉnh cột và môn trùng tên. Đây là kiểm tra tự động trên Chrome, chưa kiểm tra Safari và thiết bị thật.
+- PostgreSQL chạy 336 ca, 335 đạt và một ca bỏ qua vì thiếu mẫu Word tuần 15 khối 4. Chạy lại 30 ca môn bổ sung, thời khóa biểu và trợ giúp đạt 30/30. Kiểm tra TypeScript, Vite, Ruff và quy tắc UI đạt. Chạy thêm `node frontend/check-supplement-schedule.mjs` để kiểm tra ngày, gợi ý giờ trống, ngày nghỉ và trùng lịch.
+- Kiểm tra lại bản xem thử trên cổng 5190 bằng thao tác chỉ đọc dữ liệu môn học. Hướng dẫn trong ứng dụng, hai bản Markdown, ảnh minh họa và trang 19 của PDF đã cập nhật. Chưa triển khai production.
