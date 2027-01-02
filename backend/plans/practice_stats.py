@@ -9,7 +9,8 @@ from openpyxl import Workbook
 from .accounts import error
 from .models import PracticeAnswer, PracticeSet
 from .views import private
-from .notebook import best_result, reward, score_text
+from .bonus import best_result, reward
+from .notebook import score_text
 
 
 def workbook(data):
@@ -69,7 +70,7 @@ def practice_stats(request, year, start, practice_id):
             "code": pupil.student_code, "name": pupil.display_name, "attempts": len(own), "completed": bool(own),
             "first": scores[0] if own else None, "latest": scores[-1] if own else None,
             "best": score_text(best),
-            "bonus": reward(best) if own and item.bonus_enabled else None,
+            "bonus": reward(best, item.bonus_rules) if own and item.bonus_enabled else None,
             "change": round(scores[-1] - scores[0], 1) if own else None,
             "last": timezone.localtime(own[-1].submitted).strftime("%H:%M %d/%m/%Y") if own else None,
         })

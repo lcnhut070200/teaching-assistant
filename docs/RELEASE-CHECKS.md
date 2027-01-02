@@ -19,11 +19,11 @@ Run from the repository root with a local PostgreSQL server, a Python virtual en
 
 ## Upgrade from v1.9.0
 
-Use the [English release notes](RELEASE-1.10.0.md) for GitHub. Review the [class journal checks](ACCEPTANCE-1.10.0-VI.md). Back up the database and rehearse migrations 0042 through 0044 on an isolated copy. Apply all three migrations before switching application traffic. Existing practice sets default to bonuses off.
+Use the [English release notes](RELEASE-1.10.0.md) for GitHub. Review the [class journal checks](ACCEPTANCE-1.10.0-VI.md). Back up the database and rehearse migrations 0042 through 0045 on an isolated copy. Apply all four migrations before switching application traffic. Existing practice sets default to bonuses off.
 
 Run `node frontend/check-supplement-schedule.mjs` with Node 24 or later. Verify that two supplementary lessons for the same subject, grade and week can be scheduled independently and both appear in the weekly report. Exercise the journal, attendance and personal link on synthetic data. Run `cd frontend && node check-ui-sections.mjs notebook bank` in a fresh fixture.
 
-For rollback to v1.9.0, revert the application and leave the database schema in place. Reversing 0044 restores the one-lesson constraint and can fail when multiple lessons share a subject, grade and week. Reversing 0043 deletes supplementary lessons and schedules. Reversing 0042 deletes oral records and bonus settings. Daily infrastructure changes remain deferred.
+For rollback to v1.9.0, revert the application and leave the database schema in place. Reversing 0045 deletes custom scales and private presets. Reversing 0044 restores the one-lesson constraint and can fail when multiple lessons share a subject, grade and week. Reversing 0043 deletes supplementary lessons and schedules. Reversing 0042 deletes oral records and bonus settings. Daily infrastructure changes remain deferred.
 
 ## Upgrade from v1.8.3
 

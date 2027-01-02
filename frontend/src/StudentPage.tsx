@@ -1,3 +1,4 @@
+import { points, describeScale, type Scale } from "./bonusRules";
 import { Brand } from "./Brand";
 import { pageTabs } from "./components/layout/PageChrome";
 import { Section } from "./components/shared/Section";
@@ -102,6 +103,7 @@ type Assessment = {
 };
 type PracticeItem = {
   bonus?: number;
+  bonusRules?: Scale;
   id: number;
   title: string;
   instructions: string;
@@ -405,6 +407,12 @@ function PracticeCard({
             title={item.status === "expired" ? "Đã hết hạn" : "Bộ đề đã đóng"}
           />
         )}
+        {access.token && item.bonusRules && !review && (
+          <p className="text-sm rounded-lg bg-muted p-3">
+            <strong>Điểm cộng theo lượt tốt nhất /10</strong> ·{" "}
+            {describeScale(item.bonusRules)}
+          </p>
+        )}
         {!access.token ? (
           access.practiceFocus ? (
             item.status === "published" && (
@@ -423,7 +431,7 @@ function PracticeCard({
             >
               Đã hoàn thành {item.attempts} lượt luyện tập.
               {item.bonus != null && (
-                <p>Điểm cộng theo lượt tốt nhất · +{item.bonus}</p>
+                <p>Điểm cộng theo lượt tốt nhất · +{points(item.bonus)}</p>
               )}
             </Notice>
             <AttemptHistory questions={questions} history={item.history} />

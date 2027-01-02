@@ -72,7 +72,7 @@ GUIDES = {
         "Chọn Lớp học, mở lớp và chọn Sổ theo dõi. Kiểm tra ngày hoặc mở tiết học trên thời khóa biểu rồi chọn Gọi trả bài.",
         "Mở Điểm danh nhanh để ghi các em vắng hoặc có phép. Chọn Gọi ngẫu nhiên hoặc mở tên một em để gọi đích danh. Mỗi em được gọi một lần mỗi vòng. Mở Trình chiếu tên trước khi chia sẻ màn hình và dừng chia sẻ trước khi quay lại sổ.",
         "Nhập điểm và ghi chú nếu cần. Chọn Thuộc bài hoặc Chưa thuộc để lưu. Mở tên học sinh để xem lịch sử hoặc sửa lượt đã ghi.",
-        "Trong Ôn tập, mở bộ đề và chọn Bật điểm cộng. Lượt tốt nhất từ 5 đến dưới 8 được +1, từ 8 đến 10 được +2. Khi tiến bộ chỉ cộng phần tăng thêm. Tắt điểm cộng để loại bài này khỏi tổng.",
+        "Trong Ôn tập, mở bộ đề và chọn Bật điểm cộng. Mặc định, lượt tốt nhất từ 5 đến dưới 8 được +1, từ 8 đến 10 được +2. Chọn Chỉnh thang điểm để đổi mốc riêng cho lớp. Nếu đã có bài nộp, xem mức tăng hoặc giảm của từng em rồi chọn Áp dụng và tính lại. Tắt điểm cộng để loại bài khỏi tổng.",
         "Chọn Xuất Excel để tải sổ cả lớp. Tệp chứa ghi chú riêng của giáo viên, chỉ chia sẻ với người được phép.",
     ),
     "homeroom": guide(
@@ -126,6 +126,7 @@ GUIDES = {
         "Mở Ôn tập, tạo bộ đề mới và đặt tên.",
         "Nhập từ tệp, soạn trực tiếp hoặc chọn Ngân hàng câu hỏi để dùng lại câu trắc nghiệm. Kiểm tra từng đáp án và lưu nháp.",
         "Chọn lớp, kiểm tra hạn làm bài và chọn Cộng điểm ôn tập vào sổ theo dõi nếu cần rồi giao. Nhấn tên bộ đề. Trong Tiến độ ôn tập, chọn Thống kê để xem kết quả và những câu cần ôn lại.",
+        "Để tự đặt mức thưởng, chọn Thang điểm cộng → Tùy chỉnh. Nhập mốc và điểm cộng tăng dần. Mốc 0 thưởng cho mọi em đã nộp. Chọn Lưu làm mẫu, đặt tên rồi Lưu mẫu để dùng lại. Xóa mẫu không ảnh hưởng các bài đã giao.",
         "Lọc theo Cần hỗ trợ, Chưa nộp hoặc Tiến bộ. Chọn Tất cả để xem lại cả lớp. Xuất Excel cả lớp luôn tải đủ kết quả và thống kê câu hỏi.",
     ),
     "results": guide(

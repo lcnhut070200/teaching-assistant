@@ -339,7 +339,17 @@ class AssessmentAnswer(models.Model):
         ]
 
 
+class BonusPreset(models.Model):
+    teacher = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    name = models.CharField(max_length=60)
+    rules = models.JSONField()
+
+    class Meta:
+        unique_together = ("teacher", "name")
+
+
 class PracticeSet(models.Model):
+    bonus_rules = models.JSONField(null=True, blank=True)
     bonus_enabled = models.BooleanField(default=False, db_default=False)
     STATUS = [("draft", "Draft"), ("published", "Published"), ("closed", "Closed")]
     roster = models.ForeignKey(

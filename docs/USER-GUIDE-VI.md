@@ -501,7 +501,7 @@ Trong **Soạn câu hỏi**, mở **Ngân hàng câu hỏi**. Chọn năm học 
 
 **Điểm cộng cho bài về nhà**
 
-Mở tên bộ đề rồi chọn **Bật điểm cộng**. Mỗi đề mặc định tắt. Các lượt đã nộp cũng được tính. Mở **Thống kê** để xem từng em hoặc **Mở sổ theo dõi** để xem tổng cả lớp.
+Mỗi đề mặc định tắt điểm cộng. Khi giao đề hoặc chọn từ Kho đề, đánh dấu **Cộng điểm ôn tập vào sổ theo dõi**. Với đề đã giao, mở tên bộ đề rồi chọn **Bật điểm cộng**. Thang mặc định như sau.
 
 | Lượt tốt nhất quy về thang 10 | Điểm cộng của một bài |
 | --- | --- |
@@ -510,6 +510,13 @@ Mở tên bộ đề rồi chọn **Bật điểm cộng**. Mỗi đề mặc đ
 | Từ 8 đến 10 | +2 |
 
 Ví dụ, An làm ba lần được 6, 9 rồi 7. Lần đầu An nhận 1 điểm, lần hai nhận thêm 1, lần ba vẫn giữ tổng 2. Đóng đề vẫn giữ điểm. **Tắt điểm cộng** loại bài này khỏi tổng và giữ lịch sử. Học sinh xem điểm cộng của mình sau khi nộp bằng liên kết riêng. Điểm cộng được theo dõi riêng với điểm thi.
+
+**Đặt thang riêng cho từng bài**
+
+1. Khi giao bài, chọn **Thang điểm cộng → Tùy chỉnh**. Với đề đã giao, mở **Chỉnh thang điểm**. Nhập từng mốc trên thang 10 và số điểm cộng tương ứng. Hai cột phải tăng dần, tối đa hai chữ số thập phân. Ví dụ, từ 5 được +0,5 và từ 9 được +1,25. Mỗi em chỉ nhận mức cao nhất đạt được.
+2. Dùng **Thêm mức điểm** hoặc nút thùng rác. Muốn thưởng khi nộp bài, chỉ giữ một dòng từ 0. Bài chưa nộp không được cộng. Chọn **Khôi phục mặc định** để dùng lại hai mốc 5 và 8.
+3. Để dùng lại, chọn **Lưu làm mẫu**, nhập tên riêng rồi **Lưu mẫu**. Lần sau chọn mẫu trong **Thang điểm cộng**. Mẫu dùng riêng cho tài khoản của bạn. Xóa mẫu không ảnh hưởng bài đã giao. Khi giao nhiều lớp, mỗi lớp có thể chỉnh riêng.
+4. Chọn **Lưu và áp dụng** nếu chưa ai nộp. Nếu đã có lượt nộp, chọn **Xem thay đổi**, xem điểm trước và sau của từng em rồi chọn **Áp dụng và tính lại** hoặc **Hủy**. Khi có thay đổi mới, kiểm tra lại danh sách. Điểm gốc được giữ nguyên. Mở **Thống kê** hoặc **Mở sổ theo dõi** để đối chiếu.
 
 Trong **Ôn tập**, tìm theo tên hoặc lọc theo lớp và trạng thái. Mỗi học sinh được tính một lần cho mỗi đề đã làm. Tổng lượt ôn tính cả các lần làm lại.
 

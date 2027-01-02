@@ -144,12 +144,12 @@ class NotebookTests(TestCase):
         item.attempts.create(student=self.a, score=6, max_score=10, submitted=timezone.now())
         self.assertEqual(bonus(), 3)
         for enabled, expected in [(0, 1), (1, 3), (1, 3)]:
-            self.assertEqual(
-                self.client.post(
-                    self.base + "practice/", dict(id=self.item.pk, action="bonus", bonus=enabled)
-                ).status_code,
-                200,
-            )
+            body = dict(id=self.item.pk, action="bonus", bonus=enabled)
+            result = self.client.post(self.base + "practice/", body).json()
+            if "impact" in result:
+                body["confirmation"] = result["confirmation"]
+                result = self.client.post(self.base + "practice/", body).json()
+            self.assertIn("sets", result)
             self.assertEqual(bonus(), expected)
         for pupil, expected in [(None, None), (self.a, 2), (self.b, 0)]:
             response = Client().post(
@@ -244,3 +244,49 @@ class NotebookTests(TestCase):
         self.assertEqual(Client().get(path).status_code, 401)
         self.client.force_login(get_user_model().objects.create_user("second"))
         self.assertEqual(self.client.get(path).json()["questions"], [])
+
+    def test_custom_rewards_preview_recheck_and_export(self):
+        url = self.base + "practice/"
+        item = self.client.get(url).json()["sets"][0]
+        body = dict(id=self.item.pk, action="bonus", bonus=1, revision=item["bonusRevision"],
+                    bonusRules='[[0,"0,5"],[6,1.25],[10,3]]')
+        self.item.attempts.create(student=self.a, score=9, max_score=10, submitted=timezone.now())
+        self.item.attempts.create(student=self.a, score=10, max_score=10)
+        preview = self.client.post(url, body).json()
+        self.assertEqual([(x["before"], x["after"]) for x in preview["impact"]], [(2, 1.25)])
+        self.item.attempts.create(student=self.b, score=0, max_score=4, submitted=timezone.now())
+        body["confirmation"] = preview["confirmation"]
+        updated = self.client.post(url, body).json()
+        self.assertEqual(len(updated["impact"]), 2)
+        self.assertEqual([p["bonus"] for p in self.data()["students"]], [2, 0])
+        body["confirmation"] = updated["confirmation"]
+        self.assertIn("sets", self.client.post(url, body).json())
+        self.assertEqual(self.client.post(url, {**body, "bonus": 0}).status_code, 409)
+        self.assertEqual([p["bonus"] for p in self.data()["students"]], [1.25, 0.5])
+        self.assertEqual(self.item.attempts.filter(student=self.a, submitted__isnull=False).get().score, 9)
+        stats = self.base + f"practice/{self.item.pk}/stats/"
+        sheet = load_workbook(BytesIO(self.client.get(stats + "?download=1").content))["Tiến bộ"]
+        self.assertEqual({r[1]:r[9] for r in list(sheet.values)[1:]}, {"A":1.25, "B":0.5})
+        book = load_workbook(BytesIO(self.client.get(self.url + "&xlsx=1").content))
+        self.assertEqual(book["Tổng hợp"]["F2"].value, 1.25)
+        self.assertEqual(book["Ôn tập"]["G2"].value, 1.25)
+        pupil = Client().post("/api/practice-attempts/", dict(join="synthetic", token=credential(self.roster, self.a)))
+        self.assertEqual(pupil.json()["sets"][0]["bonus"], 1.25)
+        self.assertEqual(pupil.json()["sets"][0]["bonusRules"][0], [0, 0.5])
+        public = Client().post("/api/practice-attempts/", dict(join="synthetic")).json()["sets"][0]
+        self.assertNotIn("bonusRules", public)
+        self.assertNotIn("bonus", public)
+
+    def test_bonus_precision_and_completion(self):
+        self.item.bonus_rules = [[0, 0.1], [6.67, 1.5]]
+        self.item.save()
+        second = self.roster.practice_sets.create(
+            title="Second", status="closed", bonus_enabled=True, bonus_rules=[[0, 0.2]]
+        )
+        for practice in (self.item, second):
+            practice.attempts.create(student=self.a, score=2, max_score=3, submitted=timezone.now())
+            practice.attempts.create(student=self.b, score=1, max_score=1)
+        self.assertEqual([p["bonus"] for p in self.data()["students"]], [0.3, 0])
+        for score in [667, 0, 999]:
+            self.item.attempts.create(student=self.a, score=score, max_score=1000, submitted=timezone.now())
+            self.assertEqual(self.data()["students"][0]["bonus"], 1.7)

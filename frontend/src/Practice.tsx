@@ -16,7 +16,7 @@ import {
 import { LibraryHeader, LibraryFilters, LibraryEntry } from "./LibraryLayout";
 import { focusClassSettings } from "./routes";
 import { LibraryStats } from "./LibraryStats";
-import { BonusSettings, BonusOption } from "./PracticeBonus";
+import { BonusSettings, BonusOption, validBonus } from "./PracticeBonus";
 import { PracticeStats } from "./PracticeStats";
 import { PracticeActions } from "./PracticeActions";
 import {
@@ -92,6 +92,8 @@ function editable({
 }
 export type SetItem = {
   bonusEnabled?: boolean;
+  bonusRules?: import("./bonusRules").Scale;
+  bonusRevision?: string;
   sortTime: number;
   id: number;
   title: string;
@@ -419,11 +421,13 @@ export function Practice({
       return;
     }
     const body = content("create");
-    if (
-      mode === "practice" &&
-      new FormData(e.currentTarget as HTMLFormElement).get("bonus") === "1"
-    )
+    const form = e.currentTarget as HTMLFormElement;
+    const fields = new FormData(form);
+    if (mode === "practice" && fields.get("bonus") === "1") {
+      if (!validBonus(form)) return;
       body.set("bonus", "1");
+      body.set("bonusRules", String(fields.get("bonusRules") ?? ""));
+    }
     body.set("classes", JSON.stringify(selectedClasses));
     body.set(
       "dueAt",
@@ -587,7 +591,7 @@ export function Practice({
                 </Button>
               </div>
             </Section>
-            <BonusSettings base={base} item={item} />
+            <BonusSettings key={item.id} base={base} item={item} />
             <Section
               title="Nội dung câu hỏi ôn tập"
               icon={ListChecks}
@@ -883,13 +887,17 @@ export function Practice({
                         </Button>
                       </div>
                       <p className="text-sm text-muted-foreground">
-                        Bản nháp chỉ lưu nội dung đề. Lớp và hạn làm bài được áp
-                        dụng khi công bố.
+                        Bản nháp chỉ lưu nội dung đề. Lớp, điểm cộng và hạn làm
+                        bài được áp dụng khi công bố.
                       </p>
                       {classes.length > 0 && (
                         <Section title="Giao bài cho học sinh" icon={Send}>
                           {mode === "practice" && (
-                            <BonusOption key={deadlineKey} />
+                            <BonusOption
+                              key={deadlineKey}
+                              base={base}
+                              onEdit={() => setApproved(false)}
+                            />
                           )}
                           <div className="grid gap-2">
                             <DateTimeField

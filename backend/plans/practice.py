@@ -8,6 +8,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET
 from django.utils.dateparse import parse_datetime
 
+from . import bonus
 from .accounts import error
 from .assessments import clean, questions, rows, validate
 from .classroom import scope, selected
@@ -76,6 +77,8 @@ def publish(request, year, default_class, source=None):
             + ", ".join(sorted(missing))
             + "."
         )
+    enabled = practice_mode and request.POST.get("bonus") == "1"
+    rules = bonus.parse_rules(request.POST["bonusRules"]) if enabled and "bonusRules" in request.POST else None
     for roster in rosters:
         fields = dict(
             roster=roster,
@@ -85,7 +88,7 @@ def publish(request, year, default_class, source=None):
             status="published",
         )
         if practice_mode:
-            item = PracticeSet.objects.create(**fields, bonus_enabled=request.POST.get("bonus") == "1")
+            item = PracticeSet.objects.create(**fields, bonus_enabled=enabled, bonus_rules=rules)
             option_model = PracticeOption
         else:
             item = Assessment.objects.create(**fields, published=timezone.now())
@@ -164,6 +167,8 @@ def overview(items, mode, bank):
                 "status": status,
                 "mode": mode,
                 "bonusEnabled": mode == "practice" and item.bonus_enabled,
+                "bonusRules": (item.bonus_rules or bonus.DEFAULT_RULES) if mode == "practice" else None,
+                "bonusRevision": bonus.revision(item) if mode == "practice" else None,
                 "classCode": item.roster.class_code,
                 "dueAt": item.due_at.isoformat() if item.due_at else None,
                 "submitted": len(set(submitted)),
@@ -248,10 +253,9 @@ def practice(request, year, start):
             if not item:
                 return error("Không tìm thấy bộ đề.", 404)
             if action == "bonus":
-                if request.POST.get("bonus") not in ("0", "1"):
-                    raise ValueError("Kiểm tra cài đặt điểm cộng.")
-                item.bonus_enabled = request.POST["bonus"] == "1"
-                item.save(update_fields=["bonus_enabled"])
+                preview = bonus.change(request, item)
+                if preview is not None:
+                    return preview
             elif action == "rename":
                 title = clean(request.POST.get("title", ""), 200)
                 if not title:

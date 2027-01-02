@@ -1,4 +1,4 @@
-import { BonusOption } from "./PracticeBonus";
+import { BonusOption, validBonus } from "./PracticeBonus";
 import { Section } from "./components/shared/Section";
 import { ClipboardList } from "lucide-react";
 import { EmptyState } from "./components/shared/EmptyState";
@@ -172,7 +172,7 @@ export function AssignSet({
               className="grid gap-4"
               onSubmit={(e) => {
                 e.preventDefault();
-                if (assign.isPending) return;
+                if (assign.isPending || !validBonus(e.currentTarget)) return;
                 const body = new FormData(e.currentTarget);
                 body.set("action", "assign");
                 body.set("id", String(selected.id));
@@ -200,7 +200,7 @@ export function AssignSet({
                   </li>
                 ))}
               </ol>
-              {selected.mode === "practice" && <BonusOption />}
+              {selected.mode === "practice" && <BonusOption base={base} />}
               <DateTimeField
                 name="dueAt"
                 label="Hạn làm bài (tùy chọn, giờ Việt Nam)"

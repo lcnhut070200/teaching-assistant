@@ -287,3 +287,40 @@ class PracticeTest(TestCase):
         self.assertEqual(peer["history"][0]["score"], 2)
         public = self.visitor.post(self.endpoint, {"join": "join"}).json()["sets"][0]
         self.assertNotIn("history", public)
+
+    def test_bonus_presets_are_private_snapshots(self):
+        url = "/api/years/2026/bonus-presets/"
+        body = dict(action="save", name="Ôn   tập", bonusRules='[[0,"0,5"],[9,2]]')
+        self.assertEqual(self.visitor.get(url).status_code, 401)
+        preset = self.client.post(url, body).json()["presets"][0]
+        self.assertEqual(self.client.post(url, {**body, "name":"ôn tập"}).status_code, 400)
+        self.assertEqual(self.client.get(url.replace("2026","2027")).json()["presets"], [preset])
+        self.visitor.force_login(get_user_model().objects.create_user("other_teacher"))
+        self.assertEqual(self.visitor.get(url).json()["presets"], [])
+        delete = dict(action="delete", id=preset["id"])
+        self.assertEqual(self.visitor.post(url, delete).status_code, 404)
+        self.assertEqual(self.create(bonus=1,bonusRules=json.dumps(preset["rules"]),
+                                     classes='["4A","4B"]').status_code, 200)
+        self.assertEqual(self.client.post(url, delete).json()["presets"], [])
+        item = PracticeSet.objects.get(roster=self.roster)
+        self.assertEqual(item.bonus_rules, [[0,0.5],[9,2]])
+        change = dict(action="bonus", id=item.pk, bonus=1, bonusRules="[[5,3]]")
+        self.assertEqual(self.client.post(self.url.replace("4A","4B"),change).status_code,404)
+        self.assertEqual(self.visitor.post(self.url, change).status_code, 400)
+        self.assertEqual(self.client.post(self.url,change).status_code,200)
+        item.refresh_from_db()
+        self.assertEqual(item.bonus_rules, [[5,3]])
+        self.assertEqual(PracticeSet.objects.get(roster=self.other).bonus_rules, preset["rules"])
+
+    def test_invalid_bonus_does_not_publish(self):
+        for rules in ["not-json","[]","null","{}","[[1]]","[[true,1]]","[[1,0]]","[[-1,2]]",
+                      "[[11,5]]","[[2,1],[2,2]]","[[4,1],[5,1]]","[[2,1.001]]","[[1,NaN]]"]:
+            with self.subTest(rules=rules):
+                self.assertEqual(self.create(bonus=1,bonusRules=rules).status_code,400)
+        self.assertFalse(PracticeSet.objects.exists())
+
+    def test_assign_custom_rules_from_bank(self):
+        self.publish()
+        body = dict(action="assign", mode="practice", id=self.item.pk, bonus=1, bonusRules="[[0,0.25]]")
+        self.assertEqual(self.client.post(self.url.replace("4A","4B"),body).status_code,200)
+        self.assertEqual(PracticeSet.objects.get(roster=self.other).bonus_rules, [[0,0.25]])

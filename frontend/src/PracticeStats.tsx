@@ -1,3 +1,4 @@
+import { points } from "./bonusRules";
 import { Section } from "./components/shared/Section";
 import { ChartNoAxesColumn, ListChecks } from "lucide-react";
 import { EmptyState } from "./components/shared/EmptyState";
@@ -155,7 +156,7 @@ function Results({ stats }: { stats: Stats }) {
                     <TableCell>{x.best ?? "—"}</TableCell>
                     {stats.bonusEnabled && (
                       <TableCell>
-                        {x.bonus == null ? "—" : "+" + x.bonus}
+                        {x.bonus == null ? "—" : "+" + points(x.bonus)}
                       </TableCell>
                     )}
                     <TableCell>{progress(x)}</TableCell>
@@ -192,7 +193,7 @@ function Results({ stats }: { stats: Stats }) {
                           ? [
                               [
                                 "Điểm cộng",
-                                x.bonus == null ? "—" : "+" + x.bonus,
+                                x.bonus == null ? "—" : "+" + points(x.bonus),
                               ],
                             ]
                           : []),

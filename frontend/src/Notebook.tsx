@@ -1,3 +1,4 @@
+import { points } from "./bonusRules";
 import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -581,7 +582,7 @@ function DayBook({
                     : "Chưa trả bài"}
                 </span>
                 <Badge variant={s.bonus ? "default" : "outline"}>
-                  <Star aria-hidden />+{s.bonus} điểm
+                  <Star aria-hidden />+{points(s.bonus)} điểm
                 </Badge>
               </span>
             }
@@ -644,7 +645,7 @@ function DayBook({
                   )}
                 </div>
               ))}
-              <strong>Ôn tập · +{s.bonus} điểm</strong>
+              <strong>Ôn tập · +{points(s.bonus)} điểm</strong>
               {!s.practice.length && (
                 <p className="text-muted-foreground">Chưa nộp bài ôn tập.</p>
               )}
@@ -660,7 +661,7 @@ function DayBook({
                     Tốt nhất {p.best}/10 · {p.attempts} lượt ·{" "}
                     {p.points === null
                       ? "Không tính điểm cộng"
-                      : "+" + p.points + " điểm"}
+                      : "+" + points(p.points) + " điểm"}
                   </p>
                 </div>
               ))}

@@ -18,9 +18,20 @@ Nghiệm thu cục bộ ngày 02/01/2027 trên nhánh `release/v1.10.0` trong `.
 
 ## Cách tính thưởng
 
-Mặc định mỗi bộ đề tắt thưởng. Với đề đã bật, tính theo tỉ lệ điểm đạt được trên tổng điểm trước khi làm tròn. Lấy lượt nộp tốt nhất của từng em trong từng bộ đề. Dưới 5 được 0, từ 5 đến dưới 8 được 1, từ 8 được 2 trên thang 10. Dãy điểm 4 → 6 → 7,9 → 8 → 10 → 2 cho tổng thưởng lần lượt 0 → 1 → 1 → 2 → 2 → 2. Gửi lại cùng mã lượt làm bài không tạo lượt mới.
+Mặc định mỗi bộ đề tắt thưởng. Với đề đã bật, tính theo tỉ lệ điểm đạt được trên tổng điểm trước khi làm tròn. Lấy lượt nộp tốt nhất của từng em trong từng bộ đề. Với thang mặc định, dưới 5 được 0, từ 5 đến dưới 8 được 1, từ 8 được 2 trên thang 10. Dãy điểm 4 → 6 → 7,9 → 8 → 10 → 2 cho tổng thưởng lần lượt 0 → 1 → 1 → 2 → 2 → 2. Gửi lại cùng mã lượt làm bài không tạo lượt mới.
 
 Điểm thưởng được tính lại từ kết quả đã lưu. Không có giao dịch cộng lặp, không thay đổi điểm thi. Bài ôn có thể hiển thị đáp án và cho làm lại nên phần thưởng dùng để khuyến khích luyện tập. Điểm trả bài tùy chọn cũng được ghi riêng.
+
+## Thang điểm theo bài
+
+- Mỗi lớp nhận bản riêng. Mẫu gắn với tài khoản giáo viên và dùng được qua nhiều năm học. Xóa mẫu không đổi bài đã giao. Mốc 0 chỉ thưởng sau khi nộp. Kiểm tra ngưỡng 6,67 với kết quả 2/3 trước khi làm tròn.
+- Kiểm tra giao từ Kho đề, công bố nhiều lớp, thang sai thứ tự, quyền giáo viên khác, lượt tốt nhất, tổng điểm thập phân, hai bản Excel và liên kết riêng. Với lượt nộp mới làm đổi danh sách, hệ thống yêu cầu xác nhận lại. Chặn lưu đè khi thang điểm đã đổi trên thiết bị khác.
+- Playwright Chrome trên 320, 375, 768, 1366 px. Thử lưu mẫu, chọn lại và xóa, hủy và xác nhận thay đổi từ +2 thành +1,25. Đối chiếu trang thống kê, trang học sinh và thiết lập thưởng +0,5 khi nộp. Nhóm kiểm thử Django Ôn tập và Sổ theo dõi đạt 27/27.
+
+## Kiểm tra trước phát hành
+
+- Django với học liệu nội bộ và PostgreSQL tạm đạt 340/341. Ca thứ sáu của mẫu tuần 15 khối 4 thiếu tệp. Đo riêng năm khối cho tuần 14, xuất gộp mặc định mất 7,58 giây và theo mẫu mất 7,83 giây trên máy thử.
+- Bản sao mã hóa gồm 54 bảng và 17 tệp đã được kiểm tra khôi phục. Nâng thử cơ sở dữ liệu cô lập từ 0041 lên 0045 và đối chiếu số dòng trong từng bảng ứng dụng.
 
 ## Nghiệm thu
 
@@ -32,8 +43,8 @@ Mặc định mỗi bộ đề tắt thưởng. Với đề đã bật, tính th
 ## Giới hạn và bước tiếp theo
 
 - Các vòng gọi và điểm danh tách theo lớp và ngày. Hai tiết cùng lớp trong một ngày dùng chung các vòng gọi. Kết quả Vắng trong phần trả bài loại em khỏi các vòng còn lại của ngày đó. Điểm danh chính thức cần cập nhật riêng. Công cụ cũ trong Chủ nhiệm chỉ gọi tạm.
-- Sổ dành cho giáo viên theo dõi. Chưa có hệ số, quy đổi sang điểm chính thức hay tùy chỉnh mốc thưởng. Nên thử với giáo viên trước khi bổ sung mốc theo lớp, báo cáo theo học kỳ hoặc trò chơi.
-- Trước khi phát hành, sao lưu, chạy CI trên commit được duyệt và áp dụng migration 0042 đến 0044. Không chạy mã cũ chỉ hỗ trợ một bài trên dữ liệu có nhiều bài cùng tuần và khối. Đảo migration sẽ mất lượt trả bài và cài đặt thưởng. Chưa thử trên production.
+- Sổ dành cho giáo viên theo dõi. Chưa có hệ số hoặc quy đổi sang điểm chính thức.
+- Trước khi phát hành, sao lưu, chạy CI trên commit được duyệt và áp dụng migration 0042 đến 0045. Không chạy mã cũ chỉ hỗ trợ một bài trên dữ liệu có nhiều bài cùng tuần và khối. Đảo migration sẽ mất lượt trả bài và cài đặt thưởng. Chưa thử trên production.
 
 ## Môn dạy bổ sung
 

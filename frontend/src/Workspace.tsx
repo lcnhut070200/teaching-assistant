@@ -68,7 +68,6 @@ import { Choice } from "./Schedule";
 import { SubmissionOverview } from "./SubmissionOverview";
 import { StudentRosterManager } from "./StudentRosterManager";
 import { ExamLibrary } from "./ExamLibrary";
-import { Practice } from "./Practice";
 import { Homeroom } from "./Homeroom";
 import { ClassHub } from "./ClassHub";
 import { Utilities } from "./Utilities";
@@ -76,6 +75,7 @@ import { Card, CardContent } from "./components/ui/card";
 import { Assistant, type Conversation } from "./Assistant";
 import { QuickChat } from "./QuickChat";
 
+const Practice = lazy(() => import("./Practice"));
 const Library = lazy(async () => ({
   default: (await import("./Library")).Library,
 }));
@@ -1338,19 +1338,23 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
                 )
               )}
               {active === "practice" && (
-                <Practice
-                  initialCreate={params.get("open") === "import"}
-                  initialItem={
-                    params.get("open")?.startsWith("item-")
-                      ? params.get("open")!.slice(5)
-                      : ""
-                  }
-                  key={base + filterCode + examEntry}
-                  base={base}
-                  classes={assessmentClasses}
-                  initialClass={filterCode || undefined}
-                  onClassChange={filterClass}
-                />
+                <Suspense
+                  fallback={<PageState inline loading="Đang tải ôn tập…" />}
+                >
+                  <Practice
+                    initialCreate={params.get("open") === "import"}
+                    initialItem={
+                      params.get("open")?.startsWith("item-")
+                        ? params.get("open")!.slice(5)
+                        : ""
+                    }
+                    key={base + filterCode + examEntry}
+                    base={base}
+                    classes={assessmentClasses}
+                    initialClass={filterCode || undefined}
+                    onClassChange={filterClass}
+                  />
+                </Suspense>
               )}
               {active === "homeroom" && (
                 <Homeroom

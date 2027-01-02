@@ -5,7 +5,6 @@ import re
 import secrets
 from datetime import date
 from decimal import Decimal
-from fractions import Fraction
 from itertools import groupby
 
 from django.db import transaction
@@ -16,20 +15,11 @@ from openpyxl.cell import Cell
 from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 
 from .accounts import error
+from .bonus import best_result, reward
 from .classroom import scope, selected
 from .homeroom import save as save_attendance
 from .models import AssessmentAttempt, Homeroom, OralEntry, PracticeAttempt, StudentRoster
 from .views import private
-
-
-def best_result(attempts):
-    return max((Fraction(a.score, a.max_score) for a in attempts if a.max_score), default=None)
-
-
-def reward(best):
-    if best is None:
-        return 0
-    return 2 if best >= Fraction(4, 5) else int(best >= Fraction(1, 2))
 
 
 def score_text(value):
@@ -46,15 +36,15 @@ def enrich(roster, students):
             max_score__gt=0,
         )
         .select_related("practice")
-        .only("student_id", "score", "max_score", "practice__title", "practice__bonus_enabled")
+        .only("student_id", "score", "max_score", "practice__title", "practice__bonus_enabled", "practice__bonus_rules")
         .order_by("-practice_id", "student_id")
     )
     for (item_id, sid), group in groupby(attempts, lambda a: (a.practice_id, a.student_id)):
         rows = list(group)
         item = rows[0].practice
         best = best_result(rows)
-        points = reward(best) if item.bonus_enabled else None
-        students[sid]["bonus"] += points or 0
+        points = reward(best, item.bonus_rules) if item.bonus_enabled else None
+        students[sid]["bonus"] = round(students[sid]["bonus"] + (points or 0), 2)
         students[sid]["practice"].append(
             dict(
                 id=item_id,
