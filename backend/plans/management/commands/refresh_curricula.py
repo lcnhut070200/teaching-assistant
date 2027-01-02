@@ -2,14 +2,15 @@
 
 from django.core.management.base import BaseCommand
 
+from plans.word_materials import MATERIAL_MAX_BYTES
 from plans.models import Material
 from plans.report import identify
 
 
 def read_weeks(material):
     with material.source.open("rb") as stream:
-        contents = stream.read(25 * 1024 * 1024 + 1)
-    if len(contents) > 25 * 1024 * 1024:
+        contents = stream.read(MATERIAL_MAX_BYTES + 1)
+    if len(contents) > MATERIAL_MAX_BYTES:
         raise ValueError("PPCT vượt dung lượng cho phép.")
     return identify("ppct", contents, material.grade)[1]
 

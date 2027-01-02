@@ -13,6 +13,7 @@ from django.views.decorators.http import require_POST
 from .calendar_rules import assigned_slots
 from .chat_lookup import detail, exams, fold, roster_link, students
 from .help_center import GUIDES, help_reply, help_topic
+from .word_materials import MATERIAL_MAX_BYTES
 from .models import (
     AcademicYear,
     Homeroom,
@@ -1027,7 +1028,7 @@ def inspect_material(request, year, start):
     file = request.FILES.get("file")
     if (
         not file
-        or not 0 < file.size <= 25 * 1024 * 1024
+        or not 0 < file.size <= MATERIAL_MAX_BYTES
         or not file.name.lower().endswith((".pdf", ".docx"))
     ):
         raise ValueError("Chọn PDF hoặc DOCX tối đa 25 MB.")

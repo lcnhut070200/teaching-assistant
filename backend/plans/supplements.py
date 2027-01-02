@@ -10,7 +10,8 @@ from django.http import JsonResponse
 from .accounts import error
 from .models import AcademicYear, StudentRoster, SupplementLesson, SupplementPeriod
 from .school_calendar import teaching_monday
-from .supplement_word import clean, parse_documents
+from .supplement_import import parse_upload
+from .supplement_word import clean
 from .views import private
 
 
@@ -25,7 +26,19 @@ def periods(year):
 def week_index(year):
     if not hasattr(year, "_extra_index"):
         result = defaultdict(lambda: defaultdict(list))
-        for week, grade, code, day, session, period, pk, title, subject, source in (
+        for (
+            week,
+            grade,
+            code,
+            day,
+            session,
+            period,
+            pk,
+            title,
+            subject,
+            source,
+            sequence,
+        ) in (
             periods(year)
             .order_by("week", "day", "session", "period")
             .values_list(
@@ -39,15 +52,17 @@ def week_index(year):
                 "lesson__title",
                 "lesson__subject__name",
                 "lesson__week",
+                "lesson__sequence",
             )
         ):
             result[week][grade].append(
                 dict(
                     slot=[day, session, period, code],
                     lesson=pk,
-                    title=title,
+                    title=title if sequence == 1 else f"Bài {sequence} · {title}",
                     subject=subject,
                     sourceWeek=source,
+                    **({"sequence": sequence} if sequence != 1 else {}),
                 )
             )
         year._extra_index = result
@@ -63,8 +78,49 @@ def freeze(year, rows):
     return {str(key): value for key, value in bodies.items()}
 
 
-def lesson_info(item):
-    return {k: v for k, v in item.items() if k != "body"}
+LESSON_FIELDS = ("grade", "week", "sequence", "title", "kind", "theme", "dates")
+
+
+def prepare(subject, changes):
+    """Overlay only supplied fields. Never replace a scheduled lesson's identity."""
+    existing = {}
+    if subject:
+        for item in subject.lessons.values(*LESSON_FIELDS):
+            existing[item["week"], item["grade"], item["sequence"]] = item
+    preview = []
+    for (week, grade, seq), fields in changes.items():
+        old = existing.get((week, grade, seq), {})
+        row = dict(
+            week=week, grade=grade, sequence=seq, title="", kind="", theme="", dates=""
+        )
+        row.update(old)
+        row.update({key: value for key, value in fields.items() if key != "body"})
+        row["replace"] = [
+            name
+            for field, name in (("title", "giáo án"), ("theme", "PPCT"))
+            if field in fields and old.get(field)
+        ]
+        preview.append(row)
+    return preview
+
+
+def merge(subject, changes):
+    # Each batch only updates its own columns, preserving the other document.
+    batches = defaultdict(list)
+    for (week, grade, sequence), fields in changes.items():
+        batches[tuple(fields)].append(
+            SupplementLesson(
+                subject=subject, week=week, grade=grade, sequence=sequence, **fields
+            )
+        )
+    for fields, rows in batches.items():
+        SupplementLesson.objects.bulk_create(
+            rows,
+            update_conflicts=True,
+            unique_fields=["subject", "week", "grade", "sequence"],
+            update_fields=list(fields),
+            batch_size=100,
+        )
 
 
 def listing(year):
@@ -74,11 +130,11 @@ def listing(year):
         item.update(lessons=[], periods=[])
     for lesson in (
         SupplementLesson.objects.filter(subject__year=year)
-        .order_by("week", "grade")
-        .values("subject_id", "grade", "week", "title", "kind", "theme", "dates")
+        .order_by("week", "grade", "sequence")
+        .values("subject_id", *LESSON_FIELDS)
     ):
         by_id[lesson.pop("subject_id")]["lessons"].append(lesson)
-    for pk, sub, code, source, week, day, session, period in (
+    for pk, sub, code, source, sequence, week, day, session, period in (
         periods(year)
         .order_by("week", "day", "session", "period")
         .values_list(
@@ -86,6 +142,7 @@ def listing(year):
             "lesson__subject_id",
             "roster__class_code",
             "lesson__week",
+            "lesson__sequence",
             "week",
             "day",
             "session",
@@ -97,6 +154,7 @@ def listing(year):
                 id=pk,
                 code=code,
                 source=source,
+                sequence=sequence,
                 week=week,
                 day=day,
                 session=session,
@@ -116,23 +174,6 @@ def listing(year):
             configured=bool(year.first_monday),
         )
     )
-
-
-def parse_upload(request):
-    files = [request.FILES.get(key) for key in ("ppct", "plans")]
-    if any(
-        not f or not f.name.lower().endswith(".docx") or not 0 < f.size <= 12 * 1024**2
-        for f in files
-    ):
-        raise ValueError("Chọn PPCT và giáo án Word .docx, tối đa 12 MB mỗi tệp.")
-    try:
-        return parse_documents(*(f.read() for f in files))
-    except ValueError:
-        raise
-    except Exception:
-        raise ValueError(
-            "Không đọc được bảng hoặc tiêu đề. Kiểm tra hai tệp Word."
-        ) from None
 
 
 def number(data, key, low=1, high=35):
@@ -156,14 +197,21 @@ def place(year, subject, data):
     first, last = number(data, "first"), number(data, "last")
     if first > last:
         raise ValueError("Tuần kết thúc phải từ tuần bắt đầu trở đi.")
+    sequence = number(data, "sequence", high=60) if data.get("sequence") else 1
     lessons = {
         lesson.week: lesson
         for lesson in subject.lessons.filter(
-            grade=int(code[0]), week__range=(first, last)
-        ).only("week")
+            grade=int(code[0]), week__range=(first, last), sequence=sequence
+        )
+        .exclude(theme="")
+        .exclude(title="")
+        .exclude(body="")
+        .only("week")
     }
     if not lessons:
-        raise ValueError(f"Chưa có giáo án cho lớp {code} trong khoảng tuần này.")
+        raise ValueError(
+            f"Chưa đủ PPCT và giáo án cho lớp {code} trong khoảng tuần này."
+        )
     roster, _ = StudentRoster.objects.get_or_create(
         year=year, class_code=code, defaults={"join_code": token_urlsafe(24)}
     )
@@ -266,11 +314,7 @@ def subjects(request, year, start):
     data = request.POST
     action = data.get("action")
     if action in ("preview", "save"):
-        suggested, lessons = parse_upload(request)
-        if action == "preview":
-            return JsonResponse(
-                dict(name=suggested, lessons=list(map(lesson_info, lessons)))
-            )
+        suggested, changes = parse_upload(request)
     year = AcademicYear.objects.select_for_update().get(pk=year.pk)
     if year.archived:
         raise ValueError("Hãy khôi phục năm học trước khi sửa.")
@@ -279,10 +323,35 @@ def subjects(request, year, start):
         subject = year.supplements.filter(pk=number(data, "id", high=10**18)).first()
         if not subject or str(subject.revision) != data.get("revision"):
             return error("Dữ liệu môn học đã thay đổi. Hãy tải lại trang.", 409)
-        subject.revision += 1
-    if action == "save":
-        name = clean(data.get("name", "")) or suggested
-        if not name.isprintable() or len(name) > 100:
+        if action != "preview":
+            subject.revision += 1
+    if action in ("preview", "save"):
+        lessons = prepare(subject, changes)
+        if action == "preview":
+            return JsonResponse(
+                dict(
+                    name=subject.name if subject else suggested,
+                    lessons=lessons,
+                    revision=subject.revision if subject else None,
+                )
+            )
+        if any(row["replace"] for row in lessons) and data.get("confirmReplace") != "1":
+            raise ValueError(
+                "Hãy kiểm tra và xác nhận thay tài liệu trùng trước khi lưu."
+            )
+        if len(request.FILES) == 2 and data.get("allowPartial") != "1":
+            for lesson in sorted(lessons, key=lambda item: bool(item["theme"])):
+                w, g = lesson["week"], lesson["grade"]
+                if not lesson["theme"]:
+                    raise ValueError(
+                        f"PPCT không có tuần {w}, khối {g}. Có thể lưu riêng giáo án."
+                    )
+                if not lesson["title"]:
+                    raise ValueError(
+                        f"Thiếu giáo án tuần {w}, khối {g}. Có thể lưu riêng PPCT."
+                    )
+        name = clean(data.get("name", "")) or (subject.name if subject else suggested)
+        if not name or not name.isprintable() or len(name) > 100:
             raise ValueError("Tên môn cần từ 1 đến 100 ký tự.")
         if (
             year.supplements.filter(name__iexact=name)
@@ -291,23 +360,10 @@ def subjects(request, year, start):
         ):
             raise ValueError("Môn này đã có. Chọn cập nhật tài liệu trong môn đã lưu.")
         if subject:
-            keys = {(lesson["week"], lesson["grade"]) for lesson in lessons}
-            for old in subject.lessons.only("week", "grade"):
-                if (old.week, old.grade) not in keys:
-                    if old.periods.exists():
-                        raise ValueError(
-                            f"Tài liệu mới thiếu bài đã xếp tuần {old.week}, khối {old.grade}."
-                        )
-                    old.delete()
             subject.name = name
         else:
             subject = year.supplements.create(name=name)
-        SupplementLesson.objects.bulk_create(
-            [SupplementLesson(subject=subject, **lesson) for lesson in lessons],
-            update_conflicts=True,
-            unique_fields=["subject", "week", "grade"],
-            update_fields=["title", "kind", "theme", "dates", "body"],
-        )
+        merge(subject, changes)
     elif subject and action in ("place", "remove"):
         place(year, subject, data)
         from .teacher_schedule import validate_calendar

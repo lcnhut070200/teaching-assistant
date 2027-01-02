@@ -9,11 +9,19 @@ import { Input } from "./components/ui/input";
 import { Label } from "./components/ui/label";
 import { Section } from "./components/shared/Section";
 import { Disclosure } from "./components/shared/Disclosure";
-import { FileUploader } from "./components/shared/FileUploader";
+import { Checkbox } from "./components/ui/checkbox";
+import {
+  SupplementFiles,
+  emptySources,
+  uploadProblem,
+  type Sources,
+} from "./SupplementFiles";
 import { Notice } from "./Notice";
 import { toast } from "./components/ui/toast";
 
 type Lesson = {
+  sequence: number;
+  replace?: string[];
   week: number;
   grade: number;
   title: string;
@@ -21,11 +29,12 @@ type Lesson = {
   kind: string;
   dates: string;
 };
-type Book = { name: string; lessons: Lesson[] };
+type Book = { name: string; revision?: number; lessons: Lesson[] };
 type Period = {
   id: number;
   code: string;
   source: number;
+  sequence: number;
   week: number;
   day: number;
   session: number;
@@ -42,7 +51,7 @@ type Library = {
 type Submit = (
   action: string,
   fields: Record<string, string | number>,
-  files?: File[],
+  files?: Sources,
 ) => Promise<Book | undefined>;
 const weeks = Array.from({ length: 35 }, (_, i) => i + 1);
 function options(values: number[]) {
@@ -72,12 +81,50 @@ function dateOf(first: string, day: number) {
   });
 }
 
+function ready(row: Lesson) {
+  return !!row.theme && !!row.title;
+}
 function Contents({ book }: { book: Book }) {
-  const list = dates(book);
+  const [grade, filter] = useState<number>();
+  const visible = grade
+    ? book.lessons.filter((l) => l.grade === grade)
+    : book.lessons;
+  const list = [...new Set(visible.map((l) => l.week))];
   const [selected, choose] = useState(list[0]);
-  const current = book.lessons.filter((b) => b.week === selected);
+  const current = visible.filter((l) => l.week === selected);
+  const grades = [...new Set(book.lessons.map((l) => l.grade))].sort();
   return (
-    <div className="grid gap-3 text-sm">
+    <div className="grid min-w-0 gap-3 text-sm">
+      <div className="flex flex-wrap gap-2">
+        {grades.length > 1 && (
+          <Button
+            size="sm"
+            variant={!grade ? "default" : "outline"}
+            aria-pressed={!grade}
+            onClick={() => filter(undefined)}
+          >
+            Tất cả
+          </Button>
+        )}
+        {grades.map((g) => {
+          const group = book.lessons.filter((l) => l.grade === g);
+          const missing = group.find((l) => !ready(l));
+          return (
+            <Button
+              key={g}
+              size="sm"
+              variant={grade === g ? "default" : "outline"}
+              aria-pressed={grade === g}
+              onClick={() => {
+                filter(g);
+                choose((missing ?? group[0]).week);
+              }}
+            >
+              Khối {g} · {group.filter(ready).length}/{group.length}
+            </Button>
+          );
+        })}
+      </div>
       <div className="flex flex-wrap items-center gap-3">
         <Choice
           label="Xem bài theo tuần"
@@ -85,26 +132,38 @@ function Contents({ book }: { book: Book }) {
           value={list.indexOf(selected)}
           change={(i) => choose(list[i])}
         />
-        {current[0].dates && (
-          <span className="text-muted-foreground">
-            Dự kiến {current[0].dates}
-          </span>
-        )}
+        <span className="text-muted-foreground">
+          {current.filter(ready).length}/{current.length} bài đủ tài liệu
+        </span>
       </div>
       <ul className="divide-y">
         {current.map((b) => (
           <li
-            key={b.grade}
-            className="grid grid-cols-[auto_1fr] items-start gap-3 py-2"
+            key={b.grade + "-" + b.sequence}
+            className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-3 py-2"
           >
             <span className="rounded-md bg-muted px-2 py-1 text-xs font-semibold">
               Khối {b.grade}
             </span>
             <div>
-              <strong>{b.title}</strong>
+              <strong>
+                Bài {b.sequence} · {b.title || b.theme}
+              </strong>
               <p className="text-muted-foreground">
-                {b.kind} · {b.theme}
+                {[b.kind, b.title && b.theme, b.dates]
+                  .filter(Boolean)
+                  .join(" · ")}
               </p>
+              {!ready(b) && (
+                <p className="font-medium text-warning">
+                  {b.title ? "Thiếu PPCT" : "Thiếu giáo án"}
+                </p>
+              )}
+              {!!b.replace?.length && (
+                <p className="font-medium text-warning">
+                  Sẽ thay {b.replace.join(" và ")}
+                </p>
+              )}
             </div>
           </li>
         ))}
@@ -131,6 +190,14 @@ function Placement({
     new URLSearchParams(location.search).get("extraClass") ?? classes[0],
   );
   const code = classes.includes(selected) ? selected : classes[0];
+  const eligible = subject.lessons.filter(
+    (l) => l.grade === Number(code?.[0]) && ready(l),
+  );
+  const sequences = [...new Set(eligible.map((l) => l.sequence))].sort(
+    (a, b) => a - b,
+  );
+  const [picked, pick] = useState(1);
+  const sequence = sequences.includes(picked) ? picked : sequences[0];
   if (!data.configured || !code)
     return (
       <Notice
@@ -158,23 +225,45 @@ function Placement({
           label="Lớp dạy bổ sung"
           options={classes.map((c) => "Lớp " + c)}
           value={classes.indexOf(code)}
-          change={(i) => select(classes[i])}
+          change={(i) => {
+            select(classes[i]);
+            pick(1);
+          }}
         />
         <span className="text-sm text-muted-foreground">
           {subject.periods.filter((p) => p.code === code).length} tiết đã xếp
         </span>
       </div>
-      <ScheduleEditor
-        key={
-          code +
-          ":" +
-          subject.lessons
-            .filter((l) => l.grade === Number(code[0]))
-            .map((l) => l.week)
-            .join("-")
-        }
-        {...{ subject, data, submit, busy, code }}
-      />
+      {sequence ? (
+        <>
+          {(sequences.length > 1 || sequence > 1) && (
+            <div className="grid gap-1">
+              <span className="text-xs font-medium text-muted-foreground">
+                Bài trong tuần
+              </span>
+              <Choice
+                label="Bài trong tuần"
+                options={sequences.map((n) => "Bài " + n)}
+                value={sequences.indexOf(sequence)}
+                change={(i) => pick(sequences[i])}
+              />
+            </div>
+          )}
+          <ScheduleEditor
+            key={[
+              code,
+              sequence,
+              ...eligible.map((l) => l.week + "-" + l.sequence),
+            ].join(":")}
+            {...{ subject, data, submit, busy, code, sequence }}
+          />
+        </>
+      ) : (
+        <Notice tone="info" title={"Lớp " + code + " chưa có bài đủ tài liệu"}>
+          Chọn Cập nhật tài liệu để bổ sung PPCT hoặc giáo án cho khối {code[0]}
+          .
+        </Notice>
+      )}
     </div>
   );
 }
@@ -185,18 +274,27 @@ function ScheduleEditor({
   submit,
   busy,
   code,
+  sequence,
 }: {
+  sequence: number;
   subject: Subject;
   data: Library;
   submit: Submit;
   busy: boolean;
   code: string;
 }) {
-  const lessons = subject.lessons.filter((l) => l.grade === Number(code[0]));
+  const lessons = subject.lessons.filter(
+    (l) => l.grade === Number(code[0]) && l.sequence === sequence && ready(l),
+  );
   const list = lessons.map((l) => l.week);
   const [first, from] = useState(list[0]),
     [last, to] = useState(list[list.length - 1]);
-  const assigned = subject.periods.filter((p) => p.code === code);
+  const several = subject.lessons.some(
+    (l) => l.grade === Number(code[0]) && l.sequence > 1,
+  );
+  const assigned = subject.periods.filter(
+    (p) => p.code === code && p.sequence === sequence,
+  );
   const [day, setDay] = useState(assigned[0]?.day ?? 0),
     [session, setSession] = useState(assigned[0]?.session ?? 0),
     [period, setPeriod] = useState(assigned[0]?.period ?? 1);
@@ -233,6 +331,7 @@ function ScheduleEditor({
       id: subject.id,
       revision: subject.revision,
       code,
+      sequence,
       first,
       last,
       day,
@@ -294,6 +393,13 @@ function ScheduleEditor({
         <p className="font-semibold">
           {target} · {lesson.title}
         </p>
+        {count !== last - first + 1 && (
+          <p>
+            Chỉ xếp tuần{" "}
+            {list.filter((n) => n >= first && n <= last).join(", ")} có đủ tài
+            liệu.
+          </p>
+        )}
         {lesson.dates && <p>PPCT dự kiến {lesson.dates}</p>}
         <p className="mt-1 text-muted-foreground">
           Ngày dạy theo lịch năm học. Chọn cùng một tuần ở hai ô để đổi tiết
@@ -356,7 +462,12 @@ function ScheduleEditor({
       {!!assigned.length && (
         <Disclosure
           title={
-            "Lịch đã xếp của lớp " + code + " · " + assigned.length + " tiết"
+            "Lịch đã xếp của lớp " +
+            code +
+            (several ? " · Bài " + sequence : "") +
+            " · " +
+            assigned.length +
+            " tiết"
           }
         >
           <ul className="divide-y">
@@ -414,8 +525,8 @@ export function Supplements({
   const [editing, edit] = useState<number>(),
     [active, open] = useState<number>();
   const linkedSubject = new URLSearchParams(location.search).get("extraName");
-  const [ppct, setPPCT] = useState<File[]>([]),
-    [plans, setPlans] = useState<File[]>([]);
+  const [files, setFiles] = useState<Sources>(emptySources);
+  const [confirmed, confirm] = useState(false);
   const [preview, show] = useState<Book>(),
     [name, rename] = useState(""),
     [error, fail] = useState("");
@@ -427,8 +538,8 @@ export function Supplements({
   function reset(id?: number) {
     edit(id);
     show(undefined);
-    setPPCT([]);
-    setPlans([]);
+    setFiles(emptySources);
+    confirm(false);
     remove(false);
     fail("");
   }
@@ -440,8 +551,10 @@ export function Supplements({
       form.set("action", action);
       for (const [k, v] of Object.entries(fields)) form.set(k, String(v));
       if (files) {
-        form.set("ppct", files[0]);
-        form.set("plans", files[1]);
+        for (const [key, value] of Object.entries(files.options))
+          form.set(key, value);
+        files.ppct.forEach((f) => form.append("ppct", f));
+        files.plans.forEach((f) => form.append("plans", f));
       }
       const result = await api<Book & { id: number }>(path, form);
       if (action === "preview") {
@@ -479,65 +592,50 @@ export function Supplements({
     );
   if (!data) return <p role="status">Đang tải môn dạy bổ sung…</p>;
   const upload = editing !== undefined || !subject;
+  const issue = uploadProblem(files);
+  const replacing = preview?.lessons.filter((l) => l.replace?.length) ?? [];
+  const complete = preview?.lessons.filter(ready).length ?? 0;
+  const target: Record<string, number> =
+    editing && subject ? { id: editing, revision: subject.revision } : {};
+  const incomplete = subject?.lessons.filter((l) => !ready(l)).length ?? 0;
+  const updateButton = subject && (
+    <Button variant="outline" disabled={busy} onClick={() => reset(subject.id)}>
+      <Upload />
+      Cập nhật tài liệu
+    </Button>
+  );
   return (
     <Section icon={BookOpen} title="Môn dạy bổ sung">
       <div className="grid min-w-0 gap-4 text-sm wrap-anywhere">
         {upload ? (
           <>
-            <p>
-              {editing
-                ? "Cập nhật tài liệu cho " +
-                  subject?.name +
-                  ". Các tiết đã xếp sẽ dùng nội dung mới."
-                : "Tải một cặp tài liệu cho tất cả các khối. Sau khi kiểm tra nội dung, bạn có thể xếp lịch riêng cho từng lớp."}
-            </p>
             {!preview ? (
               <>
-                <Disclosure title="Cách chuẩn bị hai tệp Word">
-                  <p>
-                    PPCT cần bảng có các cột Tuần, Chủ đề trọng tâm, Khối. Ghi
-                    khối riêng hoặc khoảng như 1–5. Mỗi khối có một bài trong
-                    tuần.
-                  </p>
-                  <p className="my-2">
-                    Trong giáo án, bắt đầu mỗi bài bằng ba dòng như ví dụ sau,
-                    rồi thêm nội dung và bảng hoạt động.
-                  </p>
-                  <div className="rounded-lg bg-muted p-3">
-                    KẾ HOẠCH BÀI DẠY – LỚP 1<br />
-                    MÔN: ĐỌC THƯ VIỆN – TIẾT ĐỌC TO NGHE CHUNG (TUẦN 19)
-                    <br />
-                    Chủ đề: Cùng đọc sách với ông bà
-                  </div>
-                </Disclosure>
-                <div className="grid min-w-0 gap-3 md:grid-cols-2">
-                  <div className="grid min-w-0 content-start gap-2">
-                    <h3 className="font-semibold">1. Phân phối chương trình</h3>
-                    <FileUploader
-                      label="Phân phối chương trình bổ sung"
-                      extension=".docx"
-                      maxMB={12}
-                      files={ppct}
-                      onFilesChange={setPPCT}
-                      busy={busy}
-                    />
-                  </div>
-                  <div className="grid min-w-0 content-start gap-2">
-                    <h3 className="font-semibold">2. Giáo án</h3>
-                    <FileUploader
-                      label="Giáo án bổ sung"
-                      extension=".docx"
-                      maxMB={12}
-                      files={plans}
-                      onFilesChange={setPlans}
-                      busy={busy}
-                    />
-                  </div>
-                </div>
+                <p>
+                  {editing
+                    ? "Thêm tài liệu cho " +
+                      subject?.name +
+                      ". Các bài khác và lịch đã xếp sẽ được giữ nguyên."
+                    : "Chọn PPCT, giáo án hoặc cả hai. Bạn có thể bổ sung từng khối sau khi lưu."}{" "}
+                  Mỗi lần tối đa 10 tệp, tổng 30 MB.
+                </p>
+                <SupplementFiles
+                  sources={files}
+                  change={(next) => {
+                    setFiles(next);
+                    fail("");
+                  }}
+                  busy={busy}
+                />
+                {issue && <Notice title={issue} tone="info" />}
                 <div className="flex flex-wrap gap-2">
                   <Button
-                    disabled={!ppct.length || !plans.length || busy}
-                    onClick={() => submit("preview", {}, [ppct[0], plans[0]])}
+                    disabled={
+                      !(files.ppct.length || files.plans.length) ||
+                      busy ||
+                      !!issue
+                    }
+                    onClick={() => submit("preview", target, files)}
                   >
                     Phân tích tài liệu
                   </Button>
@@ -555,8 +653,17 @@ export function Supplements({
             ) : (
               <>
                 <Notice
-                  tone="success"
-                  title={"Đã ghép đủ " + preview.lessons.length + " giáo án"}
+                  tone={
+                    complete === preview.lessons.length ? "success" : "info"
+                  }
+                  title={
+                    complete === preview.lessons.length
+                      ? "Đã ghép đủ " + complete + " giáo án"
+                      : complete +
+                        "/" +
+                        preview.lessons.length +
+                        " bài đủ tài liệu. Có thể lưu và bổ sung sau."
+                  }
                 >
                   {summary(preview)}
                 </Notice>
@@ -568,19 +675,58 @@ export function Supplements({
                   onChange={(e) => rename(e.target.value)}
                 />
                 <Contents book={preview} />
+                {!!replacing.length && (
+                  <>
+                    <Notice
+                      tone="warning"
+                      title={
+                        "Sẽ thay tài liệu của " + replacing.length + " bài"
+                      }
+                    >
+                      {replacing
+                        .slice(0, 5)
+                        .map(
+                          (l) =>
+                            "Tuần " +
+                            l.week +
+                            " · Khối " +
+                            l.grade +
+                            " · Bài " +
+                            l.sequence +
+                            " (" +
+                            l.replace?.join(", ") +
+                            ")",
+                        )
+                        .join(" — ")}
+                      {replacing.length > 5 && " … Xem từng tuần để kiểm tra."}
+                    </Notice>
+                    <Label className="min-h-10 cursor-pointer leading-snug">
+                      <Checkbox
+                        checked={confirmed}
+                        onCheckedChange={(v) => confirm(v)}
+                        disabled={busy}
+                      />
+                      Tôi đồng ý thay tài liệu trùng và giữ lịch đã xếp
+                    </Label>
+                  </>
+                )}
                 <div className="flex flex-wrap gap-2">
                   <Button
-                    disabled={!name.trim() || busy}
+                    disabled={
+                      !name.trim() || busy || (!!replacing.length && !confirmed)
+                    }
                     onClick={() =>
                       submit(
                         "save",
                         {
                           name,
-                          ...(editing && subject
-                            ? { id: editing, revision: subject.revision }
+                          allowPartial: 1,
+                          confirmReplace: confirmed ? 1 : 0,
+                          ...(editing
+                            ? { id: editing, revision: preview.revision! }
                             : {}),
                         },
-                        [ppct[0], plans[0]],
+                        files,
                       )
                     }
                   >
@@ -589,7 +735,11 @@ export function Supplements({
                   <Button
                     variant="outline"
                     disabled={busy}
-                    onClick={() => show(undefined)}
+                    onClick={() => {
+                      show(undefined);
+                      confirm(false);
+                      fail("");
+                    }}
                   >
                     Chọn lại tệp
                   </Button>
@@ -611,16 +761,20 @@ export function Supplements({
                 }}
                 disabled={busy}
               />
-              <Button
-                variant="outline"
-                disabled={busy}
-                onClick={() => reset(0)}
-              >
-                <Plus />
-                Thêm môn
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                {updateButton}
+                <Button
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => reset(0)}
+                >
+                  <Plus />
+                  Thêm môn
+                </Button>
+              </div>
             </div>
             <Disclosure
+              defaultOpen={!!incomplete}
               key={subject.id + "-" + subject.revision}
               title={
                 summary(subject) +
@@ -631,14 +785,6 @@ export function Supplements({
             >
               <Contents book={subject} />
               <div className="mt-2 flex flex-wrap gap-2">
-                <Button
-                  variant="outline"
-                  disabled={busy}
-                  onClick={() => reset(subject.id)}
-                >
-                  <Upload />
-                  Cập nhật tài liệu
-                </Button>
                 {!subject.periods.length && (
                   <Button
                     variant="destructive"

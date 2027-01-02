@@ -131,7 +131,7 @@ class SupplementTest(TestCase):
         self.assertIn("1B", doc.tables[1]._tbl.xml)
         self.assertNotIn('w:type="page"', text)
         self.assertIn("Duyệt của Tổ trưởng", doc.tables[-1]._tbl.xml)
-        self.place(action="save", revision=4, **fixture(title="Mới"))
+        self.place(action="save", revision=4, confirmReplace=1, **fixture(title="Mới"))
         self.assertFalse(
             self.client.get(self.week + "exports/?grade=1").json()["items"][0][
                 "current"
@@ -298,3 +298,237 @@ class SupplementTest(TestCase):
         self.place(action="remove", revision=2)
         self.place(action="delete", revision=3)
         self.assertFalse(self.year.supplements.exists())
+
+    def upload(self, rows=None, lines=None, size=None):
+        from zipfile import ZipFile
+
+        doc = Document()
+        if rows:
+            table = doc.add_table(rows=0, cols=len(rows[0]))
+            for row in rows:
+                for cell, value in zip(table.add_row().cells, row):
+                    cell.text = value
+        for text in lines or []:
+            doc.add_paragraph(text)
+        stream = BytesIO()
+        doc.save(stream)
+        if size:
+            # A valid, uncompressed attachment changes only the archive size.
+            with ZipFile(stream, "a") as archive:
+                path = "payload.bin"
+                archive.writestr(
+                    path, bytes(size - len(stream.getvalue()) - 76 - 2 * len(path))
+                )
+            self.assertEqual(len(stream.getvalue()), size)
+        return SimpleUploadedFile("data.docx", stream.getvalue())
+
+    def send(self, status=200, **fields):
+        r = self.client.post(self.path, dict(action="save", allowPartial=1) | fields)
+        self.assertEqual(r.status_code, status, r.content[:300])
+        return r.json()
+
+    def test_shared_plans_separate_curricula_then_multiple_periods(self):
+        def plans():
+            return self.upload(
+                lines=[
+                    "GIAO AN – Lop 1, 2",
+                    "TUAN: 19",
+                    "Ten bai: Lá cây",
+                    "Tìm hiểu lá cây",
+                    "Giáo án - Khối 1",
+                    "Tuần thứ 19",
+                    "Tên bài học – Hoa",
+                    "Thu thập hoa",
+                ]
+            )
+
+        pk = self.send(name="Tự nhiên", plans=plans())["id"]
+        sub = self.year.supplements.get(pk=pk)
+        self.place(400, id=pk, last=19)
+        self.assertFalse(sub.lessons.exclude(theme="").exists())
+
+        def pp():
+            return self.upload(
+                rows=[
+                    ["Bảng phân phối", ""],
+                    [" TEN BAI DAY ", " TUẦN HỌC "],
+                    ["Cây", "Tuần 19"],
+                    ["Hoa", ""],
+                ]
+            )
+
+        self.send(400, id=pk, revision=1, ppct=pp())
+        preview = self.send(
+            id=pk, revision=1, action="preview", ppct=pp(), ppctGrades="1"
+        )
+        self.assertEqual(
+            [(x["title"], x["sequence"], x["replace"]) for x in preview["lessons"]],
+            [("Lá cây", 1, []), ("Hoa", 2, [])],
+        )
+        self.assertFalse(sub.lessons.exclude(theme="").exists())
+        self.send(id=pk, revision=1, ppct=pp(), ppctGrades="1")
+        self.assertEqual(sub.lessons.get(grade=2).theme, "")
+        self.place(400, id=pk, revision=2, last=19, code="2A")
+        self.place(id=pk, revision=2, last=19)
+        self.place(400, id=pk, revision=3, last=19, sequence=2)
+        self.place(id=pk, revision=3, last=19, sequence=2, period=2)
+        self.place(id=pk, revision=4, last=19, code="1B", sequence=2, period=3)
+        response = self.client.post(
+            self.week + "exports/?grade=1", dict(mode="default")
+        )
+        self.assertEqual(response.status_code, 202)
+        job = Export.objects.get()
+        self.assertFalse(job.error)
+        text = Document(job.result)._element.body.xml
+        for content in ["Tìm hiểu lá cây", "Thu thập hoa"]:
+            self.assertEqual(text.count(content), 1)
+        self.place(id=pk, revision=5, last=19, sequence=2, week=21, replace=1)
+        self.place(id=pk, revision=6, last=19, sequence=2, action="remove")
+        self.assertEqual(
+            list(
+                SupplementPeriod.objects.order_by("pk").values_list(
+                    "lesson__sequence", "roster__class_code"
+                )
+            ),
+            [(1, "1A"), (2, "1B")],
+        )
+
+    def test_scope_manual_and_confirmed_replacement(self):
+        def pp():
+            return self.upload(
+                rows=[
+                    ["Phân tổ", "Chương", "Lịch trình", "Số tiết"],
+                    ["1–3", "Mới", "19", "2"],
+                ]
+            )
+
+        changes = dict(
+            id=self.subject,
+            ppctGrades="1, 3",
+            weekColumn=3,
+            themeColumn=2,
+            gradeColumn=1,
+        )
+        self.place()
+        old = self.year.supplements.get().lessons.get(week=19, grade=1)
+        preview = self.send(action="preview", revision=2, **changes, ppct=pp())
+        self.assertEqual(
+            [x["replace"] for x in preview["lessons"]], [["PPCT"], [], [], []]
+        )
+        self.send(400, revision=2, **changes, ppct=pp())
+        self.send(409, revision=1, confirmReplace=1, **changes, ppct=pp())
+        self.send(revision=2, confirmReplace=1, **changes, ppct=pp())
+        previous = old.body
+        old.refresh_from_db()
+        self.assertEqual(
+            (old.theme, old.body, old.periods.count()), ("Mới", previous, 1)
+        )
+        self.assertEqual(old.subject.lessons.get(week=19, grade=2).theme, "Gia đình")
+        self.assertEqual(old.subject.lessons.count(), 7)
+        opts = dict(
+            id=self.subject,
+            revision=3,
+            planWeek=19,
+            planSequence=2,
+            single=1,
+            title="Đọc sách",
+        )
+        self.send(400, **opts, plans=self.upload(lines=["Hoạt động"]))
+        self.send(
+            **opts, planGrades="1", plans=self.upload(rows=[["Hướng dẫn", "Thực hành"]])
+        )
+        self.assertEqual(
+            old.subject.lessons.get(week=19, grade=1, sequence=2).title, "Đọc sách"
+        )
+        self.assertFalse(old.subject.lessons.get(week=19, grade=3, sequence=2).title)
+
+    def test_shared_curriculum_multiple_plan_files_and_week_ranges(self):
+        table = [
+            ["Tuần", "Khối lớp", "Nội dung"],
+            ["7", "1,3", "Bài chung"],
+            ["8", "2", "Bài riêng"],
+        ]
+        self.send(400, allowPartial=0, ppct=self.upload(rows=table))
+        pk = self.send(name="Kĩ năng", allowPartial=0, ppct=self.upload(rows=table))[
+            "id"
+        ]
+
+        def lesson(g, w):
+            return self.upload(
+                lines=[f"Tuần {w} – Khối {g}", f"Chủ đề: Khối {g}", "Thực hành"]
+            )
+
+        self.send(400, id=pk, revision=1, plans=[lesson(1, 7), lesson(1, 7)])
+        self.send(id=pk, revision=1, plans=[lesson(1, 7), lesson(3, 7), lesson(2, 8)])
+        self.assertEqual(
+            self.year.supplements.get(pk=pk).lessons.exclude(body="").count(), 3
+        )
+        self.send(400, action="preview", ppct=self.upload(rows=table), ppctGrades="5")
+        self.send(400, action="preview", plans=lesson(6, 7), planGrades="1")
+
+    def test_individual_material_size_limit(self):
+        size = 25 * 1024**2
+        for field, kwargs in (
+            ("ppct", dict(rows=[["Week", "Grade", "Title"], ["7", "1", "Nhạc"]])),
+            ("plans", dict(lines=["Week 7 - Grade 1", "Title: Nhạc", "Hoạt động"])),
+        ):
+            self.send(action="preview", **{field: self.upload(size=size, **kwargs)})
+            self.assertIn(
+                "25 MB",
+                self.send(
+                    400,
+                    action="preview",
+                    **{field: self.upload(size=size + 1, **kwargs)},
+                )["error"],
+            )
+        self.assertIn(
+            "30 MB",
+            self.send(
+                400,
+                action="preview",
+                ppct=self.upload(size=size),
+                plans=self.upload(size=6 * 1024**2),
+            )["error"],
+        )
+
+    def test_explicit_order_reversed_lessons_and_shared_heading(self):
+        def plan():
+            return self.upload(
+                lines=[
+                    "Giáo án - Khối 2",
+                    "Môn học: Kĩ năng",
+                    "Tuần 5",
+                    "Thứ tự trong tuần: 2",
+                    "Tên bài: Sau",
+                    "Thảo luận",
+                    "Tuần 5",
+                    "Bài trong tuần: 1",
+                    "Tên bài: Trước",
+                    "Giới thiệu",
+                    "Tuần 6",
+                    "Thứ tự trong tuần: 1",
+                    "Tên bài: Cuối",
+                    "Tổng kết",
+                ]
+            )
+
+        rows = [
+            ["Tuần", "Tên bài", "Thứ tự trong tuần"],
+            ["5", "Một", "1"],
+            ["5", "Hai", "2"],
+            ["6", "Ba", "1"],
+        ]
+        data = self.send(
+            action="preview", ppct=self.upload(rows=rows), ppctGrades="2", plans=plan()
+        )
+        self.assertEqual(
+            [(r["title"], r["theme"], r["grade"]) for r in data["lessons"]],
+            [("Trước", "Một", 2), ("Sau", "Hai", 2), ("Cuối", "Ba", 2)],
+        )
+        self.send(
+            400,
+            action="preview",
+            plans=self.upload(
+                lines=["Giáo án - Khối 2", "Tuần 5–6", "Tên bài: Học", "Nội dung"]
+            ),
+        )

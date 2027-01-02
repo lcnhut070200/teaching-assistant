@@ -33,11 +33,20 @@ Mặc định mỗi bộ đề tắt thưởng. Với đề đã bật, tính th
 
 - Các vòng gọi và điểm danh tách theo lớp và ngày. Hai tiết cùng lớp trong một ngày dùng chung các vòng gọi. Kết quả Vắng trong phần trả bài loại em khỏi các vòng còn lại của ngày đó. Điểm danh chính thức cần cập nhật riêng. Công cụ cũ trong Chủ nhiệm chỉ gọi tạm.
 - Sổ dành cho giáo viên theo dõi. Chưa có hệ số, quy đổi sang điểm chính thức hay tùy chỉnh mốc thưởng. Nên thử với giáo viên trước khi bổ sung mốc theo lớp, báo cáo theo học kỳ hoặc trò chơi.
-- Trước khi phát hành, sao lưu, chạy CI trên commit được duyệt và áp dụng migration 0042, 0043. Quay lui phiên bản ứng dụng có thể giữ schema mới. Đảo migration sẽ mất lượt trả bài và cài đặt thưởng. Chưa thử trên production.
+- Trước khi phát hành, sao lưu, chạy CI trên commit được duyệt và áp dụng migration 0042 đến 0044. Không chạy mã cũ chỉ hỗ trợ một bài trên dữ liệu có nhiều bài cùng tuần và khối. Đảo migration sẽ mất lượt trả bài và cài đặt thưởng. Chưa thử trên production.
 
 ## Môn dạy bổ sung
 
 - Đối chiếu 17 tuần, 5 khối, 85 giáo án Thư viện. Thử xuất 34 báo giảng chỉ dạy Thư viện và 34 báo giảng ghép với Tiếng Anh cho 7 lớp bằng cả hai mẫu. Đã mở lại DOCX và kiểm tra bảng lịch, tên bài, số bản giáo án và vùng ký cuối tệp. Chưa xác nhận phân trang bằng Microsoft Word.
 - Playwright trên Chrome kiểm tra nhập hai tệp, xem bài, xếp lịch ở 320, 375, 768 và 1366 px. Kiểm tra trùng lịch, dạy bù, tải Word gộp và ZIP hai khối, từ thời khóa biểu về đúng lớp trong môn bổ sung. Tài liệu mẫu cá nhân nằm ngoài Git.
-- PostgreSQL chạy 328 ca, 326 đạt và 2 bỏ qua. Kiểm tra hiệu năng 5 khối chạy riêng đạt. Thiếu mẫu tuần 15 khối 4 để chạy ca còn lại. Các ca mới kiểm tra cô lập giáo viên, lịch sau lưu trữ lớp, ngày nghỉ, lịch lặp, báo giảng đã lưu và thay giáo án.
+- PostgreSQL chạy 333 ca với kiểm tra hiệu năng 5 khối, 332 đạt và 1 bỏ qua. Thiếu mẫu tuần 15 khối 4 để chạy ca còn lại. Các ca mới kiểm tra cô lập giáo viên, lịch sau lưu trữ lớp, ngày nghỉ, lịch lặp, báo giảng đã lưu và thay giáo án.
 - Nội dung phát hành bằng tiếng Anh tại [Release notes](RELEASE-1.10.0.md). Đảo migration 0043 làm mất môn bổ sung, nội dung bài và lịch của môn.
+
+
+### Nhập tài liệu theo khối và thứ tự bài
+
+- Nâng dữ liệu thử từ 0043 lên 0044. Cả 85 bài cũ nhận thứ tự 1. Giữ lịch của hai lớp và kiểm tra đổi tiết, dạy bù, xuất gộp. Nếu đã có nhiều bài cùng tuần cho một khối, cần phục hồi bản sao trước nâng cấp để quay về ràng buộc duy nhất cũ.
+- Thử PPCT trước, giáo án trước, PPCT chung với giáo án riêng, giáo án chung với PPCT riêng, nhiều tệp và hai bài cùng tuần, thứ tự đảo ngược, cột tự chọn và gán một bài. Chặn dữ liệu trùng, thiếu khối, thay tài liệu chưa xác nhận và cập nhật từ phiên cũ. Giữ khóa bài và lịch cũ. Chạy lại 15 ca môn bổ sung và trợ giúp sau chỉnh sửa cuối, đạt 15/15.
+- Ngưỡng mỗi tệp khớp với PPCT chính. Thử DOCX đúng 25 MB và vượt 1 byte cho cả PPCT và giáo án bằng API. Thử trên Chrome với tệp đúng ngưỡng, tệp vượt ngưỡng và tổng vượt 30 MB. Giới hạn mỗi lượt 10 tệp, tối đa 1 PPCT. Có thể chia thành nhiều lần lưu. Giữ kiểm tra an toàn đối với XML, tệp sau giải nén và macro.
+- Playwright kiểm tra ở 320, 375, 768 và 1366 px. Không tràn ngang khi tải lên, xem trước, xếp lịch và gán một bài. Thử thay riêng bài 2 sau khi xếp lịch, kiểm tra tuần thực dạy và cảnh báo lớp thiếu giáo án. Kiểm tra lại 85 bài thật ở chế độ xem trước trên máy chủ demo. Không lưu dữ liệu cá nhân vào bản demo.
+- Cập nhật trợ giúp, hướng dẫn tiếng Việt và tiếng Anh, ảnh minh họa dữ liệu giả cùng PDF 61 trang. Kiểm tra trang 19, 58 ảnh và không có trang trắng.

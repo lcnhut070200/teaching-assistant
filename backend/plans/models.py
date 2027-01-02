@@ -718,6 +718,7 @@ class SupplementLesson(models.Model):
     subject = models.ForeignKey(Supplement, on_delete=models.CASCADE, related_name="lessons")
     week = models.PositiveSmallIntegerField()
     grade = models.PositiveSmallIntegerField()
+    sequence = models.PositiveSmallIntegerField(default=1)
     theme = models.TextField()
     dates = models.CharField(max_length=80)
     title = models.TextField()
@@ -725,7 +726,7 @@ class SupplementLesson(models.Model):
     body = models.TextField()
 
     class Meta:
-        unique_together = ("subject", "week", "grade")
+        unique_together = ("subject", "week", "grade", "sequence")
 
 
 class SupplementPeriod(models.Model):

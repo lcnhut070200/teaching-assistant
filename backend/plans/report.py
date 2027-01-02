@@ -1009,7 +1009,7 @@ def render_week(year, reports, template=None, *, combined=True):
             d, session, number, cls = item["slot"]
             last_day = max(last_day,d)
             slots.append((DAYS[d], ["Sáng","Chiều"][session],str(number),cls,item))
-            key = (item["subject"],g,item["sourceWeek"])
+            key = (item["subject"], g, item["sourceWeek"], item.get("sequence", 1))
             supplements[key] = draft["supplementBodies"][str(item["lesson"])]
         activities.extend(draft.get("activities", []))
         last_day = max([last_day] + [row[0] for row in draft["schedule"]])

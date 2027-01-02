@@ -198,12 +198,12 @@ Select the week beside the **Tiện ích** heading. Inside a tool, use **Tiện 
 
 ![Scheduling a supplementary subject](user-guide/screenshots/supplementary.png)
 
-1. Open **Tiện ích → PPCT và giáo án → Môn dạy bổ sung**. Select **Thêm môn** if another subject exists. Upload the curriculum and lesson plans as two DOCX files up to 12 MB each. One pair can cover several grades.
-2. Include **Tuần**, **Chủ đề trọng tâm** and **Khối** in the curriculum table. Use a grade or a range such as 1–5. Each grade has one lesson per listed week. Follow the headings in **Cách chuẩn bị hai tệp Word** and use plain text and tables without images or links.
-3. Select **Phân tích tài liệu**, review matches and select **Lưu môn học**. Correct missing or duplicate week and grade pairs in the documents before retrying.
-4. Select a class, week range, weekday, session and period. Check dates against the school calendar and select **Xếp lịch**. Schedule around holidays in separate ranges. Repeat for each class.
-5. Open the scheduled lessons, pick a single source week and change **Tuần thực dạy** to teach it later. Confirm **Đổi lịch** or use **Bỏ lịch** to remove selected weeks. Expand the lesson count to replace materials.
-6. Check the home or class timetable. Word includes scheduled lessons once per grade, including weeks with only supplementary lessons. Existing downloads remain unchanged.
+1. Open **Tiện ích → PPCT và giáo án → Môn dạy bổ sung**. Use **Thêm môn** for a new subject or **Cập nhật tài liệu** for an existing one. Upload a curriculum, lesson plans or both. Each batch accepts up to 10 DOCX files, 25 MB per file and 30 MB in total. Save larger batches in separate steps.
+2. Choose grades independently for each document type. The selection fills missing grades and filters explicitly marked grades. For example, save a shared curriculum for grades 1–3 and add plans for each grade as they arrive.
+3. The curriculum table needs a week and a lesson title. Use **Tùy chỉnh cột PPCT** to identify columns by number. Use text and tables without images or links. For a single lesson with unusual headings, use **Tùy chỉnh giáo án → Gán một bài** to set the grade, week and title.
+4. Select **Phân tích tài liệu**. Check the subject, grades, weeks and lesson order before **Lưu môn học**. Order starts at 1 in each file unless specified. Set explicit order for separate files covering the same grade and week. Review and confirm replacements.
+5. Select a class, **Bài trong tuần** if available, week range, weekday, session and period. Select **Xếp lịch** for each lesson and class. Only complete lessons are eligible. Schedule around holidays in separate ranges.
+6. Open **Lịch đã xếp của lớp**, select a lesson and change **Tuần thực dạy** and time for a make-up lesson. Confirm **Đổi lịch** or use **Bỏ lịch**. Word includes each scheduled lesson once per grade. Existing exports stay unchanged.
 
 ## 3.1. Schedule periods
 

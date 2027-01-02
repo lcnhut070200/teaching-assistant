@@ -84,7 +84,8 @@ GUIDES = {
     "files": guide(
         "Tải PPCT và giáo án", TEACH, "05-materials", "ppct|phân phối chương trình|giáo án|tài liệu|mẫu word|thư viện|môn dạy bổ sung|unit|starter|review|fun time", "Mở thư viện tài liệu",
         "Trong Tiện ích, mở PPCT và giáo án rồi chọn đúng khối.",
-        "Với Đọc thư viện, mở Môn dạy bổ sung, tải cặp tệp Word cho tất cả các khối và chọn Phân tích tài liệu. Soát bài theo tuần, lưu môn rồi chọn lớp, tuần, thứ, buổi và tiết. Lịch này độc lập với môn chính.",
+        "Trong Môn dạy bổ sung, tải PPCT hoặc giáo án chung hay riêng theo khối (DOCX, 25 MB/tệp, tối đa 10 tệp và 30 MB/lần). Nếu thiếu khối, chọn khối dưới từng ô. Dùng Tùy chỉnh cột PPCT hoặc Gán một bài nếu mẫu khác.",
+        "Chọn Phân tích tài liệu, soát khối, tuần và thứ tự bài rồi Lưu môn học. Dùng Cập nhật tài liệu để thêm bài hoặc xác nhận thay phần trùng. Chỉ xếp bài đủ PPCT và giáo án. Chọn lớp, Bài trong tuần nếu có, khoảng tuần, thứ, buổi và tiết.",
         "Để dạy bù, mở lịch đã xếp của lớp và chọn bài tuần cần đổi. Chọn Tuần thực dạy, giờ mới và xác nhận. Để nghỉ hoặc kết thúc sớm, chọn khoảng bài rồi Bỏ lịch. Word tự kèm giáo án của các tiết đã xếp.",
         "Chọn Phân phối chương trình để tải PPCT. Mở Giáo án để xem bài còn thiếu theo tuần và cả năm. Unit nhận Word hoặc PDF có lớp chữ. Với Starter, Review và Fun time, tải tệp Word (.docx) đủ các tiết của một bài. Starter khối 3–5 cần đủ A, B, C khớp tên bài trong PPCT. Tiết làm quen đầu năm chỉ hiện trên lịch.",
         "Khối 1–2 tải riêng Fun time (2 tiết) và Review (3 tiết). Khối 3 tải một tệp gộp Review và Fun time. Khối 4–5 tải Review gồm cả tiết mở rộng. Kiểm tra tên bài và số tiết trước khi xuất. Các lớp cùng khối dùng chung tài liệu. Mẫu Word của trường là tùy chọn.",

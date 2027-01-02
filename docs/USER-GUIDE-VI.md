@@ -224,12 +224,12 @@ Chọn tuần cạnh tiêu đề **Tiện ích**. Khi mở một công cụ, ch�
 
 ![Xếp lịch môn bổ sung](user-guide/screenshots/supplementary.png)
 
-1. Trong **Tiện ích → PPCT và giáo án → Môn dạy bổ sung**, chọn hai tệp Word, tối đa 12 MB mỗi tệp. Có thể tải chung các khối. Nếu đã có môn, chọn **Thêm môn**.
-2. Bảng PPCT cần các cột **Tuần**, **Chủ đề trọng tâm** và **Khối**. Ghi một khối hoặc khoảng 1–5. Mỗi khối có một bài trong tuần. Xem **Cách chuẩn bị hai tệp Word** để đặt tiêu đề giáo án. Dùng văn bản và bảng, bỏ hình và liên kết.
-3. Chọn **Phân tích tài liệu**, kiểm tra từng tuần và **Lưu môn học**. Nếu có bài thiếu hoặc trùng, sửa đúng tuần và khối rồi chọn lại tệp.
-4. Chọn lớp, khoảng tuần, thứ, buổi và tiết. Kiểm tra ngày thực tế theo lịch trường rồi chọn **Xếp lịch**. Nếu gặp ngày nghỉ, xếp riêng các khoảng trước và sau ngày nghỉ. Mỗi lớp cần lịch riêng.
-5. Để dạy bù, mở **Lịch đã xếp của lớp**, chọn một bài, đổi **Tuần thực dạy** và giờ rồi xác nhận **Đổi lịch**. Chọn **Bỏ lịch** để nghỉ hoặc kết thúc sớm. Chỉ các bài trong khoảng đã chọn bị ảnh hưởng.
-6. Xem lịch ở Trang chủ, lớp học hoặc Xem trước. Word chỉ kèm bài có lịch, mỗi bài một lần cho các lớp cùng khối. Có thể xuất tuần chỉ dạy môn bổ sung. Mở dòng tổng số bài để **Cập nhật tài liệu**. Các tệp đã xuất giữ nguyên.
+1. Mở **Tiện ích → PPCT và giáo án → Môn dạy bổ sung**. Chọn **Thêm môn** hoặc **Cập nhật tài liệu**. Tải PPCT, giáo án hoặc cả hai. Mỗi lần tối đa 10 tệp DOCX, 25 MB/tệp và 30 MB tổng cộng. Tệp lớn có thể lưu lần lượt vào cùng môn.
+2. Chọn khối riêng cho PPCT và giáo án khi tệp thiếu khối hoặc bạn chỉ muốn lấy một nhóm. Ví dụ, tải PPCT chung khối 1–3 rồi thêm giáo án khối 1 trước. Khối 2 và 3 có thể bổ sung sau.
+3. PPCT cần bảng có tuần và tên bài. Mở **Tùy chỉnh cột PPCT** để nhập số cột khi tiêu đề khác. Giáo án dùng văn bản và bảng, bỏ ảnh và liên kết. Nếu tệp chỉ có một bài, dùng **Tùy chỉnh giáo án → Gán một bài** để tự nhập khối, tuần và tên.
+4. Chọn **Phân tích tài liệu**, kiểm tra tên môn, khối, tuần và thứ tự bài rồi **Lưu môn học**. Mỗi tệp tính thứ tự từ 1 nếu không ghi rõ. Khi hai tệp cùng tuần, cùng khối, chỉ định thứ tự nếu cần. Kiểm tra và xác nhận trước khi thay phần trùng.
+5. Chỉ bài đủ PPCT và giáo án mới xếp được. Chọn lớp, **Bài trong tuần** nếu có, khoảng tuần, thứ, buổi, tiết và **Xếp lịch**. Xếp riêng từng bài và từng lớp. Tách khoảng tuần nếu gặp ngày nghỉ.
+6. Để dạy bù, mở **Lịch đã xếp của lớp**, chọn bài rồi đổi **Tuần thực dạy** và giờ. Xác nhận **Đổi lịch** hoặc chọn **Bỏ lịch**. Word kèm mỗi bài đã xếp một lần cho các lớp cùng khối. Bản đã xuất giữ nguyên.
 
 ## 3.1. Xếp thời khóa biểu
 

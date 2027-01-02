@@ -14,6 +14,9 @@ from docx.text.paragraph import Paragraph
 from .curriculum import curriculum_rows
 
 
+MATERIAL_MAX_BYTES = 25 * 1024 * 1024
+
+
 def open_word(content):
     with ZipFile(BytesIO(content)) as archive:
         names = archive.namelist()
@@ -28,7 +31,7 @@ def open_word(content):
     return Document(BytesIO(content))
 
 
-def rows(table):
+def rows(table, *, repeat_merged=False):
     # Word repeats the same cell for each occupied grid slot in a merge.
     previous = {}
     if len(table.columns) > 100 or len(table.rows) * len(table.columns) > 50000:
@@ -41,7 +44,7 @@ def rows(table):
         for column, cell in enumerate(cells):
             repeated = column and cells[column - 1]._tc is cell._tc
             # A merged Unit label in column 3 applies to each separate period.
-            continued = previous.get(column) is cell._tc and column != 2
+            continued = not repeat_merged and previous.get(column) is cell._tc and column != 2
             result.append("" if repeated or continued else cell.text.strip())
         previous = {i: c._tc for i, c in enumerate(cells)}
         yield result

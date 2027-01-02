@@ -29,6 +29,7 @@ from .calendar_rules import (
 )
 from .class_archives import archive_class, archive_list
 from .curriculum import CurriculumGradeError
+from .word_materials import MATERIAL_MAX_BYTES
 from .models import AcademicYear, Export, Homeroom, Material, StudentRoster, Submission, WeeklyDraft
 from .report import identify
 from .review_materials import ReviewError, review_sequence_conflict, pack_name, starter_matches
@@ -701,7 +702,7 @@ def materials(request, year, start):
         kind not in ("template", "ppct", "unit")
         or not upload
         or not upload.name.lower().endswith(allowed)
-        or not 0 < upload.size <= 25 * 1024 * 1024
+        or not 0 < upload.size <= MATERIAL_MAX_BYTES
     ):
         return error("Kiểm tra loại tệp và dung lượng tối đa 25 MB.")
     ext = ".docx" if upload.name.lower().endswith(".docx") else ".pdf"
