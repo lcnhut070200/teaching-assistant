@@ -2,6 +2,8 @@
 
 This runbook applies to the production MVP using Cloud Run, Neon PostgreSQL, Cloudflare R2, and Google Secret Manager. It is an operational procedure, not a substitute for provider documentation.
 
+For encrypted v1.8.3 archives, follow the [offline restore drill and activation checklist](OPERATIONS-1.8.3-VI.md). The daily job is pending validation and activation. Keep manual backups until the first independent restore succeeds.
+
 ## Proposed backup targets
 
 These manual tools do not schedule backups or encrypt archives. Use an encrypted volume.

@@ -27,6 +27,7 @@ DATABASES = {"default": {
     "USER": os.getenv("POSTGRES_USER", ""),
     "PASSWORD": os.getenv("POSTGRES_PASSWORD", ""),
 }}
+EXPORT_METRICS = os.getenv("EXPORT_METRICS") == "1"
 EXPORT_INLINE = os.getenv("EXPORT_INLINE") == "1"
 CLOUD_RUN_APP = os.getenv("CLOUD_RUN_APP") == "1"
 ADMIN_PROXY_SECRET = os.environ.get("ADMIN_PROXY_SECRET", "")

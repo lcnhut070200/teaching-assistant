@@ -32,6 +32,11 @@ storybook-static/
 !backend/.dockerignore
 !frontend/.dockerignore
 !/.dockerignore
+!/deploy/ops/Dockerfile.dockerignore
+*.tfstate*
+*.tfvars*
+.terraform/
+*.aes
 
 /internal-docs/
 /.neon
@@ -45,3 +50,5 @@ storybook-static/
 /deploy/lenlop/Library/
 /.release-local/
 /.worktrees/
+
+/.drill-*/

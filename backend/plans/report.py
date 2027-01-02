@@ -687,13 +687,15 @@ def styled_heading(doc, sample, text):
     return paragraph
 
 
-def lesson_pages(doc, info, slots, sources, grade, page_break=True, school=None, index=0):
+def lesson_pages(doc, info, slots, sources, grade, parsed, page_break=True, school=None, index=0):
     pack_lesson = len(info) > 7
     num, u, l, lo, hi, period = info[:6]
     word = None
     if pack_lesson:
         key, period = info[7]["key"], info[7]["period"]
-        pack = review_sections(open_word(sources[key]), grade)
+        if key not in parsed:
+            parsed[key] = review_sections(open_word(sources[key]), grade)
+        pack = parsed[key]
         if not pack or pack[0] != key or not 1 <= period <= len(pack[1]):
             raise TemplateError("Giáo án Starter, Review hoặc Fun time không khớp PPCT.")
         if key == "starter" and not starter_matches({"week": [info]}, pack[2]):
@@ -703,7 +705,9 @@ def lesson_pages(doc, info, slots, sources, grade, page_break=True, school=None,
         if key == "starter":
             title += " · " + info[6].split(" · ", 1)[1]
     elif sources[u].startswith(b"PK\x03\x04"):
-        unit, title, word = word_lessons(open_word(sources[u]), grade)
+        if u not in parsed:
+            parsed[u] = word_lessons(open_word(sources[u]), grade)
+        unit, title, word = parsed[u]
         if unit != u:
             raise ValueError("Giáo án không khớp với PPCT.")
     else:
@@ -718,7 +722,9 @@ def lesson_pages(doc, info, slots, sources, grade, page_break=True, school=None,
                 if activities != list(range(lo, hi + 1)):
                     raise ValueError("Cấu trúc giáo án không phù hợp.")
             else:
-                unit, title, starts = lesson_index(source, grade)
+                if u not in parsed:
+                    parsed[u] = lesson_index(source, grade)
+                unit, title, starts = parsed[u]
                 if unit != u:
                     raise ValueError("Giáo án không khớp với PPCT.")
     styles = school["styles"].get(grade, {}) if school else {}
@@ -761,17 +767,18 @@ def lesson_pages(doc, info, slots, sources, grade, page_break=True, school=None,
             True,
             9,
         )
-    if word is not None and isinstance(word[period - 1][0], Paragraph) and re.fullmatch(
-        r"\(\d+ minutes\)", word[period - 1][0].text.strip()
-    ):
-        duration = word[period - 1].pop(0)
-        write(doc.add_paragraph(), duration.text.strip(), 12, False, True)
+    if word is not None:
+        blocks = word[period - 1]
+        if blocks and isinstance(blocks[0], Paragraph) and re.fullmatch(
+            r"\(\d+ minutes\)", blocks[0].text.strip()
+        ):
+            write(doc.add_paragraph(), blocks[0].text.strip(), 12, False, True)
+            blocks = blocks[1:]
     if "gap" in styles:
         gap = doc.add_paragraph()
         if styles["gap"]._p.pPr is not None:
             gap._p.append(deepcopy(styles["gap"]._p.pPr))
     if word is not None:
-        blocks = word[period - 1]
         if school and grade == 3 and school["omit_board"]:
             for index, block in enumerate(blocks):
                 if isinstance(block, Paragraph) and block.text.strip().upper() == "BOARD PRESENTATION":
@@ -1040,8 +1047,11 @@ def render_week(year, reports, template=None, *, combined=True):
             heading.paragraph_format.page_break_before = True
             heading.paragraph_format.keep_with_next = True
         table_start = len(doc.tables)
+        # Unit numbers repeat across grades. Never share parsed teaching
+        # materials across grades or requests.
+        parsed = {}
         for index, item in enumerate(plan):
-            lesson_pages(doc, item, rows, sources, g, index=index,
+            lesson_pages(doc, item, rows, sources, g, parsed, index=index,
                          page_break=index != 0 or not (template or combined),
                          school=dict(school, split_resources=index == 0 and school["split_resources"]) if template else None)
         if template:

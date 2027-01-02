@@ -77,6 +77,21 @@ class InlineBenchmark(TransactionTestCase):
                 self.assertIn(response.status_code, (200, 201, 202), response.content)
                 jobs.append(response.json()["id"])
             elapsed = perf_counter() - start
+            combined_start = perf_counter()
+            combined = self.client.post(self.base + "weeks/14/archive/", {
+                "format": "weekly", "mode": mode, "grades": json.dumps(sorted(grades)),
+            })
+            self.assertEqual(combined.status_code, 200)
+            from io import BytesIO
+            from docx import Document
+            body = BytesIO(b"".join(combined.streaming_content))
+            combined_seconds = perf_counter() - combined_start
+            with ZipFile(body) as doc:
+                self.assertIsNone(doc.testzip())
+            report = Document(body)
+            self.assertEqual([p.text for p in report.paragraphs if p.text.startswith("GRADE ")],
+                             [f"GRADE {g}" for g in sorted(grades)])
+            self.assertIs(report._element.body[-2], report.tables[-1]._tbl)
             peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
             mib = peak / (1024**2 if sys.platform == "darwin" else 1024)
             for job_id in jobs:
@@ -85,4 +100,4 @@ class InlineBenchmark(TransactionTestCase):
                 with ZipFile(job.result.path) as doc:
                     self.assertIsNone(doc.testzip())
                     self.assertIn("word/document.xml", doc.namelist())
-            print(f"grades={count} mode={mode} seconds={elapsed:.2f} peak_MiB={mib:.1f}")
+            print(f"grades={count} mode={mode} seconds={elapsed:.2f} combined_seconds={combined_seconds:.2f} peak_MiB={mib:.1f}")

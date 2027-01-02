@@ -194,6 +194,31 @@ class LessonLayoutTest(TestCase):
         with self.assertRaises(ValueError):
             curriculum([first, page("", "4\n5", 2)], 3)
 
+    def test_two_periods_parse_source_once_per_export(self):
+        from unittest.mock import patch
+        from .report import word_lessons
+        from io import BytesIO
+
+        draft = dict(week=1, grade=1, monday=date(2026, 9, 7),
+                     lessons=[[1, 7, 1, 1, 2, 1], [2, 7, 2, 3, 5, 2]],
+                     schedule=[[0, 0, 1, "1A"], [1, 0, 2, "1A"]])
+        year = SimpleNamespace(start=2026, school="School", name="Teacher")
+        with patch("plans.report.word_lessons", wraps=word_lessons) as parse:
+            for count, title in enumerate(("School", "Classroom"), 1):
+                unit = Document()
+                unit.add_paragraph("Grade: 1")
+                for number, cue in enumerate(("Point and say", "Listen and chant", "Let's talk"), 1):
+                    for line in (f"UNIT 7: {title}", f"Lesson {number}", "I. OBJECTIVES", cue):
+                        unit.add_paragraph(line)
+                buf = BytesIO()
+                unit.save(buf)
+                doc = Document(render(year, draft, {7: buf.getvalue()}))
+                self.assertEqual(parse.call_count, count)
+                text = [p.text for p in doc.paragraphs]
+                self.assertEqual(text.count("UNIT 7: " + title), 2)
+                self.assertIn("Point and say", text)
+                self.assertIn("Listen and chant", text)
+
     def test_grade_one_optional_period_in_pdf(self):
         def plan(labels, lessons=(1, 2, 3), second="Listen and chant"):
             with pdf.open() as doc:

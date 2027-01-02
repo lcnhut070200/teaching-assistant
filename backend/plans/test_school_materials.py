@@ -141,6 +141,11 @@ class SchoolMaterialsTest(TestCase):
                 doc = Document(buf)
                 self.assert_lesson_borders(doc, 1)
                 self.assertEqual(len(doc.sections), 1)
+                # A spacer after the timetable creates a blank page in Word.
+                first = doc.tables[0]._tbl.getnext()
+                if any(p.text.startswith("GRADE ") for p in doc.paragraphs):
+                    self.assertTrue("".join(first.xpath(".//w:t/text()")).startswith("GRADE "))
+                    self.assertFalse(first.xpath(".//w:br[@w:type='page']"))
                 self.assertIn("Duyệt của Tổ trưởng", doc.tables[-1]._tbl.xml)
                 self.assertEqual(sum(bool(r.cells[3].text.strip()) for r in doc.tables[0].rows[1:]), len(schedule))
                 self.assertEqual(sum(p.text.strip().startswith("Lesson ") for p in doc.paragraphs),

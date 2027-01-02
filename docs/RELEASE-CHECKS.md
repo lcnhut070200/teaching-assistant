@@ -15,6 +15,10 @@ If the project has a local, untracked AGENTS.md, carry it into the new worktree 
 
 Run from the repository root with a local PostgreSQL server, a Python virtual environment and Chrome. Keep credentials, uploaded files and database backups outside the release.
 
+## Upgrade from v1.8.2
+
+Read the [v1.8.3 test report](RELEASE-1.8.3-VI.md). Run the [offline backup tests](OPERATIONS-1.8.3-VI.md) with local PostgreSQL tools and compare the school template and export printed by Word. Validate the backup image and infrastructure separately. An application release does not activate the daily schedule or email alerts.
+
 ## Upgrade from v1.8.1
 
 Review the [v1.8.2 verification report](RELEASE-1.8.2-VI.md) and [admin host rollout](ADMIN-HOST-VI.md). Check the shared admin proxy secret, rate limit binding and both hostnames before publishing. The release workflow only deploys Cloud Run. Rehearse 0039 → 0040 with existing student records and verify writes from the previous version.

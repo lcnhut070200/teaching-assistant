@@ -33,6 +33,7 @@ from .models import AcademicYear, Export, Homeroom, Material, StudentRoster, Sub
 from .report import identify
 from .review_materials import ReviewError, review_sequence_conflict, pack_name, starter_matches
 from .combined_report import combined_report
+from .export_metrics import measure_export
 from .timetable import timetable
 
 
@@ -993,7 +994,8 @@ def exports(request, year, start, week):
 
 def weekly_download(snapshots, start, week):
     try:
-        result = combined_report(snapshots)
+        with measure_export("weekly", snapshots[0]["mode"], len(snapshots)):
+            result = combined_report(snapshots)
     except FileNotFoundError:
         return error("Không tìm thấy tài liệu. Hãy kiểm tra lại trong Tài liệu.", 404)
     return FileResponse(result, as_attachment=True, filename=f"Bao-giang-{start}-Tuan-{week}.docx")
