@@ -164,7 +164,8 @@ export function BonusSettings({ item, base }: { item: SetItem; base: string }) {
             </p>
           </Notice>
           <ul
-            className="max-h-60 divide-y overflow-y-auto"
+            tabIndex={0}
+            className="max-h-60 divide-y overflow-y-auto rounded-lg focus-visible:outline-2 focus-visible:outline-ring"
             aria-label="Điểm cộng trước và sau"
           >
             {preview.impact.map((p) => (

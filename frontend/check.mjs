@@ -9,6 +9,7 @@ try {
       route.fulfill({ json: { user: "demo" } }),
     );
     const root = "http://127.0.0.1:5188/";
+    const categories = page.getByRole("navigation", { name: "Loại tài liệu" });
     await page.clock.setFixedTime(new Date("2026-12-27T17:01:00Z"));
     await page.route("**/api/years/**", (route) =>
       route.fulfill({ json: { year: null, files: {}, filesByGrade: {} } }),
@@ -235,7 +236,7 @@ try {
       fullPage: true,
     });
     await file.setInputFiles(fake("ppct.pdf"));
-    await page.getByRole("button", { name: /Giáo án/ }).click();
+    await categories.getByRole("button", { name: /Giáo án/ }).click();
     await file.setInputFiles([fake("a.pdf"), fake("b.docx")]);
     await file.setInputFiles(fake("a.pdf"));
     await page.getByRole("alert").waitFor();
@@ -251,7 +252,7 @@ try {
     await file.dispatchEvent("drop", { dataTransfer });
     await page.getByRole("alert").waitFor();
     await file.setInputFiles(fake("word.docx"));
-    await page.getByRole("button", { name: /Phân phối/ }).focus();
+    await categories.getByRole("button", { name: /Phân phối/ }).focus();
     await page.keyboard.press("Enter");
     await page.getByText("ppct.pdf").waitFor();
     assert(
@@ -307,7 +308,7 @@ try {
     await page.getByRole("heading", { name: "Mẫu Word" }).waitFor();
     await page.getByText("example.docx").waitFor();
     assert.equal(await page.getByRole("tablist").count(), 0);
-    await page.getByRole("button", { name: /Giáo án/ }).click();
+    await categories.getByRole("button", { name: /Giáo án/ }).click();
     const tab = (g) =>
       page.getByRole("tab", { name: "Khối " + g, exact: true });
     await page.getByText("grade-4.pdf").waitFor();
@@ -321,12 +322,12 @@ try {
     await tab(4).click();
     await page.getByText("selected-4.pdf").waitFor();
     await tab(2).click();
-    await page.getByRole("button", { name: /Mẫu Word của trường/ }).click();
+    await categories.getByRole("button", { name: /Mẫu Word của trường/ }).click();
     await page.getByText("example.docx").waitFor();
     await page.reload();
     await tab(2).waitFor();
     assert.equal(await tab(2).getAttribute("aria-selected"), "true");
-    await page.getByRole("button", { name: /Phân phối/ }).click();
+    await categories.getByRole("button", { name: /Phân phối/ }).click();
     await page.getByText("PPCT-2.pdf").waitFor();
     assert.equal(new URL(page.url()).searchParams.get("grade"), "2");
     for (const n of [3,4,5,1]) {
