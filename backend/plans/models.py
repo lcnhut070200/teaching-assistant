@@ -703,3 +703,39 @@ class OralEntry(models.Model):
             models.UniqueConstraint(fields=["student", "day", "round_no"], name="one_oral_call_per_round"),
             models.CheckConstraint(condition=models.Q(score__range=(0, 10)), name="oral_score_range"),
         ]
+
+
+class Supplement(models.Model):
+    year = models.ForeignKey(AcademicYear, on_delete=models.CASCADE, related_name="supplements")
+    name = models.CharField(max_length=100)
+    revision = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        unique_together = ("year", "name")
+
+
+class SupplementLesson(models.Model):
+    subject = models.ForeignKey(Supplement, on_delete=models.CASCADE, related_name="lessons")
+    week = models.PositiveSmallIntegerField()
+    grade = models.PositiveSmallIntegerField()
+    theme = models.TextField()
+    dates = models.CharField(max_length=80)
+    title = models.TextField()
+    kind = models.TextField()
+    body = models.TextField()
+
+    class Meta:
+        unique_together = ("subject", "week", "grade")
+
+
+class SupplementPeriod(models.Model):
+    """Week of delivery can differ from the lesson's curriculum week."""
+    lesson = models.ForeignKey(SupplementLesson, on_delete=models.CASCADE, related_name="periods")
+    roster = models.ForeignKey(StudentRoster, on_delete=models.CASCADE)
+    week = models.PositiveSmallIntegerField(db_index=True)
+    day = models.PositiveSmallIntegerField()
+    session = models.PositiveSmallIntegerField()
+    period = models.PositiveSmallIntegerField()
+
+    class Meta:
+        unique_together = ("lesson", "roster")

@@ -67,6 +67,7 @@ type Position = {
   title: string;
 };
 type Lesson = Position & {
+  subject?: string;
   code: string;
   off: boolean;
   lesson?: CurriculumLesson | null;
@@ -727,7 +728,11 @@ export function WeeklyCalendar({
                   const taught = "code" in e;
                   const Icon = taught ? null : kinds[e.kind][1];
                   const presentation =
-                    taught && e.lesson ? lessonPresentation(e.lesson) : null;
+                    taught && e.subject
+                      ? { kind: "activity" as const, label: e.subject }
+                      : taught && e.lesson
+                        ? lessonPresentation(e.lesson)
+                        : null;
                   const kind = taught
                     ? e.off
                       ? "holiday"
@@ -1062,9 +1067,22 @@ export function WeeklyCalendar({
                 )}
                 <a
                   className={buttonVariants()}
-                  href={"/files?year=" + year + "&grade=" + lesson.code[0]}
+                  href={
+                    "/files?year=" +
+                    year +
+                    "&grade=" +
+                    lesson.code[0] +
+                    (lesson.subject
+                      ? "&subject=extra&extraClass=" +
+                        encodeURIComponent(lesson.code) +
+                        "&extraName=" +
+                        encodeURIComponent(lesson.subject)
+                      : "")
+                  }
                 >
-                  Tài liệu khối {lesson.code[0]}
+                  {lesson.subject
+                    ? "Môn dạy bổ sung"
+                    : "Tài liệu khối " + lesson.code[0]}
                 </a>
               </DialogFooter>
             </DialogContent>

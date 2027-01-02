@@ -138,6 +138,7 @@ const times: Time[] = days.flatMap((_, day) =>
 type Edit = { index: number; slot: Slot };
 
 export function Schedule({
+  year,
   weekPicker,
   activityAction,
   holidays = [],
@@ -154,6 +155,7 @@ export function Schedule({
   targets,
 }: {
   rows: Slot[];
+  year?: number;
   weekPicker?: React.ReactNode;
   activityAction?: (code: string) => React.ReactNode;
   savedRows?: Slot[];
@@ -163,7 +165,12 @@ export function Schedule({
   filesByGrade?: Record<string, Record<string, string>>;
   plans?: Record<
     string,
-    { lessons: Lesson[]; missing: number[]; missingPacks?: string[] }
+    {
+      extras?: import("./PlanForm").Draft["extras"];
+      lessons: Lesson[];
+      missing: number[];
+      missingPacks?: string[];
+    }
   >;
   change: (rows: Slot[]) => void;
   lessons?: Lesson[];
@@ -178,16 +185,19 @@ export function Schedule({
   const [edit, setEdit] = useState<Edit>();
   const opener = useRef<HTMLElement | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
-  const classes = Object.keys(targets).sort((a, b) =>
-    a.localeCompare(b, "vi", { numeric: true }),
-  );
+  const extras = Object.values(plans ?? {}).flatMap((p) => p.extras ?? []);
+  const classes = [
+    ...new Set([...Object.keys(targets), ...extras.map((e) => e.slot[3])]),
+  ].sort((a, b) => a.localeCompare(b, "vi", { numeric: true }));
   const grades = [...new Set(classes.map((c) => c[0]))];
   const grade = grades.includes(gradeFilter) ? gradeFilter : "";
   const available = classes.filter((c) => c.startsWith(grade));
   const selected = available.includes(classFilter) ? classFilter : "";
   const matches = (c: string) =>
     selected ? c === selected : c.startsWith(grade);
-  const visible = rows.filter((r) => matches(r[3]));
+  const visible = [...rows, ...extras.map((e) => e.slot)].filter((r) =>
+    matches(r[3]),
+  );
   const columns = mobile ? [day] : days.map((_, i) => i);
   const dayCount = (d: number) => visible.filter((r) => r[0] === d).length;
   // Keep additions in entry order. A new Monday slot must not mark an
@@ -235,6 +245,11 @@ export function Schedule({
   const reservations = new Map(
     blocked.map((slot) => [position(slot), slot[3]]),
   );
+  for (const item of extras) {
+    const key = position(item.slot);
+    reservations.set(key, item.subject + " · " + item.slot[3]);
+    if (!slots.has(key)) slots.set(key, { index: -3, cls: item.slot[3] });
+  }
   for (const slot of blocked) {
     if (!slots.has(position(slot)))
       slots.set(position(slot), { index: -2, cls: slot[3] });
@@ -266,10 +281,13 @@ export function Schedule({
     commit([...rows, slot]);
     requestAnimationFrame(() => heading.current?.focus());
   }
-  const suggestion =
-    selected ||
-    available.find((c) => (counts[c] ?? 0) < targets[c]) ||
-    available[0];
+  const mainClasses = classes.filter((c) => c in targets);
+  const editable = available.filter((c) => c in targets);
+  const suggestion = selected
+    ? selected in targets
+      ? selected
+      : ""
+    : editable.find((c) => (counts[c] ?? 0) < targets[c]) || editable[0];
   const free =
     times.find((t) => (!mobile || t[0] === day) && !slots.has(position(t))) ??
     times.find((t) => !slots.has(position(t)));
@@ -375,6 +393,30 @@ export function Schedule({
           </span>
         </TableCell>
       );
+    if (item?.index === -3) {
+      const extra = extras.find((e) => position(e.slot) === position(time))!;
+      return (
+        <TableCell key={d} className="border-l p-1 text-center">
+          <a
+            href={
+              "/files?year=" +
+              year +
+              "&subject=extra&extraClass=" +
+              encodeURIComponent(item.cls) +
+              "&extraName=" +
+              encodeURIComponent(extra.subject)
+            }
+            title={extra.subject + " · " + extra.title}
+            aria-label={item.cls + " · " + extra.subject + " · " + extra.title}
+            style={lessonStyle("activity")}
+            className="flex h-12 min-w-0 flex-col justify-center rounded-lg border-s-4 px-1 text-sm font-semibold hover:ring-1 hover:ring-current"
+          >
+            {item.cls}
+            <span className="truncate text-xs">{extra.subject}</span>
+          </a>
+        </TableCell>
+      );
+    }
     const savedClass = previous.get(position(time));
     const missingLabel =
       savedClass && matches(savedClass) ? "Thiếu " + savedClass : undefined;
@@ -416,7 +458,8 @@ export function Schedule({
         {caption ? (
           <span className="max-w-full truncate text-xs">{caption}</span>
         ) : (
-          !item && <Plus aria-hidden className="text-muted-foreground" />
+          !item &&
+          suggestion && <Plus aria-hidden className="text-muted-foreground" />
         )}
       </Button>
     );
@@ -442,7 +485,7 @@ export function Schedule({
   return (
     <Section
       title="Lịch dạy"
-      summary={rows.length + " tiết"}
+      summary={rows.length + extras.length + " tiết"}
       icon={CalendarRange}
       headingRef={heading}
     >
@@ -459,7 +502,7 @@ export function Schedule({
         </Button>
         {activityAction?.(selected)}
       </TimetableToolbar>
-      {rows.length === 0 && (
+      {rows.length === 0 && !extras.length && (
         <EmptyState
           compact
           kind="calendar"
@@ -650,7 +693,9 @@ export function Schedule({
         )}
       />
       <p className="text-sm text-muted-foreground">
-        Chọn ô trống để thêm tiết. Chọn lớp trong lịch để đổi giờ hoặc xóa tiết.
+        {extras.length > 0 && "Chọn tiết bổ sung để mở lịch của môn. "}
+        {mainClasses.length > 0 &&
+          "Chọn ô trống để thêm tiết. Chọn lớp trong lịch để đổi giờ hoặc xóa tiết."}
       </p>
       <Dialog
         open={!!edit}
@@ -685,9 +730,9 @@ export function Schedule({
                 <FieldTitle>Lớp</FieldTitle>
                 <Choice
                   label="Lớp"
-                  options={classes}
-                  value={classes.indexOf(edit.slot[3])}
-                  change={(n) => update(3, classes[n])}
+                  options={mainClasses}
+                  value={mainClasses.indexOf(edit.slot[3])}
+                  change={(n) => update(3, mainClasses[n])}
                 />
               </Field>
               <Field>

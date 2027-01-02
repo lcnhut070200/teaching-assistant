@@ -6,11 +6,13 @@ export function hasSchedule(config: Year | undefined, week: number) {
     ((config.schedule === undefined
       ? Object.values(config.targets ?? {}).some(Boolean)
       : config.schedule.length > 0) ||
-      !!config.draftGrades?.[week]?.length)
+      !!config.draftGrades?.[week]?.length ||
+      !!config.supplementWeeks?.[week]?.length)
   );
 }
 
 export function libraryPlan(plan?: Draft) {
+  if (plan?.extras?.length && !plan.schedule.length) return plan;
   return plan?.annual
     ? { ...plan, ...plan.annual, annual: undefined, saved: false }
     : plan;
@@ -51,6 +53,7 @@ export function rosterChange(plan: Draft) {
 }
 
 export function quotaIssue(grade: number, plan?: Draft) {
+  if (plan?.extras?.length && !plan.schedule.length) return "";
   const quota = Object.values(plan?.targets ?? {})[0];
   const expected = grade <= 2 ? 2 : 4;
   return quota !== undefined && quota !== expected
@@ -69,6 +72,7 @@ export function documentStatus(
   plan?: Draft,
 ) {
   if (!plan) return "Đang kiểm tra lịch…";
+  if (plan.extras?.length && !plan.schedule.length) return "";
   const missing = [
     ...plan.missing.map((n) => "Unit " + n),
     ...(plan.missingPacks ?? []).map((key) => packName(key, grade)),

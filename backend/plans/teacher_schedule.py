@@ -74,6 +74,8 @@ def describe(row):
 def validate_calendar(year):
     """Called inside the year lock after edits from either calendar."""
     rows = occurrences(year, date(year.start, 8, 1), date(year.start + 1, 7, 31))
+    from .supplements import calendar_rows
+    rows.extend(calendar_rows(year))
     if not rows:
         return
     weeks = teaching_weeks(year)
@@ -93,7 +95,7 @@ def validate_calendar(year):
                     for slot in schedule:
                         if (slot[:3] == [day.weekday(), row["session"], period]
                                 and slot[3].startswith(str(grade)) and slot[3] in year.targets
-                                and slot not in off):
+                                and (slot not in off or row.get("supplement"))):
                             other = "lớp " + slot[3]
             if other:
                 raise ValueError(f"Trùng lịch {other} với {describe(row)}. Hãy chọn tiết khác.")
@@ -199,6 +201,12 @@ def schedule(request, year, start):
             pairs = assigned_slots(rows, plan["lessons"], off) if plan["lessons"] else (
                 (slot, None) for slot in rows
             )
+            for item in plan.get("extras", []):
+                d, session, period, cls = item["slot"]
+                if not code or cls == code:
+                    slots.append(dict(date=first+d*DAY,session=session,first=period,last=period,
+                                      code=cls,off=False,lesson=None,subject=item["subject"],
+                                      title=item["subject"]+" · "+item["title"]))
             for slot, lesson in pairs:
                 d, session, period, cls = slot
                 if cls not in year.targets or code and cls != code:

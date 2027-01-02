@@ -4,6 +4,7 @@ import re
 from datetime import date, timedelta
 from difflib import unified_diff
 
+from django.db import transaction
 from django.db.models import Q
 from django.http import JsonResponse
 from django.utils import timezone
@@ -13,6 +14,7 @@ from .calendar_rules import assigned_slots
 from .chat_lookup import detail, exams, fold, roster_link, students
 from .help_center import GUIDES, help_reply, help_topic
 from .models import (
+    AcademicYear,
     Homeroom,
     Assessment,
     CalendarEvent,
@@ -25,6 +27,7 @@ from .review_materials import pack_name
 from .report import DAYS, identify, lesson_cells, pdf
 from .views import (
     export_history,
+    extra_week,
     parse_grade,
     private,
     scheduled_targets,
@@ -211,6 +214,7 @@ def compare(year, week, g):
             s["mode"],
             d["monday"],
             *map(str, d["schedule"]),
+            *[f'{r["slot"]} {r["subject"]} · {r["title"]}' for r in d.get("extras",[])],
             *map(str, d.get("holidays", [])),
             *[" ".join(lesson_cells(lesson)) for lesson in d["lessons"]],
         ]
@@ -648,7 +652,8 @@ def chat(request, year, start):
         r"\b(?:tkb|lich day|ngay nghi|lich tuan)\b", q
     )
     drafts = week_drafts(year, week)
-    grades = sorted({int(c[0]) for c in scheduled_targets(year)} | drafts.keys())
+    supplements = extra_week(year,week)
+    grades = sorted({int(c[0]) for c in scheduled_targets(year)} | drafts.keys() | supplements.keys())
     monday = (
         drafts[min(drafts)].monday
         if drafts
@@ -664,7 +669,8 @@ def chat(request, year, start):
         fix("classes", "Chưa có lớp phù hợp. Hãy thêm lớp trước khi xếp lịch.")
     elif not exam_calendar and intent != "exams" and (
         not any(not g or grade == g for grade in grades)
-        or (code and not year.targets.get(code) and g not in drafts)
+        or (code and not year.targets.get(code) and g not in drafts
+            and not any(r["slot"][3] == code for r in supplements.get(int(code[0]), [])))
     ):
         fix("timetable", "Chưa xếp tiết dạy cho lớp hoặc khối được hỏi.")
     if len({d.monday for d in drafts.values()}) > 1:
@@ -718,11 +724,19 @@ def chat(request, year, start):
                         label=label,
                     )
                 )
+        for item in plan.get("extras", []):
+            d, s, p, c = item["slot"]
+            when = plan["monday"] + timedelta(days=d)
+            if c in codes and first <= when <= last:
+                slots.append(dict(date=when.isoformat(),classCode=c,period=p,session=s,off=False,
+                                  label=item["subject"]+" · "+item["title"]))
         if not report:
             continue
+        only_extra = not rows and plan.get("extras")
         missing = [f"Unit {n}" for n in plan["missing"]]
         missing.extend(pack_name(key, grade) for key in plan.get("missingPacks", []))
         reason = (
+            "Đủ tài liệu môn bổ sung" if only_extra else
             "Thiếu PPCT"
             if "ppct" not in library.get(grade, {})
             else "Kiểm tra số tiết và PPCT"
@@ -736,7 +750,9 @@ def chat(request, year, start):
                 "week",
                 f"Khối {grade} nghỉ toàn bộ tiết. Kiểm tra trước khi xuất báo giảng không có giáo án.",
             )
-        if "ppct" not in library.get(grade, {}):
+        if only_extra:
+            pass
+        elif "ppct" not in library.get(grade, {}):
             fix(
                 "files",
                 f"Thiếu PPCT khối {grade}. Hãy tải đúng tài liệu của năm học.",
@@ -863,7 +879,7 @@ def chat(request, year, start):
         if taught:
             message += "\n" + class_names(taught)
         return reply(message, "classes", week_links)
-    if extra or code or free or activity_words:
+    if extra or supplements or code or free or activity_words:
         week_links.append(schedule_link(start, code, first))
     if free and not report and not code and not g:
         busy = {(s["date"], s["session"], s["period"]) for s in slots if not s["off"]}
@@ -930,10 +946,12 @@ def chat(request, year, start):
 
 
 @private
+@transaction.atomic
 def calendar(request, year, start):
     if not year:
         raise ValueError("Hãy tạo năm học trước.")
     if request.method == "POST":
+        year = AcademicYear.objects.select_for_update().get(pk=year.pk)
         data = request.POST
         action = data.get("action", "add")
         if action in ("delete", "confirm"):
@@ -980,6 +998,8 @@ def calendar(request, year, start):
                 notes=notes,
                 confirmed=data.get("confirmed", "true") == "true",
             )
+        from .supplements import calendar_rows
+        calendar_rows(year)
     return JsonResponse(
         {
             "events": [

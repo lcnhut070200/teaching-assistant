@@ -4,7 +4,7 @@ Ngày 01/01/2027 · Nhánh `feature/chatbot-ai` · Chỉ chạy cục bộ.
 
 ## Bổ sung v1.10.0
 
-Xem [báo cáo sổ theo dõi và điểm cộng](../RELEASE-1.10.0-VI.md). Trong thư mục frontend, chạy riêng `node check-ui-sections.mjs notebook bank`. Hai nhóm này tạo lượt ôn và công bố bộ đề trên dữ liệu thử, nên cần chạy tách khỏi luồng học sinh chưa làm bài.
+Xem [báo cáo sổ theo dõi và điểm cộng](../ACCEPTANCE-1.10.0-VI.md). Trong thư mục frontend, chạy riêng `node check-ui-sections.mjs notebook bank`. Hai nhóm này tạo lượt ôn và công bố bộ đề trên dữ liệu thử, nên cần chạy tách khỏi luồng học sinh chưa làm bài.
 
 ## Kết quả
 

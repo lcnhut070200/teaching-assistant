@@ -19,6 +19,7 @@ from plans import (
     question_import,
     reminders,
     teacher_schedule,
+    supplements,
     results,
     views,
 )
@@ -30,6 +31,7 @@ from plans.practice_work import practice_attempt
 urlpatterns = [
     path("api/admin/", administration.portal),
     path("api/support/", administration.support),
+    path("api/years/<int:start>/supplements/", supplements.subjects),
     path("api/years/<int:start>/schedule/", teacher_schedule.schedule),
     path("api/years/<int:start>/help/", help_center.catalog),
     path("api/years/<int:start>/help/<slug:topic>/image/", help_center.illustration),

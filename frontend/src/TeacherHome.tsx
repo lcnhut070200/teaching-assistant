@@ -139,7 +139,7 @@ export function TeacherHome({
     { label: "Tạo lớp học", done: classes.length > 0, page: "classes" },
     {
       label: "Xếp thời khóa biểu",
-      done: !!config.schedule?.length,
+      done: !!config.schedule?.length || !!config.supplementWeeks,
       page: "timetable",
     },
     {
@@ -148,10 +148,16 @@ export function TeacherHome({
         grades.length > 0 &&
         grades.every(
           (g) =>
-            !!config.filesByGrade?.[g]?.ppct &&
-            Object.keys(config.filesByGrade[g]).some(
-              (key) => key === "starter" || /^(unit|review|fun)-/.test(key),
-            ),
+            (!Object.entries(config.targets ?? {}).some(
+              ([c, n]) => Number(c[0]) === g && n,
+            ) &&
+              Object.values(config.supplementWeeks ?? {}).some((gs) =>
+                gs.includes(g),
+              )) ||
+            (!!config.filesByGrade?.[g]?.ppct &&
+              Object.keys(config.filesByGrade[g]).some(
+                (key) => key === "starter" || /^(unit|review|fun)-/.test(key),
+              )),
         ),
       page: "files",
     },

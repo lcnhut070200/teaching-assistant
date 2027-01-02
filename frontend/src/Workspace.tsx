@@ -22,7 +22,14 @@ import { Results } from "./Results";
 import { Toaster } from "./components/ui/toast";
 import type { Flush } from "./useWeekSave";
 import { route, visit } from "./routes";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import {
   QueryClient,
   QueryClientProvider,
@@ -57,7 +64,7 @@ import { Button } from "./components/ui/button";
 import { api, ApiError } from "./lib/api";
 import { PageState } from "./PageState";
 import { Choice } from "./Schedule";
-import { Library } from "./Library";
+
 import { SubmissionOverview } from "./SubmissionOverview";
 import { StudentRosterManager } from "./StudentRosterManager";
 import { ExamLibrary } from "./ExamLibrary";
@@ -69,6 +76,9 @@ import { Card, CardContent } from "./components/ui/card";
 import { Assistant, type Conversation } from "./Assistant";
 import { QuickChat } from "./QuickChat";
 
+const Library = lazy(async () => ({
+  default: (await import("./Library")).Library,
+}));
 function WorkspaceContext({
   guide,
   navigate,
@@ -243,6 +253,9 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
       url.searchParams.delete("class");
     if (week) url.searchParams.set("week", String(week));
     else url.searchParams.delete("week");
+    if (step && step !== "files")
+      for (const key of ["subject", "extraName", "extraClass"])
+        url.searchParams.delete(key);
     if ((step ?? active) === "files")
       url.searchParams.set("grade", String(selection));
     else url.searchParams.delete("grade");
@@ -387,7 +400,9 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
         : undefined,
     ]),
   );
-  const teachingGrades = grades.filter((g) => !plans[g]?.noTeaching);
+  const teachingGrades = grades.filter(
+    (g) => (!plan || plans[g]) && !plans[g]?.noTeaching,
+  );
   const complete = grades.filter((g) => readiness[g] === "");
   // Subscribe to the same queries as ExportPanel. Only that panel polls.
   const jobs = useQueries({
@@ -1388,46 +1403,55 @@ function Dashboard({ user, logout, loggingOut, error }: Props) {
                 </section>
               )}
               {active === "files" && (
-                <Library
-                  key={base}
-                  base={base}
-                  grade={grade}
-                  grades={grades}
-                  chooseGrade={chooseGrade}
-                  gradeLocked={busy}
-                  unscheduled={unscheduled(grade)}
-                  readiness={readiness}
-                  files={files}
-                  week={week}
-                  curriculumPacks={config.data.curriculumPacks?.[grade]}
-                  curriculumWarning={config.data.curriculumWarnings?.[grade]}
-                  materialWarnings={config.data.materialWarnings?.[grade]}
-                  curriculumUnits={config.data.curriculumUnits?.[grade]}
-                  template={config.data.files?.template}
-                  initialCategory={
-                    category ??
-                    (files.ppct &&
-                    (libraryPlan(plans[grade])?.missing.length ||
-                      libraryPlan(plans[grade])?.missingPacks?.length ||
-                      (scheduled && !plan))
-                      ? 1
-                      : 0)
+                <Suspense
+                  fallback={
+                    <PageState inline loading="Đang tải thư viện tài liệu…" />
                   }
-                  plan={plans[grade]}
-                  onTimetable={() => navigate("timetable")}
-                  busy={uploading}
-                  setBusy={setUploading}
-                  refresh={async () => {
-                    await config.refetch();
-                    if (saved) {
-                      // The shared template can affect every grade and week.
-                      await client.invalidateQueries({
-                        predicate: (q) =>
-                          String(q.queryKey[0]).startsWith(base + "weeks/"),
-                      });
+                >
+                  <Library
+                    key={base}
+                    base={base}
+                    grade={grade}
+                    grades={grades}
+                    chooseGrade={chooseGrade}
+                    gradeLocked={busy}
+                    unscheduled={unscheduled(grade)}
+                    readiness={readiness}
+                    files={files}
+                    week={week}
+                    curriculumPacks={config.data.curriculumPacks?.[grade]}
+                    curriculumWarning={config.data.curriculumWarnings?.[grade]}
+                    materialWarnings={config.data.materialWarnings?.[grade]}
+                    curriculumUnits={config.data.curriculumUnits?.[grade]}
+                    template={config.data.files?.template}
+                    initialCategory={
+                      category ??
+                      (files.ppct &&
+                      (libraryPlan(plans[grade])?.missing.length ||
+                        libraryPlan(plans[grade])?.missingPacks?.length ||
+                        (scheduled && !plan))
+                        ? 1
+                        : 0)
                     }
-                  }}
-                />
+                    plan={plans[grade]}
+                    onTimetable={() => navigate("timetable")}
+                    busy={uploading}
+                    setBusy={setUploading}
+                    refresh={async () => {
+                      await config.refetch();
+                      if (saved) {
+                        // The shared template can affect every grade and week.
+                        await client.invalidateQueries({
+                          predicate: (q) =>
+                            String(q.queryKey[0]).startsWith(base + "weeks/") ||
+                            String(q.queryKey[0]).startsWith(
+                              base + "schedule/",
+                            ),
+                        });
+                      }
+                    }}
+                  />
+                </Suspense>
               )}
               {((needsTimetable && reportPage) ||
                 (!saved && active === "timetable")) && (

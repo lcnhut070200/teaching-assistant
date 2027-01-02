@@ -32,6 +32,7 @@ export type Year = {
   name?: string;
   files: Record<string, string>;
   filesByGrade?: Record<string, Record<string, string>>;
+  supplementWeeks?: Record<string, number[]>;
   draftGrades?: Record<string, number[]>;
   curriculumPacks?: Record<number, Record<number, string[]>>;
   curriculumWarnings?: Record<number, string>;
@@ -57,6 +58,7 @@ export type Draft = {
   week: number;
   holidays?: Slot[];
   noTeaching?: boolean;
+  extras?: { slot: Slot; subject: string; title: string; sourceWeek: number }[];
   reserves?: number[];
   notes: string;
   monday: string;
@@ -92,7 +94,8 @@ function checkSchedule(
 ) {
   const totals = Object.entries(targets);
   if (classesOnly) return "";
-  if (!totals.length) return "Thêm ít nhất một lớp.";
+  if (!totals.length)
+    return allowEmpty && !rows.length ? "" : "Thêm ít nhất một lớp.";
   if (!allowEmpty && totals.every(([, v]) => !v))
     return "Chọn lớp để nhập số tiết theo phân phối chương trình.";
   if (totals.reduce((n, [, v]) => n + v, 0) > 60)
@@ -505,86 +508,106 @@ export function PlanForm({
                         )}
                       </form.Field>
                     )}
-                    {draft?.plans && (
-                      <div className="grid gap-2 text-sm">
-                        <p className="font-medium">Không dạy tuần này</p>
-                        <p className="text-muted-foreground">
-                          Chọn khối để bỏ các tiết riêng tuần {draft.week}. Lịch
-                          các tuần khác và danh sách lớp được giữ nguyên. Khi
-                          khôi phục, khối sẽ dùng lịch chung của năm học.
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                          {Object.entries(draft.plans).map(([g, p]) => {
-                            const paused =
-                              (p.noTeaching && !applied.includes(Number(g))) ||
-                              values.noTeachingGrades.includes(Number(g));
-                            return (
-                              <Button
-                                key={g}
-                                type="button"
-                                variant={paused ? "secondary" : "outline"}
-                                aria-pressed={!!paused}
-                                disabled={
-                                  busy ||
-                                  auto.saving ||
-                                  applied.includes(Number(g)) ||
-                                  (paused && !p.annual && !!p.noTeaching)
-                                }
-                                onClick={() => {
-                                  const restore = p.noTeaching ? p.annual : p;
-                                  if (!restore) return;
-                                  const group = Object.keys(targets).filter(
-                                    (c) => c.startsWith(g),
-                                  );
-                                  const revised = rows.filter(
-                                    (r) => !r[3].startsWith(g),
-                                  );
-                                  const next = { ...targets };
-                                  for (const c of group) delete next[c];
-                                  if (paused) {
-                                    Object.assign(next, restore.targets);
-                                    revised.push(...restore.schedule);
-                                    if (p.noTeaching)
-                                      form.setFieldValue("annualGrades", [
-                                        ...applied,
-                                        Number(g),
+                    {draft?.plans &&
+                      Object.values(draft.plans).some(
+                        (p) => Object.keys(p.targets).length > 0,
+                      ) && (
+                        <div className="grid gap-2 text-sm">
+                          <p className="font-medium">
+                            {Object.values(draft.plans).some(
+                              (p) => p.extras?.length,
+                            )
+                              ? "Nghỉ môn chính tuần này"
+                              : "Không dạy tuần này"}
+                          </p>
+                          <p className="text-muted-foreground">
+                            Chọn khối để bỏ các tiết môn chính riêng tuần{" "}
+                            {draft.week}. Lịch các tuần khác và danh sách lớp
+                            được giữ nguyên. Khi khôi phục, khối sẽ dùng lịch
+                            chung của năm học.
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            {Object.entries(draft.plans)
+                              .filter(([, p]) => Object.keys(p.targets).length)
+                              .map(([g, p]) => {
+                                const paused =
+                                  ((p.noTeaching ||
+                                    (!p.schedule.length && p.annual)) &&
+                                    !applied.includes(Number(g))) ||
+                                  values.noTeachingGrades.includes(Number(g));
+                                return (
+                                  <Button
+                                    key={g}
+                                    type="button"
+                                    variant={paused ? "secondary" : "outline"}
+                                    aria-pressed={!!paused}
+                                    disabled={
+                                      busy ||
+                                      auto.saving ||
+                                      applied.includes(Number(g)) ||
+                                      (paused && !p.annual && !!p.noTeaching)
+                                    }
+                                    onClick={() => {
+                                      const restore =
+                                        p.noTeaching || !p.schedule.length
+                                          ? p.annual
+                                          : p;
+                                      if (!restore) return;
+                                      const group = Object.keys(targets).filter(
+                                        (c) => c.startsWith(g),
+                                      );
+                                      const revised = rows.filter(
+                                        (r) => !r[3].startsWith(g),
+                                      );
+                                      const next = { ...targets };
+                                      for (const c of group) delete next[c];
+                                      if (paused) {
+                                        Object.assign(next, restore.targets);
+                                        revised.push(...restore.schedule);
+                                        if (p.noTeaching || !p.schedule.length)
+                                          form.setFieldValue("annualGrades", [
+                                            ...applied,
+                                            Number(g),
+                                          ]);
+                                      } else {
+                                        for (const c of group) next[c] = 0;
+                                      }
+                                      form.setFieldValue(
+                                        "noTeachingGrades",
+                                        paused
+                                          ? values.noTeachingGrades.filter(
+                                              (n) => n !== Number(g),
+                                            )
+                                          : [
+                                              ...values.noTeachingGrades,
+                                              Number(g),
+                                            ],
+                                      );
+                                      classes.handleChange(next);
+                                      slots.handleChange(revised);
+                                      form.setFieldValue("holidays", [
+                                        ...holidays.filter(
+                                          (h) => !h[3].startsWith(g),
+                                        ),
+                                        ...((paused && restore.holidays) || []),
                                       ]);
-                                  } else {
-                                    for (const c of group) next[c] = 0;
-                                  }
-                                  form.setFieldValue(
-                                    "noTeachingGrades",
-                                    paused
-                                      ? values.noTeachingGrades.filter(
-                                          (n) => n !== Number(g),
-                                        )
-                                      : [...values.noTeachingGrades, Number(g)],
-                                  );
-                                  classes.handleChange(next);
-                                  slots.handleChange(revised);
-                                  form.setFieldValue("holidays", [
-                                    ...holidays.filter(
-                                      (h) => !h[3].startsWith(g),
-                                    ),
-                                    ...((paused && restore.holidays) || []),
-                                  ]);
-                                }}
-                              >
-                                {paused
-                                  ? p.noTeaching && !p.annual
-                                    ? "Khối " + g + " · 0 tiết"
-                                    : "Khối " +
-                                      g +
-                                      (p.noTeaching
-                                        ? " · Khôi phục lịch năm"
-                                        : " · Hoàn tác")
-                                  : "Khối " + g + " · Đặt 0 tiết"}
-                              </Button>
-                            );
-                          })}
+                                    }}
+                                  >
+                                    {paused
+                                      ? p.noTeaching && !p.annual
+                                        ? "Khối " + g + " · 0 tiết"
+                                        : "Khối " +
+                                          g +
+                                          (p.noTeaching || !p.schedule.length
+                                            ? " · Khôi phục lịch năm"
+                                            : " · Hoàn tác")
+                                      : "Khối " + g + " · Đặt 0 tiết"}
+                                  </Button>
+                                );
+                              })}
+                          </div>
                         </div>
-                      </div>
-                    )}
+                      )}
                     {previews
                       .filter(
                         ([g, p]) =>
@@ -673,7 +696,9 @@ export function PlanForm({
                         change={(next) => form.setFieldValue("holidays", next)}
                       />
                     )}
-                    {draft && !Object.values(targets).some(Boolean) ? (
+                    {draft &&
+                    !Object.values(targets).some(Boolean) &&
+                    !Object.values(curricula).some((p) => p.extras?.length) ? (
                       <>
                         {weekPicker}
                         <p className="text-sm">
@@ -683,6 +708,7 @@ export function PlanForm({
                     ) : (
                       !classesOnly && (
                         <Schedule
+                          year={year}
                           weekPicker={weekPicker}
                           activityAction={(code) => (
                             <TimetableActivityAction

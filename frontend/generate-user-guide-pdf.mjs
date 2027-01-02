@@ -40,7 +40,7 @@ h1 { font-size: 22pt; margin: 0 0 10pt }
 h2 { break-before: page; color: #154673; border-bottom: 2px solid #268575; font-size: 17pt; padding-bottom: 10px; margin: 0 0 16px }
 h2:first-of-type { break-before: auto }
 .contents { list-style: none; padding: 0; margin: 0; font-size: 10.5pt }
-.contents li { margin: 0; line-height: 15pt }
+.contents li { margin: 0; line-height: 14pt }
 .contents a { display: flex; text-decoration: none; align-items: baseline }
 .contents a::before { content: ""; order: 1; flex: 1; border-bottom: 1px dotted #acc0ce; margin: 0 8px }
 .contents .minor { padding-left: 18pt; font-size: 10pt }

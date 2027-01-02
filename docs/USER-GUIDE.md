@@ -19,6 +19,7 @@ On a phone, use **Câu tiếp theo** to move through the exam. **Lưu bài làm*
   - [Class detail page](#class-detail-page)
 - [2.3. Use the teacher home](#23-use-the-teacher-home)
 - [3. Upload teaching materials](#3-upload-teaching-materials)
+- [Supplementary subjects](#supplementary-subjects)
 - [3.1. Schedule periods](#31-schedule-periods)
 - [4. Preview and export the weekly report](#4-preview-and-export-the-weekly-report)
 - [5. Manage classes and students with Excel](#5-manage-classes-and-students-with-excel)
@@ -173,7 +174,7 @@ Select the week beside the **Tiện ích** heading. Inside a tool, use **Tiện 
 
 ![Teaching materials](user-guide/screenshots/05-materials.png)
 
-> Classes and assessments support any subject. Automated weekly reports use one curriculum per grade and year. Documents must follow the supported table and lesson structure (Unit, Lesson, Activity).
+> Classes and assessments support any subject. The main subject uses one curriculum per grade and year. Supplementary subjects have separate curricula. Documents must follow the supported table and lesson structure (Unit, Lesson, Activity).
 
 1. Open **Tiện ích → PPCT và giáo án** and select a grade. After uploading the curriculum, open **Giáo án** to see missing units for the selected week and for the whole year, including the weeks when each unit is taught.
 2. Choose **Curriculum plan**, **Lesson plans** or **Word template**.
@@ -192,6 +193,17 @@ Select the week beside the **Tiện ích** heading. Inside a tool, use **Tiện 
 - Keep the Period numbers and **I. OBJECTIVES** headings. Check any numbering warnings against the textbook or Appendix 2. Each report includes only the periods taught that week, once per grade.
 
 > **Note:** A Word template is optional. The default layout is used when no template is uploaded. Always inspect the generated Word file before sending it.
+
+## Supplementary subjects
+
+![Scheduling a supplementary subject](user-guide/screenshots/supplementary.png)
+
+1. Open **Tiện ích → PPCT và giáo án → Môn dạy bổ sung**. Select **Thêm môn** if another subject exists. Upload the curriculum and lesson plans as two DOCX files up to 12 MB each. One pair can cover several grades.
+2. Include **Tuần**, **Chủ đề trọng tâm** and **Khối** in the curriculum table. Use a grade or a range such as 1–5. Each grade has one lesson per listed week. Follow the headings in **Cách chuẩn bị hai tệp Word** and use plain text and tables without images or links.
+3. Select **Phân tích tài liệu**, review matches and select **Lưu môn học**. Correct missing or duplicate week and grade pairs in the documents before retrying.
+4. Select a class, week range, weekday, session and period. Check dates against the school calendar and select **Xếp lịch**. Schedule around holidays in separate ranges. Repeat for each class.
+5. Open the scheduled lessons, pick a single source week and change **Tuần thực dạy** to teach it later. Confirm **Đổi lịch** or use **Bỏ lịch** to remove selected weeks. Expand the lesson count to replace materials.
+6. Check the home or class timetable. Word includes scheduled lessons once per grade, including weeks with only supplementary lessons. Existing downloads remain unchanged.
 
 ## 3.1. Schedule periods
 

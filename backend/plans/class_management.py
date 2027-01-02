@@ -30,7 +30,8 @@ def rename(year, roster, old, new):
     drafts = list(year.weeklydraft_set.select_for_update())
     if any(new in draft.targets for draft in drafts):
         raise ValueError("Tên lớp này đã có trong báo giảng đã lưu. Hãy chọn tên khác.")
-    if old[0] != new[0] and (year.targets[old] or any(old in d.targets for d in drafts)):
+    if old[0] != new[0] and (year.targets[old] or any(old in d.targets for d in drafts)
+                               or (roster and roster.supplementperiod_set.exists())):
         raise ValueError("Lớp đã có lịch dạy. Hãy giữ nguyên khối khi đổi tên.")
     year.calendar_events.filter(archived_roster=None, class_code=old).update(class_code=new)
     replace_code(year, old, new)

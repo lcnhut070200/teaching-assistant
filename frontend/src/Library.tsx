@@ -1,3 +1,4 @@
+import { Supplements } from "./Supplements";
 import { pageTabs } from "./components/layout/PageChrome";
 import { Button } from "./components/ui/button";
 import { useState } from "react";
@@ -174,7 +175,17 @@ export function Library({
     "/" +
     required.length +
     " Unit theo PPCT cả năm";
+  const [extra, setExtra] = useState(
+    () => new URLSearchParams(location.search).get("subject") === "extra",
+  );
   function selectCategory(i: number) {
+    setExtra(false);
+    const url = new URL(location.href);
+    if (url.searchParams.has("subject")) {
+      for (const key of ["subject", "extraClass", "extraName"])
+        url.searchParams.delete(key);
+      history.replaceState(history.state, "", url);
+    }
     setIndex(i);
     setNotice("");
     setError("");
@@ -427,13 +438,14 @@ export function Library({
               type="button"
               variant="outline"
               key={name}
-              aria-pressed={i === index}
+              aria-pressed={!extra && i === index}
               disabled={busy}
               onClick={() => selectCategory(i)}
               className={cn(
                 i === 2 && "mt-3",
                 "h-auto w-full justify-start gap-3 rounded-xl bg-card p-4 transition-none text-left text-sm font-semibold whitespace-normal",
-                i === index &&
+                !extra &&
+                  i === index &&
                   "border-primary bg-accent text-accent-foreground dark:border-primary dark:bg-accent ring-1 ring-primary",
               )}
             >
@@ -461,8 +473,36 @@ export function Library({
               )}
             </Button>
           ))}
+          <Button
+            type="button"
+            variant="outline"
+            aria-pressed={extra}
+            disabled={busy}
+            onClick={() => {
+              setExtra(true);
+              const url = new URL(location.href);
+              url.searchParams.set("subject", "extra");
+              history.replaceState(history.state, "", url);
+            }}
+            className={cn(
+              "h-auto w-full justify-start gap-3 rounded-xl bg-card p-4 text-left text-sm font-semibold whitespace-normal",
+              extra &&
+                "border-primary bg-accent text-accent-foreground ring-1 ring-primary",
+            )}
+          >
+            <BookMarked />
+            <span className="grow">
+              Môn dạy bổ sung
+              <span className="mt-1 block text-xs font-normal">
+                PPCT, giáo án và lịch riêng
+              </span>
+            </span>
+            <ChevronRight />
+          </Button>
         </nav>
-        {index === 2 ? (
+        {extra ? (
+          <Supplements {...{ base, refresh, busy, setBusy }} />
+        ) : index === 2 ? (
           panel
         ) : (
           <Tabs

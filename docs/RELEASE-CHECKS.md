@@ -1,5 +1,7 @@
 # Release checks
 
+Write all GitHub release titles and release notes in English. Keep the in-app Vietnamese teacher guide up to date.
+
 ## One worktree per release
 
 Before starting development for each new release, verify the tag or commit currently deployed to production. Check `git worktree list` and the existing branches. Create a fresh worktree and branch inside the project from the verified production revision. Replace both placeholders below.
@@ -17,7 +19,7 @@ Run from the repository root with a local PostgreSQL server, a Python virtual en
 
 ## Upgrade from v1.9.0
 
-Review the [class journal checks](RELEASE-1.10.0-VI.md). Back up the database and apply migration 0042 before switching application traffic. Existing practice sets default to bonuses off. Exercise the journal, attendance and personal link on synthetic data. Run the additional browser scenarios with `cd frontend && node check-ui-sections.mjs notebook bank` in a fresh fixture. Roll back the application with the additive schema in place. Reversing 0042 deletes oral records and bonus settings. Daily infrastructure changes remain deferred.
+Use the [English release notes](RELEASE-1.10.0.md) for GitHub. Review the [class journal checks](ACCEPTANCE-1.10.0-VI.md). Back up the database and apply migrations 0042 and 0043 before switching application traffic. Existing practice sets default to bonuses off. Exercise the journal, attendance and personal link on synthetic data. Run the additional browser scenarios with `cd frontend && node check-ui-sections.mjs notebook bank` in a fresh fixture. Roll back the application with the additive schema in place. Reversing 0043 deletes supplementary lessons and schedules. Reversing 0042 deletes oral records and bonus settings. Daily infrastructure changes remain deferred.
 
 ## Upgrade from v1.8.3
 

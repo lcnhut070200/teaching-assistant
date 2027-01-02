@@ -18,6 +18,7 @@ Chọn tiêu đề có mũi tên để thu gọn hoặc mở lại từng mục.
   - [Trang chi tiết lớp](#trang-chi-tiết-lớp)
 - [2.3. Sử dụng Trang chủ giáo viên](#23-sử-dụng-trang-chủ-giáo-viên)
 - [3. Tải tài liệu](#3-tải-tài-liệu)
+- [Môn dạy bổ sung](#môn-dạy-bổ-sung)
 - [3.1. Xếp thời khóa biểu](#31-xếp-thời-khóa-biểu)
 - [4. Xem trước và xuất báo giảng](#4-xem-trước-và-xuất-báo-giảng)
 - [4.1. Tải báo giảng và ghi nhận đã nộp](#41-tải-báo-giảng-và-ghi-nhận-đã-nộp)
@@ -199,7 +200,7 @@ Chọn tuần cạnh tiêu đề **Tiện ích**. Khi mở một công cụ, ch�
 
 ![Thư viện tài liệu](user-guide/screenshots/05-materials.png)
 
-> Lớp học và đề không giới hạn môn. Báo giảng tự động dùng một PPCT cho mỗi khối trong năm học. Tài liệu cần đúng cấu trúc bảng và bài học mà hệ thống hỗ trợ (Unit, Lesson, Activity, Review và Fun time).
+> Lớp học và đề không giới hạn môn. Môn chính dùng một PPCT cho mỗi khối trong năm học. Môn bổ sung có tài liệu và lịch riêng. Tài liệu cần đúng cấu trúc bảng và bài học mà hệ thống hỗ trợ (Unit, Lesson, Activity, Review và Fun time).
 
 1. Mở **Tiện ích → PPCT và giáo án** và chọn khối lớp.
 2. Chọn **Phân phối chương trình**, **Giáo án** hoặc **Mẫu Word của trường**.
@@ -218,6 +219,17 @@ Chọn tuần cạnh tiêu đề **Tiện ích**. Khi mở một công cụ, ch�
 - Giữ nguyên các mục **I. OBJECTIVES** và số Period. Nếu có cảnh báo sai số bài, hãy đối chiếu tệp với sách hoặc Phụ lục 2 trước khi nộp.
 
 > **Lưu ý:** Mẫu Word là tùy chọn. Khi không có mẫu, hệ thống dùng mẫu mặc định. Hãy luôn mở file Word xuất ra để kiểm tra trước khi gửi.
+
+## Môn dạy bổ sung
+
+![Xếp lịch môn bổ sung](user-guide/screenshots/supplementary.png)
+
+1. Trong **Tiện ích → PPCT và giáo án → Môn dạy bổ sung**, chọn hai tệp Word, tối đa 12 MB mỗi tệp. Có thể tải chung các khối. Nếu đã có môn, chọn **Thêm môn**.
+2. Bảng PPCT cần các cột **Tuần**, **Chủ đề trọng tâm** và **Khối**. Ghi một khối hoặc khoảng 1–5. Mỗi khối có một bài trong tuần. Xem **Cách chuẩn bị hai tệp Word** để đặt tiêu đề giáo án. Dùng văn bản và bảng, bỏ hình và liên kết.
+3. Chọn **Phân tích tài liệu**, kiểm tra từng tuần và **Lưu môn học**. Nếu có bài thiếu hoặc trùng, sửa đúng tuần và khối rồi chọn lại tệp.
+4. Chọn lớp, khoảng tuần, thứ, buổi và tiết. Kiểm tra ngày thực tế theo lịch trường rồi chọn **Xếp lịch**. Nếu gặp ngày nghỉ, xếp riêng các khoảng trước và sau ngày nghỉ. Mỗi lớp cần lịch riêng.
+5. Để dạy bù, mở **Lịch đã xếp của lớp**, chọn một bài, đổi **Tuần thực dạy** và giờ rồi xác nhận **Đổi lịch**. Chọn **Bỏ lịch** để nghỉ hoặc kết thúc sớm. Chỉ các bài trong khoảng đã chọn bị ảnh hưởng.
+6. Xem lịch ở Trang chủ, lớp học hoặc Xem trước. Word chỉ kèm bài có lịch, mỗi bài một lần cho các lớp cùng khối. Có thể xuất tuần chỉ dạy môn bổ sung. Mở dòng tổng số bài để **Cập nhật tài liệu**. Các tệp đã xuất giữ nguyên.
 
 ## 3.1. Xếp thời khóa biểu
 

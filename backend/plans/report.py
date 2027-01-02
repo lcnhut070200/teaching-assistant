@@ -14,7 +14,7 @@ from docx.shared import Pt
 from docx.text.paragraph import Paragraph
 
 from .calendar_rules import assigned_slots
-from .curriculum import curriculum, early_curriculum
+from .curriculum import curriculum, early_curriculum as early_curriculum
 from .emphasis import Emphasis
 from .lesson_layout import lesson_items
 from .review_materials import review_sections, starter_matches
@@ -163,7 +163,7 @@ def split_unit(source, unit, lesson, period):
                 if not any(cells):
                     continue
                 group = sections[2 if t.col_count == 2 else 4]
-                if not (len(cells) in (1, 2, 3, 4)):
+                if len(cells) not in (1, 2, 3, 4):
                     raise ValueError("Cấu trúc giáo án không phù hợp.")
                 if not cells[0] and group and len(group[-1]) == len(cells):
                     group[-1] = [
@@ -242,6 +242,8 @@ def grid(doc, widths, border=True, *, compact=False):
 
 
 def lesson_cells(info):
+    if isinstance(info, dict):
+        return info["subject"], info["title"]
     _, unit, lesson, first, last, _ = info[:6]
     if unit:
         return f"UNIT {unit}", f"Lesson {lesson} – Activity {first} - {last}"
@@ -642,6 +644,7 @@ def school_styles(doc):
     styles = {}
     tables = {}
     current = None
+    grade = None
     for p in doc.iter_inner_content():
         if hasattr(p, "rows"):
             if current is not None and not p._tbl.xpath(".//w:vMerge") and not any(
@@ -689,7 +692,7 @@ def styled_heading(doc, sample, text):
 
 def lesson_pages(doc, info, slots, sources, grade, parsed, page_break=True, school=None, index=0):
     pack_lesson = len(info) > 7
-    num, u, l, lo, hi, period = info[:6]
+    num, u, lesson_number, lo, hi, period = info[:6]
     word = None
     if pack_lesson:
         key, period = info[7]["key"], info[7]["period"]
@@ -713,7 +716,7 @@ def lesson_pages(doc, info, slots, sources, grade, parsed, page_break=True, scho
     else:
         with pdf.open(stream=sources[u], filetype="pdf") as source:
             if grade == 4:
-                title, sections, pictures, key, fonts = split_unit(source, u, l, period)
+                title, sections, pictures, key, fonts = split_unit(source, u, lesson_number, period)
                 activities = [
                     int(n)
                     for row in sections[4]
@@ -741,12 +744,12 @@ def lesson_pages(doc, info, slots, sources, grade, parsed, page_break=True, scho
             prefix = "Unit" if unit_sample.text.strip().startswith("Unit ") else "UNIT"
             title = f"{prefix} {u}{separator} {title}"
             suffix = (" – " if "–" in lesson_sample.text else " - ") + label
-            label = f"Lesson {l}" + (suffix if "period" in lesson_sample.text.lower() else "")
+            label = f"Lesson {lesson_number}" + (suffix if "period" in lesson_sample.text.lower() else "")
         p = styled_heading(doc, unit_sample, title)
         styled_heading(doc, lesson_sample, label)
     else:
         heading = title if pack_lesson else f"UNIT {u}: {title}"
-        label = f"Period {period}" if pack_lesson else f"Lesson {l} – Period {period}"
+        label = f"Period {period}" if pack_lesson else f"Lesson {lesson_number} – Period {period}"
         p = write(doc.add_paragraph(), heading, 15, True, True, 3)
         write(doc.add_paragraph(), label, 13, True, True, 3)
     if pack_lesson:
@@ -994,6 +997,7 @@ def render_week(year, reports, template=None, *, combined=True):
     grade, first, _ = reports[0]
     week, monday = first["week"], first["monday"]
     chapters, slots, activities = [], [], []
+    supplements = {}
     last_day = 4
     for g, draft, sources in reports:
         if (draft["week"], draft["monday"]) != (week, monday):
@@ -1001,6 +1005,12 @@ def render_week(year, reports, template=None, *, combined=True):
         rows, plan = chapter(draft)
         chapters.append((g, rows, plan, sources))
         slots.extend(rows)
+        for item in draft.get("extras", []):
+            d, session, number, cls = item["slot"]
+            last_day = max(last_day,d)
+            slots.append((DAYS[d], ["Sáng","Chiều"][session],str(number),cls,item))
+            key = (item["subject"],g,item["sourceWeek"])
+            supplements[key] = draft["supplementBodies"][str(item["lesson"])]
         activities.extend(draft.get("activities", []))
         last_day = max([last_day] + [row[0] for row in draft["schedule"]])
     if len({s[:3] for s in slots}) != len(slots):
@@ -1057,6 +1067,10 @@ def render_week(year, reports, template=None, *, combined=True):
         if template:
             apply_school_tables(doc, g, school, table_start)
         finish_lesson_tables(doc, table_start)
+    if supplements:
+        from .supplement_word import append_supplement
+        for key in sorted(supplements):
+            append_supplement(doc, supplements[key])
     if activities:
         heading = doc.add_paragraph()
         heading.paragraph_format.page_break_before = True

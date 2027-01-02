@@ -12,7 +12,7 @@ from django.utils import timezone
 from .teacher_schedule import describe, occurrences
 from .chatbot import UnmappedWeek, resolve_week
 from .models import AcademicYear, Assessment, ChatArchive, PracticeSet, Submission
-from .views import private, scheduled_targets
+from .views import private, scheduled_targets, extra_week
 
 
 def saved_details(items, start):
@@ -177,7 +177,7 @@ def upcoming(request, year, start):
         except UnmappedWeek:
             week = None
         if week:
-            grades = {int(c[0]) for c in scheduled_targets(year)}
+            grades = {int(c[0]) for c in scheduled_targets(year)} | extra_week(year, week).keys()
             submitted = Submission.objects.filter(
                 draft__year=year, draft__week=week, ended_at=None
             ).values_list("draft__grade", flat=True)

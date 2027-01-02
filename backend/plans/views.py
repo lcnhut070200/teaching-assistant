@@ -53,7 +53,7 @@ def private(view):
             week = kwargs["week"]
             if not year or not (year.targets or year.first_monday or year.schedule):
                 return error("Chưa thiết lập năm học. Hãy chọn ngày bắt đầu tuần 1 và tạo lớp.", 404, field="year")
-            if not year.schedule and not year.weeklydraft_set.filter(
+            if not year.schedule and not extra_week(year, week) and not year.weeklydraft_set.filter(
                 week=week, archived_empty=False
             ).exists():
                 return error(
@@ -243,6 +243,9 @@ def settings(request, year, start):
         "firstMonday": (year.first_monday.isoformat() if year and year.first_monday else None),
     }
     if year and not year.archived:
+        from .supplements import week_index
+        if extras := week_index(year):
+            result["supplementWeeks"] = {w:sorted(group) for w,group in extras.items()}
         materials = list(year.material_set.values_list("grade", "key", "original", "curriculum"))
         curricula = {g: data for g, k, _, data in materials if k == "ppct"}
         for grade, key, name, curriculum in materials:
@@ -317,6 +320,11 @@ def grade_slots(slots, grade):
 
 def week_drafts(year, week):
     return {d.grade: d for d in year.weeklydraft_set.filter(week=week).filter(archived_empty=False)}
+
+
+def extra_week(year, week):
+    from .supplements import week_index
+    return week_index(year).get(week, {})
 
 
 def scheduled_targets(source):
@@ -408,9 +416,11 @@ def state(year, week, grade=4, legacy=False, *, drafts=None, materials_by_grade=
             or reserves != year.reserves.get(str(grade), END_OF_YEAR)
         )
     )
+    extras = extra_week(year, week).get(grade, [])
     return dict(
         week=week,
-        **({"noTeaching": True} if targets and not any(targets.values()) else {}),
+        **({"extras": extras} if extras else {}),
+        **({"noTeaching": True} if (targets or draft) and not any(targets.values()) and not extras else {}),
         saved=bool(draft),
         customized=customized,
         **({"holidays": holidays} if holidays else {}),
@@ -516,7 +526,7 @@ def overview(request, year, start, week):
         year = AcademicYear.objects.select_for_update().get(pk=year.pk)
     drafts = week_drafts(year, week)
     active = {int(cls[0]) for cls in scheduled_targets(year)}
-    grades = sorted(active | drafts.keys())
+    grades = sorted(active | drafts.keys() | extra_week(year, week).keys())
     if request.method == "POST":
         data = request.POST
         if data.get("reset", "false") not in ("true", "false"):
@@ -561,7 +571,10 @@ def overview(request, year, start, week):
         for grade in skipped:
             quotas[grade] = dict.fromkeys(quotas[grade], 0)
         expected = {cls: n for group in quotas.values() for cls, n in group.items()}
-        rows, _ = timetable(data, expected, allow_unscheduled=True)
+        if not expected and extra_week(year,week) and data.get("schedule") == "[]":
+            rows = []
+        else:
+            rows, _ = timetable(data, expected, allow_unscheduled=True)
         holidays = (
             validate_holidays(read_json(data["holidays"], "Kiểm tra tiết nghỉ."), rows)
             if "holidays" in data
@@ -754,6 +767,9 @@ def snapshot(year, data, mode, grade=4, *, paths=None, activities=False):
         targets={c: n for c, n in data["targets"].items() if c.startswith(str(grade))},
         monday=data["monday"].isoformat(),
     )
+    if selected.get("extras"):
+        from .supplements import freeze
+        selected["supplementBodies"] = freeze(year,selected["extras"])
     if activities:
         from .teacher_schedule import describe, occurrences
         first = data["monday"]
@@ -955,7 +971,7 @@ def exports(request, year, start, week):
         return error("Kiểm tra loại mẫu Word.")
     if data["missingPacks"]:
         return error("Bổ sung giáo án " + ", ".join(pack_name(k, grade) for k in data["missingPacks"]) + " trong PPCT và giáo án.")
-    if not data["lessons"] or data["missing"]:
+    if (not data["lessons"] and (data["schedule"] or not data.get("extras"))) or data["missing"]:
         return error("Kiểm tra lịch và bổ sung đủ tài liệu trước khi xuất.")
     check_conflicts(data["schedule"], data["blocked"])
     frozen = snapshot(year, dict(data, saved=True), mode, grade,
@@ -965,7 +981,7 @@ def exports(request, year, start, week):
     if grade not in drafts:
         # A new week freezes one coherent timetable, even if some grades have
         # no PDFs yet. A legacy partial week only needs the requested grade.
-        grades = {grade} if drafts else {int(cls[0]) for cls in scheduled_targets(year)}
+        grades = {grade} if drafts else {int(cls[0]) for cls in scheduled_targets(year)} | {grade}
         for g in sorted(grades):
             drafts[g], _ = WeeklyDraft.objects.update_or_create(
                 year=year,
@@ -1009,15 +1025,15 @@ def archive(request, year, start, week):
         if mode not in ("default", "template"):
             return error("Kiểm tra loại mẫu Word.")
         drafts = week_drafts(year, week)
-        grades = sorted(g for g in {int(c[0]) for c in scheduled_targets(year)} | drafts.keys()
-                        if g not in drafts or any(drafts[g].targets.values()))
+        grades = sorted({g for g in {int(c[0]) for c in scheduled_targets(year)} | drafts.keys()
+                         if g not in drafts or any(drafts[g].targets.values())} | extra_week(year,week).keys())
         if not grades or read_json(request.POST.get("grades", ""), "Kiểm tra các khối.") != grades:
             return error("Danh sách khối đã thay đổi. Hãy tải lại trang.", 409)
         library = week_materials(year)
         reports = []
         for grade in grades:
             data = state(year, week, grade, drafts=drafts, materials_by_grade=library)
-            if not data["schedule"] or not data["lessons"] or data["missing"] or data["missingPacks"]:
+            if (not data["lessons"] and (data["schedule"] or not data.get("extras"))) or data["missing"] or data["missingPacks"]:
                 return error(f"Khối {grade} cần đủ lịch, PPCT và giáo án trước khi tải cả tuần.")
             check_conflicts(data["schedule"], data["blocked"])
             frozen = snapshot(year, data, mode, grade, activities=request.POST.get("activities") == "1")

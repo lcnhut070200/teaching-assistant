@@ -58,6 +58,12 @@ type Props = {
   navigate: (id: "week" | "timetable") => void;
   openFiles: (grade: number, category: 0 | 1 | 2) => void;
 };
+function classCount(plan: Draft) {
+  return new Set([
+    ...Object.keys(plan.targets),
+    ...(plan.extras ?? []).map((e) => e.slot[3]),
+  ]).size;
+}
 export function ExportPanel({
   page,
   plans,
@@ -155,26 +161,25 @@ export function ExportPanel({
       mode: string;
       targets: number[];
     }) => {
-      await Promise.all(
-        targets.map(async (g) => {
-          const body = new FormData();
-          body.set("mode", mode);
-          if (includeActivities) body.set("activities", "1");
-          let failure: string | undefined;
-          try {
-            await api(key(g), body);
-          } catch (e) {
-            failure = (e as Error).message;
-          }
-          await client.invalidateQueries({ queryKey: [key(g)] });
-          setErrors((old) => {
-            const next = { ...old };
-            if (failure) next[g] = { mode, error: failure };
-            else delete next[g];
-            return next;
-          });
-        }),
-      );
+      // Each export locks the same school year and may create shared weekly drafts.
+      for (const g of targets) {
+        const body = new FormData();
+        body.set("mode", mode);
+        if (includeActivities) body.set("activities", "1");
+        let failure: string | undefined;
+        try {
+          await api(key(g), body);
+        } catch (e) {
+          failure = (e as Error).message;
+        }
+        await client.invalidateQueries({ queryKey: [key(g)] });
+        setErrors((old) => {
+          const next = { ...old };
+          if (failure) next[g] = { mode, error: failure };
+          else delete next[g];
+          return next;
+        });
+      }
     },
   });
   const submit = (mode: string, targets = selected.map((r) => r.g)) => {
@@ -241,7 +246,7 @@ export function ExportPanel({
                     )
                   }
                 />
-                Khối {g} · {Object.keys(plan.targets).length} lớp{" "}
+                Khối {g} · {classCount(plan)} lớp{" "}
                 {plan.noTeaching ? " · 0 tiết" : reason && " · Cần kiểm tra"}
               </Label>
             ))}
@@ -365,8 +370,8 @@ export function ExportPanel({
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="font-semibold">Khối {g}</h3>
                   <span>
-                    {Object.keys(plan.targets).length} lớp ·{" "}
-                    {plan.schedule.length} tiết
+                    {classCount(plan)} lớp ·{" "}
+                    {plan.schedule.length + (plan.extras?.length ?? 0)} tiết
                     {!!plan.holidays?.length &&
                       " · " + plan.holidays.length + " tiết nghỉ"}
                   </span>
@@ -388,6 +393,15 @@ export function ExportPanel({
                     nhật, quay lại Xem trước.
                   </p>
                 )}
+                {plan.extras?.map(({ slot, subject, title, sourceWeek }) => (
+                  <p key={slot.join("-")} className="wrap-anywhere">
+                    <strong>
+                      {slot[3]} · {subject}
+                    </strong>{" "}
+                    · {title}
+                    {sourceWeek !== plan.week && " · Bù tuần " + sourceWeek}
+                  </p>
+                ))}
                 {plan.materialWarnings?.map((warning) => (
                   <Notice key={warning} tone="warning" title={warning} />
                 ))}
